@@ -43,7 +43,7 @@ namespace ZombieTag.Run
 
             BuildLevel();
             rig = XRRig.Create(TileCenter(FindTile('S')), Color.black);
-            AddFlashlight(rig.Right);
+            AddFlashlight(XRRig.HeadsetActive ? rig.Right : rig.Head.transform);
 
             move = XRRig.Input("move", InputActionType.Value, "<XRController>{LeftHand}/{Primary2DAxis}", "<Gamepad>/leftStick");
             move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
@@ -90,6 +90,9 @@ namespace ZombieTag.Run
             if (Free(tryZ)) pos = tryZ;
             origin.position = new Vector3(pos.x - headOffset.x, origin.position.y, pos.z - headOffset.z);
         }
+
+        /** Size of the level in meters (x = map width, y = map height along world Z). */
+        public Vector2 WorldSize => new Vector2(width * MetersPerTile, height * MetersPerTile);
 
         // ---- Tiles ----------------------------------------------------------------------------------
 

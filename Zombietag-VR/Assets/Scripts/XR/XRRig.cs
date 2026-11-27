@@ -50,8 +50,17 @@ namespace ZombieTag.XR
                 Right = Controller(offset.transform, "RightHand"),
             };
             camGo.SetActive(true);
+            // Desktop test mode: no controllers are tracked, so do not leave two boxes lying on the floor.
+            if (!HeadsetActive)
+            {
+                rig.Left.gameObject.SetActive(false);
+                rig.Right.gameObject.SetActive(false);
+            }
             return rig;
         }
+
+        /** True when an OpenXR headset is running (Quest standalone, Link / Air Link, SteamVR). */
+        public static bool HeadsetActive => UnityEngine.XR.XRSettings.isDeviceActive;
 
         static Transform Controller(Transform parent, string hand)
         {
