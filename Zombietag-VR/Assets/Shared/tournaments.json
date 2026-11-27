@@ -1,0 +1,90 @@
+{
+  "groups": 100,
+  "groupJoinMs": 60000,
+  "championPoints": 300,
+  "prizeLabels": [
+    "Champion",
+    "Final",
+    "Semi-final",
+    "Participation"
+  ],
+  "kinds": [
+    {
+      "kind": "rush",
+      "name": "Panic Run",
+      "description": "A one-hour blitz knockout. You advance only if your team wins.",
+      "icon": "⚡",
+      "prizes": [
+        {
+          "coins": 1200,
+          "medals": 8
+        },
+        {
+          "coins": 500,
+          "medals": 3
+        },
+        {
+          "coins": 250,
+          "medals": 1
+        },
+        {
+          "coins": 60,
+          "medals": 0
+        }
+      ],
+      "durationMs": 3600000
+    },
+    {
+      "kind": "night",
+      "name": "Night Outbreak",
+      "description": "Every evening 20:00–22:00. The champion wins the exclusive \"Tournament Champion\" skin!",
+      "icon": "🌙",
+      "prizes": [
+        {
+          "coins": 2500,
+          "medals": 15,
+          "skin": "champion"
+        },
+        {
+          "coins": 1000,
+          "medals": 6
+        },
+        {
+          "coins": 500,
+          "medals": 3
+        },
+        {
+          "coins": 100,
+          "medals": 0
+        }
+      ],
+      "durationMs": 7200000
+    },
+    {
+      "kind": "cup",
+      "name": "Apocalypse Cup",
+      "description": "The weekend tournament with the biggest prizes, including the exclusive \"Tournament Champion\" skin!",
+      "icon": "🏆",
+      "prizes": [
+        {
+          "coins": 6000,
+          "medals": 40,
+          "skin": "champion"
+        },
+        {
+          "coins": 2500,
+          "medals": 15
+        },
+        {
+          "coins": 1200,
+          "medals": 8
+        },
+        {
+          "coins": 200,
+          "medals": 1
+        }
+      ],
+      "durationMs": 100800000
+    }
+  ]
+}

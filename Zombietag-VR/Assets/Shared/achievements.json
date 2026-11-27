@@ -1,0 +1,148 @@
+{
+  "achievements": [
+    {
+      "id": "first_match",
+      "title": "First Step",
+      "description": "Play your first match",
+      "badge": "🎮",
+      "coins": 50,
+      "medals": 0,
+      "target": 1
+    },
+    {
+      "id": "first_win",
+      "title": "First Win",
+      "description": "Win a match",
+      "badge": "🏅",
+      "coins": 100,
+      "medals": 1,
+      "target": 1
+    },
+    {
+      "id": "wins_25",
+      "title": "Serial Winner",
+      "description": "Win 25 matches",
+      "badge": "🏆",
+      "coins": 500,
+      "medals": 5,
+      "target": 25
+    },
+    {
+      "id": "tasks_10",
+      "title": "Hard Worker",
+      "description": "Complete 10 tasks",
+      "badge": "🔧",
+      "coins": 100,
+      "medals": 1,
+      "target": 10
+    },
+    {
+      "id": "tasks_100",
+      "title": "Chief Engineer",
+      "description": "Complete 100 tasks",
+      "badge": "⚙️",
+      "coins": 600,
+      "medals": 5,
+      "target": 100
+    },
+    {
+      "id": "infect_10",
+      "title": "Spreading Plague",
+      "description": "Infect 10 survivors",
+      "badge": "🧟",
+      "coins": 150,
+      "medals": 1,
+      "target": 10
+    },
+    {
+      "id": "infect_100",
+      "title": "Apocalypse",
+      "description": "Infect 100 survivors",
+      "badge": "☣️",
+      "coins": 800,
+      "medals": 6,
+      "target": 100
+    },
+    {
+      "id": "survivor_10",
+      "title": "True Survivor",
+      "description": "Win 10 times as a survivor",
+      "badge": "🛡️",
+      "coins": 400,
+      "medals": 3,
+      "target": 10
+    },
+    {
+      "id": "survive_hour",
+      "title": "An Hour Alive",
+      "description": "Survive one hour in total",
+      "badge": "⏱️",
+      "coins": 300,
+      "medals": 2,
+      "target": 3600
+    },
+    {
+      "id": "abilities_50",
+      "title": "Ability Expert",
+      "description": "Use 50 abilities",
+      "badge": "✨",
+      "coins": 200,
+      "medals": 1,
+      "target": 50
+    },
+    {
+      "id": "obstacle_gold",
+      "title": "Lightning Fast",
+      "description": "Get a gold medal on an obstacle course",
+      "badge": "🥇",
+      "coins": 200,
+      "medals": 2,
+      "target": 1
+    },
+    {
+      "id": "tournament_5",
+      "title": "Tournament Warrior",
+      "description": "Play 5 tournament matches",
+      "badge": "⚔️",
+      "coins": 300,
+      "medals": 2,
+      "target": 5
+    },
+    {
+      "id": "designer",
+      "title": "Fashion Designer",
+      "description": "Create your own skin",
+      "badge": "🎨",
+      "coins": 100,
+      "medals": 0,
+      "target": 1
+    },
+    {
+      "id": "architect",
+      "title": "Architect",
+      "description": "Create your own map",
+      "badge": "🗺️",
+      "coins": 150,
+      "medals": 1,
+      "target": 1
+    },
+    {
+      "id": "level_10",
+      "title": "Veteran",
+      "description": "Reach level 10",
+      "badge": "🔟",
+      "coins": 500,
+      "medals": 3,
+      "target": 10
+    },
+    {
+      "id": "collector",
+      "title": "Collector",
+      "description": "Own 6 skins",
+      "badge": "👕",
+      "coins": 400,
+      "medals": 2,
+      "target": 6
+    }
+  ]
+}

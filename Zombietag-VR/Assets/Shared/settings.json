@@ -1,0 +1,24 @@
+{
+  "defaultSound": {
+    "music": 0.5,
+    "sfx": 0.8,
+    "footsteps": true,
+    "vibration": true,
+    "muted": false
+  },
+  "volumeSteps": 10,
+  "rating": {
+    "firstAskMs": 259200000,
+    "repeatMs": 2592000000,
+    "reviewMax": 500
+  },
+  "leaderboard": {
+    "size": 50,
+    "metrics": [
+      "xp",
+      "wins",
+      "infections",
+      "tasks"
+    ]
+  }
+}

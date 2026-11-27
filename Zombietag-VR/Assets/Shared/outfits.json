@@ -1,0 +1,394 @@
+{
+  "outfits": [
+    {
+      "id": "cap",
+      "name": "Cap",
+      "emoji": "🧢",
+      "price": 120,
+      "minLevel": 1
+    },
+    {
+      "id": "tophat",
+      "name": "Top Hat",
+      "emoji": "🎩",
+      "price": 300,
+      "minLevel": 3
+    },
+    {
+      "id": "headphones",
+      "name": "Headphones",
+      "emoji": "🎧",
+      "price": 250,
+      "minLevel": 2
+    },
+    {
+      "id": "shades",
+      "name": "Sunglasses",
+      "emoji": "🕶️",
+      "price": 200,
+      "minLevel": 2
+    },
+    {
+      "id": "helmet",
+      "name": "Helmet",
+      "emoji": "⛑️",
+      "price": 450,
+      "minLevel": 5
+    },
+    {
+      "id": "crown",
+      "name": "Crown",
+      "emoji": "👑",
+      "price": 1500,
+      "minLevel": 10
+    },
+    {
+      "id": "flame",
+      "name": "Flame",
+      "emoji": "🔥",
+      "price": 800,
+      "minLevel": 7
+    },
+    {
+      "id": "skull",
+      "name": "Skull",
+      "emoji": "💀",
+      "price": 600,
+      "minLevel": 6
+    },
+    {
+      "id": "bow",
+      "name": "Bow Tie",
+      "emoji": "🎀",
+      "price": 180,
+      "minLevel": 1
+    },
+    {
+      "id": "gradcap",
+      "name": "Grad Cap",
+      "emoji": "🎓",
+      "price": 350,
+      "minLevel": 3
+    },
+    {
+      "id": "star",
+      "name": "Star",
+      "emoji": "🌟",
+      "price": 700,
+      "minLevel": 6
+    },
+    {
+      "id": "unicorn",
+      "name": "Unicorn",
+      "emoji": "🦄",
+      "price": 1200,
+      "minLevel": 9
+    },
+    {
+      "id": "sunhat",
+      "name": "Straw Hat",
+      "emoji": "👒",
+      "price": 220,
+      "minLevel": 2
+    },
+    {
+      "id": "clover",
+      "name": "Lucky Clover",
+      "emoji": "🍀",
+      "price": 260,
+      "minLevel": 2
+    },
+    {
+      "id": "bone",
+      "name": "Bone",
+      "emoji": "🦴",
+      "price": 300,
+      "minLevel": 3
+    },
+    {
+      "id": "army",
+      "name": "Army Helmet",
+      "emoji": "🪖",
+      "price": 400,
+      "minLevel": 4
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "emoji": "🎃",
+      "price": 550,
+      "minLevel": 5
+    },
+    {
+      "id": "brain",
+      "name": "Brain",
+      "emoji": "🧠",
+      "price": 900,
+      "minLevel": 7
+    },
+    {
+      "id": "alien",
+      "name": "Alien",
+      "emoji": "👽",
+      "price": 1000,
+      "minLevel": 8
+    },
+    {
+      "id": "diamond",
+      "name": "Diamond",
+      "emoji": "💎",
+      "price": 2500,
+      "minLevel": 12
+    },
+    {
+      "id": "cowboy",
+      "name": "Cowboy Hat",
+      "emoji": "🤠",
+      "price": 280,
+      "minLevel": 2
+    },
+    {
+      "id": "scarf",
+      "name": "Scarf",
+      "emoji": "🧣",
+      "price": 150,
+      "minLevel": 1
+    },
+    {
+      "id": "goggles",
+      "name": "Lab Goggles",
+      "emoji": "🥽",
+      "price": 320,
+      "minLevel": 3
+    },
+    {
+      "id": "mask",
+      "name": "Face Mask",
+      "emoji": "😷",
+      "price": 140,
+      "minLevel": 1
+    },
+    {
+      "id": "snorkel",
+      "name": "Snorkel",
+      "emoji": "🤿",
+      "price": 380,
+      "minLevel": 4
+    },
+    {
+      "id": "wand",
+      "name": "Magic Wand",
+      "emoji": "🪄",
+      "price": 650,
+      "minLevel": 6
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "emoji": "🎸",
+      "price": 500,
+      "minLevel": 5
+    },
+    {
+      "id": "axe",
+      "name": "Fire Axe",
+      "emoji": "🪓",
+      "price": 720,
+      "minLevel": 6
+    },
+    {
+      "id": "flashlight",
+      "name": "Flashlight",
+      "emoji": "🔦",
+      "price": 240,
+      "minLevel": 2
+    },
+    {
+      "id": "magnet",
+      "name": "Magnet",
+      "emoji": "🧲",
+      "price": 330,
+      "minLevel": 3
+    },
+    {
+      "id": "pizza",
+      "name": "Pizza Slice",
+      "emoji": "🍕",
+      "price": 160,
+      "minLevel": 1
+    },
+    {
+      "id": "donut",
+      "name": "Donut",
+      "emoji": "🍩",
+      "price": 170,
+      "minLevel": 1
+    },
+    {
+      "id": "cactus",
+      "name": "Cactus",
+      "emoji": "🌵",
+      "price": 210,
+      "minLevel": 2
+    },
+    {
+      "id": "mushroom",
+      "name": "Mushroom",
+      "emoji": "🍄",
+      "price": 420,
+      "minLevel": 4
+    },
+    {
+      "id": "frog",
+      "name": "Frog Friend",
+      "emoji": "🐸",
+      "price": 460,
+      "minLevel": 4
+    },
+    {
+      "id": "octopus",
+      "name": "Octopus",
+      "emoji": "🐙",
+      "price": 780,
+      "minLevel": 7
+    },
+    {
+      "id": "bat",
+      "name": "Bat",
+      "emoji": "🦇",
+      "price": 520,
+      "minLevel": 5
+    },
+    {
+      "id": "spider",
+      "name": "Spider",
+      "emoji": "🕷️",
+      "price": 480,
+      "minLevel": 5
+    },
+    {
+      "id": "planet",
+      "name": "Ringed Planet",
+      "emoji": "🪐",
+      "price": 1100,
+      "minLevel": 9
+    },
+    {
+      "id": "bolt",
+      "name": "Lightning",
+      "emoji": "⚡",
+      "price": 600,
+      "minLevel": 6
+    },
+    {
+      "id": "moon",
+      "name": "Crescent Moon",
+      "emoji": "🌙",
+      "price": 400,
+      "minLevel": 4
+    },
+    {
+      "id": "radioactive",
+      "name": "Radioactive",
+      "emoji": "☢️",
+      "price": 1300,
+      "minLevel": 10
+    },
+    {
+      "id": "potion",
+      "name": "Potion",
+      "emoji": "🧪",
+      "price": 680,
+      "minLevel": 6
+    },
+    {
+      "id": "target",
+      "name": "Bullseye",
+      "emoji": "🎯",
+      "price": 300,
+      "minLevel": 3
+    },
+    {
+      "id": "ufo",
+      "name": "UFO",
+      "emoji": "🛸",
+      "price": 1400,
+      "minLevel": 11
+    },
+    {
+      "id": "trex",
+      "name": "T-Rex",
+      "emoji": "🦖",
+      "price": 1600,
+      "minLevel": 11
+    },
+    {
+      "id": "moai",
+      "name": "Stone Head",
+      "emoji": "🗿",
+      "price": 900,
+      "minLevel": 8
+    },
+    {
+      "id": "rocket",
+      "name": "Rocket",
+      "emoji": "🚀",
+      "price": 1250,
+      "minLevel": 10
+    },
+    {
+      "id": "ghosthat",
+      "name": "Little Ghost",
+      "emoji": "👻",
+      "price": 750,
+      "minLevel": 7
+    },
+    {
+      "id": "biohazard",
+      "name": "Biohazard",
+      "emoji": "☣️",
+      "price": 1800,
+      "minLevel": 12
+    },
+    {
+      "id": "trophy",
+      "name": "Trophy",
+      "emoji": "🏆",
+      "price": 0,
+      "minLevel": 1,
+      "medalPrice": 8
+    },
+    {
+      "id": "military",
+      "name": "War Medal",
+      "emoji": "🎖️",
+      "price": 0,
+      "minLevel": 1,
+      "medalPrice": 10
+    },
+    {
+      "id": "trident",
+      "name": "Trident",
+      "emoji": "🔱",
+      "price": 0,
+      "minLevel": 1,
+      "medalPrice": 15
+    },
+    {
+      "id": "wings",
+      "name": "Wings",
+      "emoji": "🪽",
+      "price": 0,
+      "minLevel": 1,
+      "medalPrice": 20
+    },
+    {
+      "id": "comet",
+      "name": "Comet",
+      "emoji": "☄️",
+      "price": 0,
+      "minLevel": 1,
+      "medalPrice": 30
+    }
+  ]
+}

@@ -2,6 +2,22 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "VR - בדיקה ב-Unity (משקפת דרך Link או מצב מחשב)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "node scripts/vr-run.js play",
+      "cwd": "${workspaceFolder}",
+      "env": { "PATH": "${env:PATH};${env:ProgramFiles}\\nodejs" }
+    },
+    {
+      "name": "VR - בנייה והתקנה על Meta Quest 3 (USB)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "node scripts/vr-run.js quest",
+      "cwd": "${workspaceFolder}",
+      "env": { "PATH": "${env:PATH};${env:ProgramFiles}\\nodejs" }
+    },
+    {
       "name": "אנדרואיד - משחק מלא (עם Firebase)",
       "type": "node-terminal",
       "request": "launch",

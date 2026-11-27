@@ -1,0 +1,103 @@
+{
+  "upgrades": [
+    {
+      "id": "speed",
+      "name": "Running Shoes",
+      "description": "+4% speed per level",
+      "perLevel": 0.04,
+      "maxLevel": 5,
+      "basePrice": 200,
+      "icon": "👟"
+    },
+    {
+      "id": "cooldown",
+      "name": "Fast Charger",
+      "description": "-6% ability cooldown per level",
+      "perLevel": 0.06,
+      "maxLevel": 5,
+      "basePrice": 250,
+      "icon": "⚡"
+    },
+    {
+      "id": "vision",
+      "name": "Strong Flashlight",
+      "description": "+8% vision range per level",
+      "perLevel": 0.08,
+      "maxLevel": 5,
+      "basePrice": 220,
+      "icon": "🔦"
+    },
+    {
+      "id": "taskSpeed",
+      "name": "Toolbox",
+      "description": "+10% task speed per level",
+      "perLevel": 0.1,
+      "maxLevel": 5,
+      "basePrice": 180,
+      "icon": "🧰"
+    },
+    {
+      "id": "reach",
+      "name": "Long Arms",
+      "description": "+4% infection range (zombie) per level",
+      "perLevel": 0.04,
+      "maxLevel": 5,
+      "basePrice": 240,
+      "icon": "🧟"
+    },
+    {
+      "id": "stealth",
+      "name": "Quiet Steps",
+      "description": "Zombies spot and hear you from 5% less distance per level (survivor)",
+      "perLevel": 0.05,
+      "maxLevel": 5,
+      "basePrice": 230,
+      "icon": "🤫"
+    },
+    {
+      "id": "firstAid",
+      "name": "First Aid Kit",
+      "description": "-6% Medic and Bubble cooldown per level (survivor)",
+      "perLevel": 0.06,
+      "maxLevel": 5,
+      "basePrice": 210,
+      "icon": "🩹"
+    },
+    {
+      "id": "rotLegs",
+      "name": "Rotten Legs",
+      "description": "+3% speed per level (zombie)",
+      "perLevel": 0.03,
+      "maxLevel": 5,
+      "basePrice": 260,
+      "icon": "🦵"
+    },
+    {
+      "id": "deadEyes",
+      "name": "Dead Eyes",
+      "description": "+6% vision range per level (zombie)",
+      "perLevel": 0.06,
+      "maxLevel": 5,
+      "basePrice": 230,
+      "icon": "👁️"
+    },
+    {
+      "id": "keenEars",
+      "name": "Keen Ears",
+      "description": "Hear footsteps 8% farther per level (zombie)",
+      "perLevel": 0.08,
+      "maxLevel": 5,
+      "basePrice": 220,
+      "icon": "👂"
+    },
+    {
+      "id": "bloodPump",
+      "name": "Blood Pump",
+      "description": "-6% Dash, Rage and Lunge cooldown per level (zombie)",
+      "perLevel": 0.06,
+      "maxLevel": 5,
+      "basePrice": 250,
+      "icon": "🫀"
+    }
+  ]
+}

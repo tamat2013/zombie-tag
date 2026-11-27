@@ -1,0 +1,257 @@
+{
+  "abilities": [
+    {
+      "id": "sprint",
+      "role": "survivor",
+      "name": "Sprint",
+      "icon": "💨",
+      "description": "Run 1.6x faster for 3 seconds",
+      "cooldownSec": 15,
+      "durationSec": 3
+    },
+    {
+      "id": "scan",
+      "role": "survivor",
+      "name": "Scan",
+      "icon": "📡",
+      "description": "Reveals every zombie on the map for 5 seconds",
+      "cooldownSec": 20,
+      "durationSec": 5
+    },
+    {
+      "id": "medic",
+      "role": "survivor",
+      "name": "Medic",
+      "icon": "💊",
+      "description": "Shields you and nearby survivors for 4 seconds",
+      "cooldownSec": 25,
+      "durationSec": 4,
+      "radius": 170
+    },
+    {
+      "id": "invisibility",
+      "role": "survivor",
+      "name": "Vanish",
+      "icon": "🫥",
+      "description": "Zombies cannot see you for 4 seconds (except up close)",
+      "cooldownSec": 30,
+      "durationSec": 4
+    },
+    {
+      "id": "dash",
+      "role": "zombie",
+      "name": "Dash",
+      "icon": "⚡",
+      "description": "1.7x speed burst for 1 second",
+      "cooldownSec": 12,
+      "durationSec": 1
+    },
+    {
+      "id": "zombieVision",
+      "role": "zombie",
+      "name": "Zombie Vision",
+      "icon": "👁️",
+      "description": "See all survivors through walls for 5 seconds",
+      "cooldownSec": 22,
+      "durationSec": 5
+    },
+    {
+      "id": "roar",
+      "role": "zombie",
+      "name": "Roar",
+      "icon": "📢",
+      "description": "Slows nearby survivors by 50% for 2.5 seconds",
+      "cooldownSec": 28,
+      "durationSec": 2.5,
+      "radius": 180
+    },
+    {
+      "id": "smoke",
+      "role": "survivor",
+      "name": "Smoke Bomb",
+      "icon": "🌫️",
+      "description": "Blinds nearby zombies: they can barely see for 4 seconds",
+      "cooldownSec": 28,
+      "durationSec": 4,
+      "radius": 200
+    },
+    {
+      "id": "teleport",
+      "role": "survivor",
+      "name": "Teleport",
+      "icon": "🌀",
+      "description": "Takes you to the spawn point farthest from the zombies",
+      "cooldownSec": 40,
+      "durationSec": 0
+    },
+    {
+      "id": "frenzy",
+      "role": "zombie",
+      "name": "Frenzy",
+      "icon": "🩸",
+      "description": "1.35x speed for 5 seconds",
+      "cooldownSec": 24,
+      "durationSec": 5
+    },
+    {
+      "id": "leap",
+      "role": "zombie",
+      "name": "Leap",
+      "icon": "🦘",
+      "description": "Jumps 3 tiles forward instantly",
+      "cooldownSec": 14,
+      "durationSec": 0
+    },
+    {
+      "id": "bubble",
+      "role": "survivor",
+      "name": "Bubble",
+      "icon": "🫧",
+      "description": "Shields only you for 2.5 seconds, recharges fast",
+      "cooldownSec": 16,
+      "durationSec": 2.5
+    },
+    {
+      "id": "adrenaline",
+      "role": "survivor",
+      "name": "Adrenaline",
+      "icon": "💉",
+      "description": "Long sprint: 1.6x speed for 5 seconds",
+      "cooldownSec": 38,
+      "durationSec": 5
+    },
+    {
+      "id": "flashbang",
+      "role": "survivor",
+      "name": "Flashbang",
+      "icon": "💥",
+      "description": "Blinds zombies right next to you for 6 seconds",
+      "cooldownSec": 34,
+      "durationSec": 6,
+      "radius": 130
+    },
+    {
+      "id": "cloak",
+      "role": "survivor",
+      "name": "Shadow Cloak",
+      "icon": "🧥",
+      "description": "Zombies cannot see you for 7 seconds (except up close)",
+      "cooldownSec": 50,
+      "durationSec": 7
+    },
+    {
+      "id": "howl",
+      "role": "zombie",
+      "name": "Howl",
+      "icon": "🐺",
+      "description": "Slows every survivor in a huge radius for 1.5 seconds",
+      "cooldownSec": 32,
+      "durationSec": 1.5,
+      "radius": 320
+    },
+    {
+      "id": "lunge",
+      "role": "zombie",
+      "name": "Lunge",
+      "icon": "🐾",
+      "description": "Short jump 2 tiles forward, recharges fast",
+      "cooldownSec": 8,
+      "durationSec": 0
+    },
+    {
+      "id": "rage",
+      "role": "zombie",
+      "name": "Rage",
+      "icon": "😡",
+      "description": "1.7x speed burst for 2 seconds",
+      "cooldownSec": 30,
+      "durationSec": 2
+    },
+    {
+      "id": "sniff",
+      "role": "zombie",
+      "name": "Sniff",
+      "icon": "👃",
+      "description": "See all survivors through walls for 2 seconds, recharges fast",
+      "cooldownSec": 11,
+      "durationSec": 2
+    }
+  ],
+  "free": [
+    "sprint",
+    "scan",
+    "medic",
+    "dash",
+    "zombieVision"
+  ],
+  "defaultLoadout": {
+    "survivor": [
+      "sprint",
+      "scan",
+      "medic"
+    ],
+    "zombie": [
+      "dash",
+      "zombieVision"
+    ]
+  },
+  "maxLoadout": 3,
+  "prices": {
+    "invisibility": {
+      "price": 1000,
+      "minLevel": 4
+    },
+    "roar": {
+      "price": 1000,
+      "minLevel": 4
+    },
+    "smoke": {
+      "price": 1200,
+      "minLevel": 6
+    },
+    "frenzy": {
+      "price": 1200,
+      "minLevel": 6
+    },
+    "teleport": {
+      "price": 1500,
+      "minLevel": 8
+    },
+    "leap": {
+      "price": 1500,
+      "minLevel": 8
+    },
+    "bubble": {
+      "price": 800,
+      "minLevel": 3
+    },
+    "lunge": {
+      "price": 900,
+      "minLevel": 3
+    },
+    "sniff": {
+      "price": 800,
+      "minLevel": 3
+    },
+    "adrenaline": {
+      "price": 1100,
+      "minLevel": 5
+    },
+    "rage": {
+      "price": 1100,
+      "minLevel": 5
+    },
+    "flashbang": {
+      "price": 1300,
+      "minLevel": 7
+    },
+    "howl": {
+      "price": 1300,
+      "minLevel": 7
+    },
+    "cloak": {
+      "price": 1800,
+      "minLevel": 10
+    }
+  }
+}

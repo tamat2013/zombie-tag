@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8aabf5b93b110041a29ff7a3566bb19, type: 3}
+  m_Name: SharedDataBundle
+  m_EditorClassIdentifier: ZombieTag.App::ZombieTag.Services.SharedDataBundle
+  files:
+  - path: abilities.json
+    asset: {fileID: 4900000, guid: 9e60968b531217442be14b2ff87a5a11, type: 3}
+  - path: achievements.json
+    asset: {fileID: 4900000, guid: e053ebe96f67f1e46ad452b08c79569c, type: 3}
+  - path: constants.json
+    asset: {fileID: 4900000, guid: 51cc6c6f8a26026498b4ae1ed6630645, type: 3}
+  - path: filters.json
+    asset: {fileID: 4900000, guid: ea84f859dee9ace4bab8288f44ae49d5, type: 3}
+  - path: languages.json
+    asset: {fileID: 4900000, guid: e8ba006315a879d4781a2169779eb93f, type: 3}
+  - path: maps.json
+    asset: {fileID: 4900000, guid: 7f323d11e6ef7464c993f5ab11c62ea0, type: 3}
+  - path: missions.json
+    asset: {fileID: 4900000, guid: 0a924fb9839a0d44e8f22f6418911b0f, type: 3}
+  - path: outfits.json
+    asset: {fileID: 4900000, guid: 779a0185da284524986f0c4412e32d26, type: 3}
+  - path: rewards.json
+    asset: {fileID: 4900000, guid: 6005cfedba967c546bd66ce3571252cb, type: 3}
+  - path: settings.json
+    asset: {fileID: 4900000, guid: af5fd0f8fa5fb144b9abbe6e5f2298b1, type: 3}
+  - path: skins.json
+    asset: {fileID: 4900000, guid: 1cfe5160c0016414d954a498187131e1, type: 3}
+  - path: stories.json
+    asset: {fileID: 4900000, guid: b64ddeea96ac02b4b951899ff767c716, type: 3}
+  - path: strings/ar.json
+    asset: {fileID: 4900000, guid: 2186f9880965c4b4ba1be7529fc70e87, type: 3}
+  - path: strings/de.json
+    asset: {fileID: 4900000, guid: 40738197b4f47224eba51204b822a688, type: 3}
+  - path: strings/en.json
+    asset: {fileID: 4900000, guid: 2783357dd7d35624fbdf83288b90037d, type: 3}
+  - path: strings/es.json
+    asset: {fileID: 4900000, guid: 7096225123fc48a48abefc645bc93a29, type: 3}
+  - path: strings/fr.json
+    asset: {fileID: 4900000, guid: fc0ad5ea223a12d4789f50a3e8de8245, type: 3}
+  - path: strings/he.json
+    asset: {fileID: 4900000, guid: 092e45b5a54283647a9096b90ab78d0f, type: 3}
+  - path: strings/hi.json
+    asset: {fileID: 4900000, guid: b76d5eb0d2e25a94eb8a3d774a3e2edd, type: 3}
+  - path: strings/it.json
+    asset: {fileID: 4900000, guid: de072e686c264da4dbdd9f7779f17d38, type: 3}
+  - path: strings/ja.json
+    asset: {fileID: 4900000, guid: b6ce37b333dae2246bd9c54212bd9b57, type: 3}
+  - path: strings/ko.json
+    asset: {fileID: 4900000, guid: b63fca8295d7b9c488455b530cc0ad56, type: 3}
+  - path: strings/nl.json
+    asset: {fileID: 4900000, guid: ecb76a8cd67656d49a5e4cebc20e45b9, type: 3}
+  - path: strings/pl.json
+    asset: {fileID: 4900000, guid: 97af07e5e94fbd8459f5fdf8a66bb8a5, type: 3}
+  - path: strings/pt.json
+    asset: {fileID: 4900000, guid: 89fb18c42cfde934d8d8601fd8f87ae4, type: 3}
+  - path: strings/ru.json
+    asset: {fileID: 4900000, guid: 073e62835c85e7b4ea28e1f23d74010c, type: 3}
+  - path: strings/tr.json
+    asset: {fileID: 4900000, guid: 973c17ad4be6dd34bad4533cd9a6996b, type: 3}
+  - path: strings/zh.json
+    asset: {fileID: 4900000, guid: 467627f3c8a1f8842aaa47636bf37a42, type: 3}
+  - path: tournaments.json
+    asset: {fileID: 4900000, guid: a090b1ac00b47834db2884f4d84455c3, type: 3}
+  - path: upgrades.json
+    asset: {fileID: 4900000, guid: 256e5b53f79779247917c66f83b043a0, type: 3}

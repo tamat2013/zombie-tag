@@ -1,0 +1,49 @@
+# Zombie Tag VR: parity with the regular game
+
+The definition of done is `PROMPT.md` section 12. A line is checked only when it is verified, and the note says how.
+
+## Progress by stage (PROMPT.md section 10)
+
+| Stage | State | How it was verified |
+|---|---|---|
+| 1. Unity project, packages, XR rig, scenes | In progress | `Zombie Tag > Setup Project` runs in batch mode with no errors; Menu and Run scenes created; F5 in VS Code plays them |
+| 2. Data export and loading | Done | `npm run export:vr` writes 30 files to `Assets/Shared/`; `tests/vrExport.test.ts` (regular) and `SharedDataTests` (Unity EditMode) pass |
+| 3. Engine port and golden tests | Not started | |
+| 4. Logic port | Not started | |
+| 5. Menus | Not started | Menu scene shows a check screen only |
+| 6. Run (first-person) | Not started | Run scene is a temporary gray-box walk test of the hospital map |
+| 7. Blender art | Not started | |
+| 8. Firebase and multiplayer (`vrRooms/`) | Not started | |
+| 9. Performance on Quest | Not started | |
+| 10. Release | Not started | |
+
+## Platform setup (VR only)
+
+- OpenXR for PC VR (Oculus Touch, Quest Touch Plus, Valve Index, HTC Vive, simple controller) and Meta Quest standalone (Meta Quest feature, Android, IL2CPP, ARM64, Vulkan, ASTC, min API 32). Set by `Assets/Scripts/Editor/ProjectSetup.cs`.
+- F5 in VS Code (`scripts/vr-run.js`): "VR - בדיקה ב-Unity" plays in the editor (in a Quest 3 over Link / Air Link, otherwise desktop test mode); "VR - בנייה והתקנה על Meta Quest 3" builds the APK and installs it over USB.
+
+## Parity checklist
+
+- [ ] Sign up, sign in, password reset, guest, sign out, offline local accounts
+- [ ] Same profile on both versions: coins, XP, level, medals, every owned item, loadouts, upgrades, filter, stats, missions, achievements, obstacle bests and medals, tournaments, friends
+- [ ] Intro, Auth, Home, SkinSelect, SkinDesigner, MapSelect, MapCreator, Lobby, Game, Results, Shop (all 6 tabs), Missions, Tournaments, Leaderboard, Profile, Settings
+- [ ] Menus match the regular game's screenshots in all 16 languages, RTL included
+- [ ] Classic, tournament (groups, join window, knockout 8 → 4 → 2, prizes, points), obstacle (medals, best times), training
+- [ ] Bot difficulties dummy / easy / normal / hard
+- [ ] Rooms: create, join by code, public rooms, quick join, auto-start when full, bots fill seats, house rules, match length, ready, back to lobby, leave
+- [ ] VR and regular players cannot meet: rooms, codes, public list, quick join, friends join, tournaments, knockout
+- [ ] Infection, 10 s freeze, doctors and cures, release delay, win conditions, task time bonus
+- [ ] All 5 tasks, physical, same timing and upgrade effects
+- [ ] Stone, noise, sound waves, heartbeat
+- [ ] All 19 abilities with 3D effects, cooldowns, loadouts, perks
+- [ ] All 11 upgrades, all 10 skin powers, all 16 filters with perks
+- [ ] All 48 skins and custom skins in 3D, survivor and zombie versions; all 55 outfits as 3D props
+- [ ] All 28 built-in maps with their own theme; custom and community maps; share codes (data exported: all 28 maps load in Unity)
+- [ ] Mud, hazards, saws, crates, checkpoints, finish
+- [ ] Rewards, levels, missions (daily and weekly), achievements, leaderboard, tournament leaderboard (data exported)
+- [ ] Friends: add, remove, see where they are, join
+- [ ] Sound settings, vibration → haptics, all sound events, music
+- [ ] Rating prompt (source 'vr'), app update check
+- [ ] Golden engine tests and logic tests pass; regular game tests pass
+- [ ] Quest 2 at 72 fps, Quest 3 at 90 fps in the heaviest map
+- [ ] Release files built and attached; README and guide updated

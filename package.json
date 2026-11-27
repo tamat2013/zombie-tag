@@ -15,7 +15,8 @@
     "desktop:build": "node scripts/build-desktop.js",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "export:vr": "node --experimental-strip-types scripts/export-vr-data.ts"
   },
   "build": {
     "appId": "com.zombieoutbreak.game",

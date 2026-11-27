@@ -1,0 +1,217 @@
+{
+  "filters": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "description": "A soft green tint",
+      "color": "#2f6b1f",
+      "opacity": 0.12,
+      "price": 0,
+      "vignette": "#0a1a05",
+      "perk": "No bonus",
+      "bonus": {}
+    },
+    {
+      "id": "nightvision",
+      "name": "Night Vision",
+      "description": "Glowing green like night-vision goggles",
+      "color": "#39ff14",
+      "opacity": 0.18,
+      "price": 400,
+      "vignette": "#001a00",
+      "perk": "See 15% farther",
+      "bonus": {
+        "zombieVision": 1.15
+      }
+    },
+    {
+      "id": "bloodmoon",
+      "name": "Blood Moon",
+      "description": "Everything turns red",
+      "color": "#b00020",
+      "opacity": 0.2,
+      "price": 600,
+      "vignette": "#1a0000",
+      "perk": "+5% speed",
+      "bonus": {
+        "zombieSpeed": 1.05
+      }
+    },
+    {
+      "id": "thermal",
+      "name": "Thermal",
+      "description": "Purple-orange heat colors",
+      "color": "#ff6a00",
+      "opacity": 0.16,
+      "price": 750,
+      "vignette": "#1a0033",
+      "perk": "Hear footsteps 40% farther",
+      "bonus": {
+        "hearing": 1.4
+      }
+    },
+    {
+      "id": "toxic",
+      "name": "Toxic",
+      "description": "A toxic purple haze",
+      "color": "#9d00ff",
+      "opacity": 0.17,
+      "price": 900,
+      "vignette": "#12001f",
+      "perk": "+15% infection range",
+      "bonus": {
+        "reach": 1.15
+      }
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "description": "A frozen blue screen",
+      "color": "#7fdbff",
+      "opacity": 0.16,
+      "price": 1100,
+      "vignette": "#001a2a",
+      "perk": "Dash recharges 20% faster",
+      "bonus": {
+        "dashCooldown": 0.8
+      }
+    },
+    {
+      "id": "xray",
+      "name": "X-Ray",
+      "description": "Everything looks like an X-ray",
+      "color": "#d8e4ff",
+      "opacity": 0.14,
+      "price": 1400,
+      "vignette": "#0a0f1f",
+      "perk": "See survivors through walls at short range",
+      "bonus": {
+        "wallSight": 110
+      }
+    },
+    {
+      "id": "predator",
+      "name": "Predator",
+      "description": "Bright hunter gold",
+      "color": "#ffd000",
+      "opacity": 0.15,
+      "price": 2000,
+      "vignette": "#1f1400",
+      "perk": "+10% vision and +25% hearing",
+      "bonus": {
+        "zombieVision": 1.1,
+        "hearing": 1.25
+      }
+    },
+    {
+      "id": "swamp",
+      "name": "Swamp",
+      "description": "Murky bog green",
+      "color": "#4b5d1a",
+      "opacity": 0.2,
+      "price": 500,
+      "vignette": "#0d1203",
+      "perk": "Hear footsteps 20% farther",
+      "bonus": {
+        "hearing": 1.2
+      }
+    },
+    {
+      "id": "oldfilm",
+      "name": "Old Film",
+      "description": "Faded sepia like an old horror movie",
+      "color": "#a0784a",
+      "opacity": 0.2,
+      "price": 550,
+      "vignette": "#1a1006",
+      "perk": "+8% infection range",
+      "bonus": {
+        "reach": 1.08
+      }
+    },
+    {
+      "id": "neon",
+      "name": "Neon",
+      "description": "Hot pink arcade glow",
+      "color": "#ff2fa8",
+      "opacity": 0.15,
+      "price": 850,
+      "vignette": "#1f0014",
+      "perk": "+3% speed and +8% vision",
+      "bonus": {
+        "zombieSpeed": 1.03,
+        "zombieVision": 1.08
+      }
+    },
+    {
+      "id": "ash",
+      "name": "Ash",
+      "description": "Grey, burnt-out world",
+      "color": "#8a8a8a",
+      "opacity": 0.2,
+      "price": 950,
+      "vignette": "#111111",
+      "perk": "Dash recharges 12% faster",
+      "bonus": {
+        "dashCooldown": 0.88
+      }
+    },
+    {
+      "id": "abyss",
+      "name": "Abyss",
+      "description": "Deep ocean blue",
+      "color": "#1238a8",
+      "opacity": 0.2,
+      "price": 1250,
+      "vignette": "#000a24",
+      "perk": "See 20% farther",
+      "bonus": {
+        "zombieVision": 1.2
+      }
+    },
+    {
+      "id": "radiation",
+      "name": "Radiation",
+      "description": "Sickly yellow-green fallout",
+      "color": "#c8ff00",
+      "opacity": 0.16,
+      "price": 1600,
+      "vignette": "#141a00",
+      "perk": "+7% speed",
+      "bonus": {
+        "zombieSpeed": 1.07
+      }
+    },
+    {
+      "id": "eclipse",
+      "name": "Eclipse",
+      "description": "A black sun with a burning rim",
+      "color": "#ff7a00",
+      "opacity": 0.12,
+      "price": 0,
+      "medalPrice": 18,
+      "vignette": "#000000",
+      "perk": "Walls hide nothing up close, +10% hearing",
+      "bonus": {
+        "wallSight": 90,
+        "hearing": 1.1
+      }
+    },
+    {
+      "id": "hivemind",
+      "name": "Hive Mind",
+      "description": "You see what the horde sees",
+      "color": "#94d84a",
+      "opacity": 0.18,
+      "price": 0,
+      "medalPrice": 35,
+      "vignette": "#0a1400",
+      "perk": "+12% vision, +5% speed, +20% hearing",
+      "bonus": {
+        "zombieVision": 1.12,
+        "zombieSpeed": 1.05,
+        "hearing": 1.2
+      }
+    }
+  ]
+}
