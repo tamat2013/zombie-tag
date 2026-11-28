@@ -80,6 +80,11 @@ namespace ZombieTag.Run
                     zombie.Facing = Math.Atan2(local.Y - zombie.Y, local.X - zombie.X);
                     yield return new WaitForSeconds(0.8f);
                     yield return Shot("6-zombie");
+                    Stand(zombie.X, zombie.Y, 1.6f);
+                    zombie.Facing = Math.Atan2(local.Y - zombie.Y, local.X - zombie.X);
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot("6b-zombie-close");
+                    yield return FaceShot(zombie.Name, "6b-zombie-face");
                 }
 
                 var survivor = engine.Players.FirstOrDefault(p => p != local && p.Role == Role.Survivor);
@@ -89,6 +94,11 @@ namespace ZombieTag.Run
                     survivor.Facing = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
                     yield return new WaitForSeconds(0.8f);
                     yield return Shot("7-survivor");
+                    Stand(survivor.X, survivor.Y, 1.6f);
+                    survivor.Facing = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot("7b-survivor-close");
+                    yield return FaceShot(survivor.Name, "7b-survivor-face");
                 }
 
                 // Long view down a hall.
@@ -170,6 +180,21 @@ namespace ZombieTag.Run
                 var offset = head.position - origin.transform.position;
                 var from = at + screen.forward * meters;
                 origin.transform.position = new Vector3(from.x - offset.x, 0, from.z - offset.z);
+            }
+
+            /** A zoomed picture of one character's face, to judge the model. */
+            IEnumerator FaceShot(string player, string name)
+            {
+                var bone = GameObject.Find("Player " + player)?.GetComponentsInChildren<Transform>()
+                    .FirstOrDefault(t => t.name == "Head");
+                if (bone == null) yield break;
+                var camera = origin.Camera;
+                var fov = camera.fieldOfView;
+                camera.fieldOfView = 16;
+                yield return Frames(5);
+                camera.transform.rotation = Quaternion.LookRotation(bone.position + Vector3.up * 0.08f - camera.transform.position);
+                yield return Shot(name);
+                camera.fieldOfView = fov;
             }
 
             static IEnumerator Frames(int n)

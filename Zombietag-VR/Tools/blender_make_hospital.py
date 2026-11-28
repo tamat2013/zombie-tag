@@ -25,6 +25,7 @@ COLORS = {
     "Paper": (0.75, 0.72, 0.62), "Fluid": (0.55, 0.12, 0.10), "Hazard": (0.9, 0.65, 0.05),
     "Skin": (0.72, 0.52, 0.40), "Shirt": (0.3, 0.5, 0.9), "Accent": (0.1, 0.2, 0.5), "Pants": (0.10, 0.11, 0.14),
     "Hair": (0.08, 0.05, 0.03), "Shoe": (0.05, 0.04, 0.04), "Eye": (0.9, 0.9, 0.85), "Pupil": (0.02, 0.02, 0.02),
+    "Wound": (0.16, 0.012, 0.010), "Lips": (0.50, 0.27, 0.24),
 }
 
 
@@ -360,93 +361,348 @@ def segment_distance(p, a, b):
     return (p - (a + ab * t)).length, t
 
 
-def body_mesh():
-    parts = []
-    for name, (head, tail, _, r0, r1) in BONES.items():
-        a, b = Vector(head), Vector(tail)
-        steps = max(3, int((b - a).length / 0.025) + 1)
-        for i in range(steps + 1):
-            t = i / steps
-            r = r0 + (r1 - r0) * t
-            flat = (1.0, 0.72, 1.0) if name in ("Hips", "Spine", "Chest") else (1.0, 1.0, 1.0)
-            if name in ("Hips", "Spine", "Chest"):
-                flat = (1.12, 0.74, 1.0)
-            parts.append(ball(r, a.lerp(b, t), "Skin", flat, sides=10))
-    # Shoulders and head shape.
-    for s in (1, -1):
-        parts.append(ball(0.082, (s * 0.15, 0, 1.40), "Skin", sides=10))
-    parts.append(ball(0.105, (0, -0.005, 1.66), "Skin", (0.95, 1.05, 1.15), sides=16))
-    parts.append(ball(0.06, (0, -0.055, 1.595), "Skin", (1.0, 0.9, 0.8), sides=10))
-    parts.append(ball(0.022, (0, -0.115, 1.645), "Skin", (0.8, 1.0, 1.2), sides=8))
-    body = join("Body", parts)
+# The figure is built from separate, shaped parts (head, neck, torso, belt, legs, arms, hands, shoes) so each
+# reads on its own. Every part is skinned only to its own bones: an arm never drags the torso with it.
 
-    mod = body.modifiers.new("remesh", "REMESH")
-    mod.mode = "VOXEL"
-    mod.voxel_size = 0.016
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    mod = body.modifiers.new("smooth", "SMOOTH")
-    mod.factor, mod.iterations = 0.6, 4
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    mod = body.modifiers.new("decimate", "DECIMATE")
-    tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
-    mod.ratio = min(1.0, 11000 / tris)
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    return body
+def spline(keys, spacing):
+    """Catmull-Rom through the key rings (x, y, z, half width, half depth)."""
+    out = []
+    for i in range(len(keys) - 1):
+        p0, p1 = keys[max(i - 1, 0)], keys[i]
+        p2, p3 = keys[i + 1], keys[min(i + 2, len(keys) - 1)]
+        n = max(1, math.ceil(math.dist(p1[:3], p2[:3]) / spacing - 1e-6))
+        for k in range(n):
+            t = k / n
+            out.append([0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                               + (3 * b - 3 * c + d - a) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)])
+    out.append(list(keys[-1]))
+    return out
 
 
-def nearest_bones(co):
-    found = []
-    for name, (head, tail, _, r0, r1) in BONES.items():
-        d, t = segment_distance(co, Vector(head), Vector(tail))
-        found.append((d - (r0 + (r1 - r0) * t), name))
-    found.sort()
-    return found
-
-
-def dress(body):
-    """Colors the body by region: hair, skin, shirt, trim, trousers, shoes."""
-    me = body.data
-    me.materials.clear()
-    order = ["Skin", "Shirt", "Accent", "Pants", "Hair", "Shoe"]
-    for m in order:
-        me.materials.append(material(m))
-    for poly in me.polygons:
-        c = poly.center
-        bone = nearest_bones(c)[0][1].split(".")[0]
-        if bone == "Head":
-            hair = c.z > 1.725 or (c.y > 0.01 and c.z > 1.63)
-            mat = "Hair" if hair else "Skin"
-        elif bone in ("Neck", "Hand"):
-            mat = "Skin"
-        elif bone == "LowerArm":
-            mat = "Shirt" if c.z > 1.04 else "Skin"
-        elif bone in ("Chest", "Spine", "UpperArm"):
-            mat = "Accent" if 1.285 < c.z < 1.325 or c.z > 1.435 else "Shirt"
-        elif bone == "Hips":
-            mat = "Accent" if c.z > 1.0 else "Pants"
-        elif bone == "Foot" or c.z < 0.11:
-            mat = "Shoe"
-        else:
-            mat = "Pants"
-        poly.material_index = order.index(mat)
-        poly.use_smooth = True
-
-
-def skin_weights(obj, rig, only=None):
-    groups = {name: obj.vertex_groups.new(name=name) for name in BONES}
-    for v in obj.data.vertices:
-        if only:
-            groups[only].add([v.index], 1.0, "REPLACE")
+def loft(keys, mat, sides=16, spacing=0.025, power=2.0, caps=(0.5, 0.5), deform=None, tile=0.4):
+    """A tube through elliptical cross-sections. mat is a name, or a function of a face's center giving one."""
+    rings = spline(keys, spacing)
+    centers = [Vector(r[:3]) for r in rings]
+    bm = bmesh.new()
+    loops, along = [], [0.0]
+    # One reference axis for the whole tube, so the cross-sections never twist halfway along it.
+    chord = (centers[-1] - centers[0]).normalized()
+    ref = Vector((1, 0, 0)) if abs(chord.x) < 0.8 else Vector((0, 1, 0))
+    for i, (c, ring) in enumerate(zip(centers, rings)):
+        tangent = (centers[min(i + 1, len(rings) - 1)] - centers[max(i - 1, 0)]).normalized()
+        side = (ref - tangent * ref.dot(tangent)).normalized()
+        front = tangent.cross(side)
+        verts = []
+        for k in range(sides):
+            angle = 2 * math.pi * k / sides
+            cos, sin = math.cos(angle), math.sin(angle)
+            x = math.copysign(abs(cos) ** (2 / power), cos) * max(ring[3], 0.001)
+            y = math.copysign(abs(sin) ** (2 / power), sin) * max(ring[4], 0.001)
+            co = c + side * x + front * y
+            verts.append(bm.verts.new(deform(co) if deform else co))
+        loops.append(verts)
+        if i:
+            along.append(along[-1] + (c - centers[i - 1]).length)
+    uv = bm.loops.layers.uv.new("UVMap")
+    girth = math.pi * (max(r[3] for r in rings) + max(r[4] for r in rings))
+    for i in range(len(loops) - 1):
+        for k in range(sides):
+            j = (k + 1) % sides
+            face = bm.faces.new((loops[i][k], loops[i][j], loops[i + 1][j], loops[i + 1][k]))
+            coords = ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))
+            for corner, (u, v) in zip(face.loops, coords):
+                corner[uv].uv = (u / sides * girth / tile, along[v] / tile)
+    for end, direction, height in ((0, -1, caps[0]), (-1, 1, caps[1])):
+        if height is None:
             continue
-        near = nearest_bones(v.co)
-        best = near[0][0]
-        weights = [(name, math.exp(-(d - best) / 0.022)) for d, name in near[:3]]
+        tangent = (centers[1] - centers[0] if end == 0 else centers[-1] - centers[-2]).normalized()
+        tip = centers[end] + tangent * direction * height * min(rings[end][3], rings[end][4])
+        top = bm.verts.new(deform(tip) if deform else tip)
+        ring = loops[end]
+        for k in range(sides):
+            face = bm.faces.new((ring[k], ring[(k + 1) % sides], top))
+            for corner in face.loops:
+                corner[uv].uv = (corner.vert.co.x / tile, corner.vert.co.y / tile)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    names = []
+    for face in bm.faces:
+        name = mat(face.calc_center_median()) if callable(mat) else mat
+        if name not in names:
+            names.append(name)
+        face.material_index = names.index(name)
+        face.smooth = True
+    me = bpy.data.meshes.new("loft")
+    bm.to_mesh(me)
+    bm.free()
+    for name in names:
+        me.materials.append(material(name))
+    return link(bpy.data.objects.new("loft", me))
+
+
+def vertical(rows):
+    """Rows of (z, half width, half depth, y) as loft keys."""
+    return [(0, y, z, a, b) for z, a, b, y in rows]
+
+
+def torso_parts():
+    shirt = loft(vertical([
+        (1.012, 0.158, 0.112, 0), (1.045, 0.147, 0.103, 0), (1.12, 0.134, 0.094, 0), (1.215, 0.150, 0.104, -0.002),
+        (1.29, 0.166, 0.114, -0.006), (1.325, 0.173, 0.118, -0.007), (1.385, 0.192, 0.108, -0.002),
+        (1.43, 0.190, 0.092, 0.003), (1.462, 0.148, 0.076, 0.004), (1.49, 0.072, 0.064, 0.002),
+    ]), lambda c: "Accent" if 1.288 < c.z < 1.326 else "Shirt", sides=24, spacing=0.022, power=2.4, caps=(0.1, 0.1))
+    collar = loft(vertical([(1.476, 0.087, 0.077, 0.001), (1.500, 0.066, 0.065, -0.001), (1.514, 0.060, 0.061, -0.002)]),
+                  "Accent", sides=20, caps=(None, None))
+    placket = loft([(0, -0.106, 1.335, 0.011, 0.004), (0, -0.108, 1.39, 0.011, 0.004), (0, -0.082, 1.465, 0.011, 0.004)],
+                   "Accent", sides=6)
+    belt = loft(vertical([(0.972, 0.152, 0.107, 0), (0.99, 0.157, 0.111, 0), (1.018, 0.155, 0.109, 0)]),
+                "Shoe", sides=24, power=2.4, caps=(0.05, 0.05))
+    buckle = box((0.052, 0.014, 0.036), (0, -0.113, 0.995), "Metal", 0.004)
+    pelvis = loft(vertical([
+        (0.865, 0.070, 0.055, 0.004), (0.895, 0.128, 0.088, 0.004), (0.945, 0.150, 0.104, 0.003),
+        (0.985, 0.146, 0.101, 0),
+    ]), "Pants", sides=24, power=2.3)
+    upper = ["Hips", "Spine", "Chest"]
+    return [(shirt, upper), (collar, ["Chest", "Neck"]), (placket, ["Chest"]), (belt, ["Hips", "Spine"]),
+            (buckle, ["Hips"]), (pelvis, ["Hips", "UpperLeg.L", "UpperLeg.R"])]
+
+
+def limb_parts(side, s):
+    def path(rows):
+        return [(s * x, y, z, a, b) for x, y, z, a, b in rows]
+
+    leg = loft(path([
+        (0.086, 0.002, 0.945, 0.076, 0.092), (0.095, 0.000, 0.86, 0.083, 0.090), (0.105, -0.003, 0.68, 0.068, 0.073),
+        (0.110, -0.006, 0.545, 0.055, 0.060), (0.110, -0.006, 0.495, 0.055, 0.062), (0.112, 0.006, 0.38, 0.060, 0.067),
+        (0.114, 0.008, 0.22, 0.047, 0.051), (0.115, 0.009, 0.125, 0.047, 0.052), (0.115, 0.009, 0.095, 0.052, 0.058),
+    ]), "Pants", sides=14, spacing=0.03, caps=(0.4, 0.15))
+    shoe = loft(path([
+        (0.115, 0.075, 0.062, 0.038, 0.038), (0.115, 0.045, 0.070, 0.052, 0.052), (0.115, -0.005, 0.072, 0.054, 0.056),
+        (0.117, -0.065, 0.055, 0.052, 0.036), (0.118, -0.125, 0.048, 0.054, 0.029), (0.119, -0.165, 0.044, 0.040, 0.022),
+    ]), "Shoe", sides=16, power=2.6)
+    sole = loft(path([
+        (0.115, 0.086, 0.016, 0.040, 0.016), (0.115, 0.045, 0.016, 0.058, 0.016), (0.116, -0.04, 0.016, 0.056, 0.016),
+        (0.118, -0.125, 0.016, 0.060, 0.016), (0.119, -0.178, 0.018, 0.038, 0.014),
+    ]), "Rubber", sides=12, power=4.0, caps=(0.2, 0.2))
+    ankle = loft(path([(0.115, 0.014, 0.075, 0.046, 0.052), (0.115, 0.012, 0.125, 0.041, 0.047)]), "Shoe", sides=14)
+
+    sleeve = loft(path([
+        (0.140, 0.0, 1.418, 0.032, 0.048), (0.188, 0.0, 1.396, 0.052, 0.064), (0.222, 0.0, 1.338, 0.055, 0.058),
+        (0.258, 0.0, 1.262, 0.051, 0.051), (0.275, 0.0, 1.222, 0.050, 0.050),
+    ]), "Shirt", sides=14, spacing=0.024, caps=(0.7, None))
+    cuff = loft(path([(0.268, 0.0, 1.238, 0.054, 0.054), (0.281, 0.0, 1.208, 0.054, 0.054)]), "Accent", sides=14,
+                caps=(0.1, 0.1))
+    arm = loft(path([
+        (0.255, 0.000, 1.270, 0.044, 0.044), (0.285, 0.000, 1.185, 0.043, 0.044), (0.310, 0.000, 1.120, 0.035, 0.037),
+        (0.328, -0.004, 1.070, 0.042, 0.043), (0.355, -0.010, 0.995, 0.035, 0.037), (0.392, -0.018, 0.895, 0.022, 0.029),
+        (0.402, -0.020, 0.862, 0.021, 0.029),
+    ]), "Skin", sides=12)
+
+    palm = loft(path([
+        (0.399, -0.019, 0.874, 0.019, 0.026), (0.408, -0.022, 0.845, 0.018, 0.037), (0.418, -0.026, 0.815, 0.016, 0.041),
+        (0.424, -0.028, 0.798, 0.012, 0.039),
+    ]), "Skin", sides=14, spacing=0.016, power=2.5)
+    fingers = []
+    for y, length, r in ((-0.056, 0.072, 0.0105), (-0.035, 0.082, 0.011), (-0.014, 0.076, 0.0105), (0.006, 0.060, 0.0095)):
+        base = (0.422, y, 0.804)
+        mid = (0.428, y + (y + 0.025) * 0.15, 0.804 - length * 0.55)
+        tip = (0.416, y + (y + 0.025) * 0.25, 0.804 - length)
+        fingers.append(loft(path([(*base, r, r * 1.05), (*mid, r * 0.92, r * 0.95), (*tip, r * 0.72, r * 0.75)]),
+                            "Skin", sides=7, spacing=0.022, caps=(0.5, 1.0)))
+    fingers.append(loft(path([
+        (0.400, -0.040, 0.852, 0.015, 0.016), (0.398, -0.066, 0.826, 0.0125, 0.0125), (0.397, -0.075, 0.790, 0.0095, 0.0095),
+    ]), "Skin", sides=8, spacing=0.022, caps=(0.5, 1.0)))
+
+    lower = ["UpperLeg." + side, "LowerLeg." + side]
+    upper = ["UpperArm." + side, "LowerArm." + side]
+    parts = [(leg, ["Hips"] + lower), (shoe, ["Foot." + side]), (sole, ["Foot." + side]),
+             (ankle, ["LowerLeg." + side, "Foot." + side]), (sleeve, ["Chest", "UpperArm." + side]),
+             (cuff, ["UpperArm." + side]), (arm, upper), (palm, ["Hand." + side, "LowerArm." + side])]
+    return parts + [(o, ["Hand." + side]) for o in fingers]
+
+
+HEAD_ROWS = [
+    (1.572, 0.024, 0.022, -0.068), (1.586, 0.047, 0.054, -0.044), (1.610, 0.064, 0.081, -0.025),
+    (1.640, 0.074, 0.095, -0.013), (1.672, 0.080, 0.098, -0.008), (1.708, 0.082, 0.101, -0.005),
+    (1.740, 0.074, 0.091, -0.001), (1.764, 0.054, 0.067, 0.001), (1.778, 0.022, 0.030, 0.003),
+]
+
+
+def eye_sockets(co):
+    if co.y < -0.05:
+        for s in (1, -1):
+            d = math.hypot((co.x - s * 0.031) / 0.024, (co.z - 1.668) / 0.017)
+            if d < 1:
+                co = co + Vector((0, 0.017 * (1 - d * d), 0))
+    return co
+
+
+def hair_mesh(skull):
+    """A shell over the skull, cut along a hairline that is high on the forehead and low at the nape."""
+    keys = vertical([(z, a * 1.07 + 0.002, b * 1.06 + 0.002, y) for z, a, b, y in HEAD_ROWS])
+    keys[-1] = (0, 0.003, 1.792, 0.022, 0.030)
+    hair = loft(keys, "Hair", sides=26, spacing=0.011, caps=(None, 0.3))
+    bm = bmesh.new()
+    bm.from_mesh(hair.data)
+
+    def line(co):
+        front = max(0.0, min(1.0, (0.04 - co.y) / 0.12))  # 1 at the forehead, 0 behind the ears
+        return 1.612 + 0.122 * front ** 0.6 + 0.0025 * math.sin(co.x * 260)
+
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < line(v.co) for v in f.verts)], context="FACES")
+    bm.normal_update()
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([v.co.copy() for v in skull.data.vertices],
+                                [list(p.vertices) for p in skull.data.polygons])
+    for v in bm.verts:
+        if v.co.z < line(v.co):
+            v.co.z = line(v.co)
+        elif not v.is_boundary:  # uneven strands
+            v.co += v.normal * (0.0018 * math.sin(v.co.x * 410 + v.co.z * 150) * math.sin(v.co.y * 370))
+    for v in bm.verts:
+        if v.is_boundary:  # the edge lies on the skin, so one never looks in between hair and head
+            point, normal, _, _ = tree.find_nearest(v.co)
+            v.co = point + normal * 0.0008
+    bm.to_mesh(hair.data)
+    bm.free()
+    return hair
+
+
+def head_parts():
+    neck = loft(vertical([(1.440, 0.072, 0.064, 0.004), (1.50, 0.056, 0.055, -0.002), (1.55, 0.050, 0.051, -0.010),
+                          (1.60, 0.047, 0.052, -0.012)]), "Skin", sides=14)
+    skull = loft(vertical(HEAD_ROWS), "Skin", sides=26, spacing=0.011, caps=(0.5, 0.3), deform=eye_sockets)
+    parts = [skull, hair_mesh(skull)]
+    # Nose, brows, lids, lips and ears.
+    parts.append(loft([(0, -0.098, 1.684, 0.007, 0.006), (0, -0.110, 1.660, 0.008, 0.008),
+                       (0, -0.120, 1.641, 0.013, 0.010), (0, -0.108, 1.632, 0.013, 0.006)], "Skin", sides=12, spacing=0.008))
+    for s in (1, -1):
+        parts.append(loft([(s * 0.012, -0.108, 1.684, 0.004, 0.0045), (s * 0.032, -0.108, 1.689, 0.0045, 0.005),
+                           (s * 0.055, -0.094, 1.684, 0.003, 0.003)], "Hair", sides=8, spacing=0.008))
+        parts.append(loft([(s * 0.012, -0.100, 1.6755, 0.004, 0.004), (s * 0.031, -0.104, 1.6772, 0.0042, 0.0045),
+                           (s * 0.050, -0.094, 1.673, 0.003, 0.003)], "Skin", sides=8, spacing=0.008))
+        parts.append(ball(0.023, (s * 0.081, 0.004, 1.662), "Skin", (0.4, 0.85, 1.25), sides=12))
+        parts.append(ball(0.011, (s * 0.087, 0.001, 1.662), "Skin", (0.35, 0.8, 1.2), sides=8))
+    for z, y, thick in ((1.6155, -0.1052, 0.0036), (1.6055, -0.1022, 0.0046)):
+        parts.append(loft([(-0.025, y + 0.009, 1.611, 0.0012, 0.0012), (-0.011, y, z, thick, thick),
+                           (0.011, y, z, thick, thick), (0.025, y + 0.009, 1.611, 0.0012, 0.0012)],
+                          "Lips", sides=8, spacing=0.006))
+    for s in (1, -1):
+        parts.append(ball(0.0125, (s * 0.031, -0.089, 1.668), "Eye", sides=11))
+        parts.append(ball(0.0055, (s * 0.031, -0.0985, 1.668), "Pupil", (1.0, 0.7, 1.0), sides=8))
+    parts.append(loft([(-0.021, -0.0995, 1.611, 0.0006, 0.0006), (0, -0.1052, 1.6107, 0.0018, 0.0018),
+                       (0.021, -0.0995, 1.611, 0.0006, 0.0006)], "Pupil", sides=6, spacing=0.008))
+    return [(neck, ["Chest", "Neck", "Head"])] + [(o, ["Head"]) for o in parts]
+
+
+def patch(source, at, radius, seed, lift=0.0032):
+    """A ragged blood stain with a few runs, laid onto the surface of a part."""
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons([v.co.copy() for v in source.data.vertices],
+                                [list(p.vertices) for p in source.data.polygons])
+    point, normal, _, _ = tree.find_nearest(Vector(at))
+    right = Vector((0, 0, 1)).cross(normal).normalized()
+    up = normal.cross(right)
+
+    def onto(u, v):
+        flat = point + right * u + up * v
+        hit, n, _, _ = tree.ray_cast(flat + normal * 0.05, -normal, 0.12)
+        if hit is None:
+            hit, n, _, _ = tree.find_nearest(flat)
+        return hit + n * lift
+
+    bm = bmesh.new()
+    spokes, steps = 22, 4
+    middle = bm.verts.new(onto(0, 0))
+    rings = []
+    for step in range(1, steps + 1):
+        ring = []
+        for k in range(spokes):
+            angle = 2 * math.pi * k / spokes
+            ragged = 0.84 + 0.15 * math.sin(angle * 3 + seed) + 0.10 * math.sin(angle * 7 + seed * 2.3)
+            r = radius * ragged * step / steps
+            ring.append(bm.verts.new(onto(math.cos(angle) * r * 0.85, math.sin(angle) * r)))
+        rings.append(ring)
+    for k in range(spokes):
+        j = (k + 1) % spokes
+        bm.faces.new((middle, rings[0][k], rings[0][j]))
+        for a, b in zip(rings, rings[1:]):
+            bm.faces.new((a[k], b[k], b[j], a[j]))
+    for i, (off, length) in enumerate(((-0.45, 1.5), (0.1, 2.2), (0.5, 1.1))):  # runs
+        u, width = off * radius, radius * 0.11
+        left_side, right_side = [], []
+        for step in range(6):
+            t = step / 5
+            v = -radius * (0.4 + length * t)
+            w = width * (1 - 0.7 * t)
+            sway = radius * 0.06 * math.sin(t * 5 + seed + i)
+            left_side.append(bm.verts.new(onto(u + sway - w, v)))
+            right_side.append(bm.verts.new(onto(u + sway + w, v)))
+        for k in range(5):
+            bm.faces.new((left_side[k], left_side[k + 1], right_side[k + 1], right_side[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.faces.ensure_lookup_table()
+    if bm.faces[0].normal.dot(normal) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    for face in bm.faces:
+        face.smooth = True
+    me = bpy.data.meshes.new("patch")
+    bm.to_mesh(me)
+    bm.free()
+    layer = me.uv_layers.new(name="UVMap")
+    for loop in me.loops:
+        d = me.vertices[loop.vertex_index].co - point
+        layer.data[loop.index].uv = (d.dot(right) / 0.2 + seed * 0.37, d.dot(up) / 0.2 + seed * 0.61)
+    me.materials.append(material("Wound"))
+    return link(bpy.data.objects.new("patch", me))
+
+
+def gore_parts(parts):
+    """Wounds and blood that only zombies show; each stain moves with the part it lies on."""
+    def find(bones, z):
+        for o, owned in parts:
+            zs = [v.co.z for v in o.data.vertices]
+            if owned == bones and min(zs) <= z <= max(zs):
+                return o, owned
+        raise LookupError((bones, z))
+
+    torso, face = ["Hips", "Spine", "Chest"], ["Head"]
+    out = []
+    for bones, at, radius, seed in (
+            (torso, (0.05, -0.11, 1.37), 0.075, 1), (torso, (-0.10, -0.08, 1.14), 0.055, 4),
+            (torso, (-0.04, 0.11, 1.30), 0.070, 9), (face, (0.006, -0.095, 1.597), 0.030, 2),
+            (["UpperArm.L", "LowerArm.L"], (0.35, -0.04, 1.03), 0.045, 3),
+            (["UpperArm.R", "LowerArm.R"], (-0.38, -0.04, 0.93), 0.040, 6),
+            (["Hips", "UpperLeg.R", "LowerLeg.R"], (-0.10, -0.07, 0.62), 0.060, 5)):
+        source, owned = find(bones, at[2])
+        out.append((patch(source, at, radius, seed), owned))
+    return out
+
+
+def skin_weights(obj, bones):
+    """Weights among the part's own bones, blending where two of them are about as near."""
+    groups = {name: obj.vertex_groups.new(name=name) for name in bones}
+    for v in obj.data.vertices:
+        near = sorted((segment_distance(v.co, Vector(BONES[n][0]), Vector(BONES[n][1]))[0], n) for n in bones)
+        weights = [(name, math.exp(-(d - near[0][0]) / 0.018)) for d, name in near[:3]]
         total = sum(w for _, w in weights)
         for name, w in weights:
             groups[name].add([v.index], w / total, "REPLACE")
+
+
+def skinned(name, parts, rig):
+    bpy.context.view_layer.update()
+    for o, bones in parts:
+        o.data.transform(o.matrix_world)
+        o.matrix_world = Matrix.Identity(4)
+        if not o.data.uv_layers:
+            cube_uv(o, 0.4)
+        o.data.uv_layers[0].name = "UVMap"
+        skin_weights(o, bones)
+    obj = join(name, [o for o, _ in parts])
     obj.parent = rig
     mod = obj.modifiers.new("armature", "ARMATURE")
     mod.object = rig
+    return obj
 
 
 def armature():
@@ -569,20 +825,18 @@ def animations(rig):
 
 def character():
     rig = armature()
-    body = body_mesh()
-    dress(body)
-    skin_weights(body, rig)
-    face = []
-    for s in (1, -1):
-        face.append(ball(0.019, (s * 0.038, -0.098, 1.672), "Eye", sides=10))
-        face.append(ball(0.008, (s * 0.038, -0.116, 1.672), "Pupil", sides=8))
-    face.append(box((0.05, 0.012, 0.012), (0, -0.108, 1.603), "Pupil", 0.003))
-    head = join("Face", face)
-    skin_weights(head, rig, only="Head")
+    parts = torso_parts() + head_parts()
+    for side, sign in (("L", 1), ("R", -1)):
+        parts += limb_parts(side, sign)
+    stains = gore_parts(parts)  # copied from the parts before they are merged
+    body = skinned("Body", parts, rig)
+    gore = skinned("Gore", stains, rig)
+    for o in (body, gore):
+        print("[make]", o.name, "triangles:", sum(len(p.vertices) - 2 for p in o.data.polygons))
     animations(rig)
     col = bpy.data.collections.new("export:character")
     bpy.context.scene.collection.children.link(col)
-    for o in (rig, body, head):
+    for o in (rig, body, gore):
         col.objects.link(o)
         bpy.context.scene.collection.objects.unlink(o)
 

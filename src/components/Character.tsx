@@ -23,6 +23,23 @@ function mix(hex: string, other: string, t: number): string {
   return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
 }
 
+// Everyone is dirty (the VR characters are too): [left, top, width, height, color], in shares of the size.
+const GRIME: [number, number, number, number, string][] = [
+  [0.04, 0.52, 0.3, 0.22, 'rgba(74, 50, 26, 0.55)'],
+  [0.6, 0.66, 0.34, 0.26, 'rgba(74, 50, 26, 0.6)'],
+  [0.32, 0.8, 0.28, 0.18, 'rgba(24, 18, 14, 0.45)'],
+  [0.62, 0.06, 0.24, 0.16, 'rgba(24, 18, 14, 0.4)'],
+  [0.1, 0.14, 0.16, 0.2, 'rgba(74, 50, 26, 0.45)'],
+  [0.42, 0.58, 0.07, 0.07, 'rgba(24, 18, 14, 0.55)'],
+  [0.76, 0.46, 0.08, 0.06, 'rgba(74, 50, 26, 0.65)'],
+  [0.2, 0.76, 0.06, 0.08, 'rgba(24, 18, 14, 0.5)'],
+];
+// Zombies also carry blood.
+const BLOOD: [number, number, number, number, string][] = [
+  [0.18, 0.64, 0.2, 0.24, 'rgba(110, 12, 8, 0.8)'],
+  [0.66, 0.2, 0.14, 0.12, 'rgba(110, 12, 8, 0.7)'],
+];
+
 function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shielded, ghosted }: Props) {
   const zombie = role === 'zombie';
   const body = zombie ? mix(skin.body, '#6b8f3a', 0.55) : skin.body;
@@ -75,6 +92,9 @@ function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shie
         {skin.pattern === 'ring' ? (
           <View style={[styles.abs, { top: size * 0.1, left: size * 0.1, right: size * 0.1, bottom: size * 0.1, borderRadius: size, borderWidth: size * 0.05, borderColor: accent, opacity: 0.7 }]} />
         ) : null}
+        {(zombie ? [...GRIME, ...BLOOD] : GRIME).map(([left, top, width, height, color], i) => (
+          <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: color, transform: [{ rotate: `${i * 37}deg` }] }]} />
+        ))}
         {zombie ? (
           <View style={[styles.abs, { top: size * 0.62, left: size * 0.28, width: size * 0.44, height: size * 0.06, backgroundColor: '#3a1010' }]}>
             {[0, 1, 2, 3].map((i) => (

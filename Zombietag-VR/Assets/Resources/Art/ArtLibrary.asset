@@ -63,4 +63,6 @@ MonoBehaviour:
   - {fileID: 2100000, guid: faaec606bb55f304495b1921519de70c, type: 2}
   - {fileID: 2100000, guid: 61c401c8fc8843c4db7c3bf921648f64, type: 2}
   - {fileID: 2100000, guid: d0664669e8b9cc748bf0b4abebb6979d, type: 2}
+  - {fileID: 2100000, guid: ad3d0a9a3fa92284192ed66e4b47cd9b, type: 2}
+  - {fileID: 2100000, guid: c0a07b203bf6b904c985e8647861780c, type: 2}
   post: {fileID: 11400000, guid: ae9c76fa1d7d8cd439ba09c6dc46c958, type: 2}

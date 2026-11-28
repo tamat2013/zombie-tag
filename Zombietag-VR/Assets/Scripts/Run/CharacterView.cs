@@ -17,6 +17,7 @@ namespace ZombieTag.Run
         readonly Text label;
         readonly Renderer[] renderers;
         readonly Material skin, shirt, accent, eye;
+        readonly Renderer gore;
         string clip;
         Vector3 lastPos;
         float yaw, speed;
@@ -33,6 +34,7 @@ namespace ZombieTag.Run
             anim = body.GetComponentInChildren<Animation>();
             renderers = body.GetComponentsInChildren<Renderer>(true);
             foreach (var r in renderers.OfType<SkinnedMeshRenderer>()) r.updateWhenOffscreen = true;
+            gore = renderers.FirstOrDefault(r => r.name == "Gore");
 
             var def = data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == p.SkinId) ?? data.Skins["skins"][0];
             skin = new Material(art.Mat("Skin"));
@@ -82,8 +84,9 @@ namespace ZombieTag.Run
             if (shownRole == role) return;
             shownRole = role;
             var zombie = role == Role.Zombie;
+            if (gore != null) gore.enabled = zombie; // wounds and blood
             skin.SetColor("_BaseColor", zombie ? new Color(0.36f, 0.5f, 0.28f) : new Color(0.7f, 0.5f, 0.38f));
-            eye.SetColor("_BaseColor", zombie ? new Color(1f, 0.75f, 0.1f) : new Color(0.85f, 0.85f, 0.8f));
+            eye.SetColor("_BaseColor", zombie ? new Color(1f, 0.75f, 0.1f) : new Color(0.62f, 0.6f, 0.57f));
             eye.SetColor("_EmissionColor", zombie ? new Color(3f, 1.6f, 0.1f) : Color.black);
         }
 

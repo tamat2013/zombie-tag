@@ -181,6 +181,39 @@ def fabric(folder):
     save(folder, "fabric_normal", normal_from_height(weave * 0.15 + n2 * 0.6, 2.0))
 
 
+def skin(folder):
+    """Pale mottled skin with pores and a few veins; tinted per material in Unity (pink alive, green infected)."""
+    s = 512
+    blotch, fine, veins = fbm(s, s, 6, 75), fbm(s, s, 48, 76), fbm(s, s, 9, 77)
+    rgb = flat(s, s, (0.96, 0.93, 0.90)) * (0.90 + 0.16 * fine)[..., None]
+    rgb = mix(rgb, (0.80, 0.55, 0.50), smooth(0.52, 0.78, blotch) * 0.55)
+    rgb = mix(rgb, (0.52, 0.55, 0.66), smooth(0.035, 0.0, np.abs(veins - 0.5)) * 0.35)
+    grime, smears, specks = fbm(s, s, 5, 78), fbm(s, s, 13, 79), fbm(s, s, 40, 80)
+    # Dirt is patchy and see-through enough that the face still reads in a dark hall.
+    rgb = mix(rgb, (0.58, 0.46, 0.34), smooth(0.53, 0.72, grime) * 0.6)
+    rgb = mix(rgb, (0.38, 0.30, 0.23), smooth(0.60, 0.73, smears) * 0.55)
+    rgb = mix(rgb, (0.22, 0.17, 0.13), smooth(0.70, 0.78, specks) * 0.6)
+    save(folder, "skin_color", rgb)
+    save(folder, "skin_normal", normal_from_height(fine * 0.5 + blotch * 0.5, 1.2))
+
+
+def grime(folder):
+    """Worn, filthy clothing: weave, mud, soot, old dried stains and splashes. Tinted per material in Unity."""
+    s = 512
+    wave = np.sin(np.arange(s) * np.pi / 2)
+    weave = (wave[None, :] * wave[:, None]) * 0.5 + 0.5
+    mud, soot, wear = fbm(s, s, 4, 83), fbm(s, s, 9, 84), fbm(s, s, 26, 85)
+    drops, old = fbm(s, s, 34, 86), fbm(s, s, 6, 87)
+    rgb = flat(s, s, (0.92, 0.90, 0.86)) * (0.86 + 0.14 * weave)[..., None]
+    rgb *= (0.82 + 0.34 * wear)[..., None]
+    rgb = mix(rgb, (0.46, 0.34, 0.20), smooth(0.44, 0.66, mud) * 0.85)
+    rgb = mix(rgb, (0.16, 0.14, 0.12), smooth(0.54, 0.70, soot) * 0.8)
+    rgb = mix(rgb, (0.34, 0.10, 0.07), smooth(0.64, 0.74, old) * 0.6)
+    rgb = mix(rgb, (0.22, 0.15, 0.08), smooth(0.68, 0.75, drops) * 0.9)
+    save(folder, "grime_color", rgb)
+    save(folder, "grime_normal", normal_from_height(weave * 0.15 + wear * 0.6 + mud * 0.4, 2.2))
+
+
 def blood(folder):
     for i in range(3):
         s = 512
@@ -213,5 +246,5 @@ def screen(folder):
 
 def make_all(folder):
     os.makedirs(folder, exist_ok=True)
-    for paint in (wall, floor, ceiling, metal, wood, fabric, blood, screen):
+    for paint in (wall, floor, ceiling, metal, wood, fabric, skin, grime, blood, screen):
         paint(folder)
