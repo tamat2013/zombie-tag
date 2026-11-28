@@ -604,23 +604,23 @@ namespace ZombieTag.Run
         void Markers(EnginePlayer local, double now)
         {
             // What can be heard shows as shells of sound in the air, bigger when far so they still read.
+            // A thrown stone looks exactly like a survivor, so a zombie cannot tell the decoy from the real thing.
             var head = rig.Head.transform.position;
-            float Reach(Vector3 at, float near) => near * (1 + Vector3.Distance(head, at) * 0.05f);
+            void Hear(double x, double y)
+            {
+                var at = Level.World(x, y, 1.15f);
+                waves.Add(at, 0.75f * (1 + Vector3.Distance(head, at) * 0.05f), new Color(0.3f, 0.65f, 1f, 0.8f), Time.time);
+            }
             waves.Begin();
             if (local.Role == Core.Role.Zombie)
-                foreach (var p in Engine.HeardSurvivors(local))
-                {
-                    var at = Level.World(p.X, p.Y, 1.15f);
-                    waves.Add(at, Reach(at, 0.75f), new Color(0.3f, 0.65f, 1f, 0.8f), Time.time);
-                }
+                foreach (var p in Engine.HeardSurvivors(local)) Hear(p.X, p.Y);
             foreach (var n in Engine.ActiveNoises())
                 if (local.Role == Core.Role.Survivor || Distance(local, n.X, n.Y) <= data.Num("NOISE_HEAR_RADIUS"))
                 {
                     // Nothing to hear until the stone lands.
                     var ground = Level.World(n.X, n.Y);
                     if (flying.Any(f => Mathf.Abs(f.x - ground.x) + Mathf.Abs(f.z - ground.z) < 0.1f)) continue;
-                    var at = Level.World(n.X, n.Y, 0.55f);
-                    waves.Add(at, Reach(at, 0.75f), new Color(1f, 0.75f, 0.2f, 0.6f), Time.time);
+                    Hear(n.X, n.Y);
                 }
             waves.End();
             Wade(head);

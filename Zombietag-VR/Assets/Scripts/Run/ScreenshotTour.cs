@@ -233,6 +233,17 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(0.5f);
                     Debug.Log($"[ScreenshotTour] Survivors the zombie hears: {engine.HeardSurvivors(local).Count()}");
                     yield return Shot("noise-waves");
+
+                    // A survivor and a stone noise side by side: the zombie must see the same thing.
+                    double dx = local.X - spot.X, dy = local.Y - spot.Y, away = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+                    double sideX = -dy / away * engine.R.TILE * 0.8, sideY = dx / away * engine.R.TILE * 0.8;
+                    heard.X = spot.X - sideX;
+                    heard.Y = spot.Y - sideY;
+                    var before = local.Noise;
+                    local.Noise = new Noise { X = spot.X + sideX, Y = spot.Y + sideY, At = engine.Now, Until = engine.Now + engine.R.NOISE_MS };
+                    yield return new WaitForSeconds(0.5f);
+                    yield return Shot("noise-same");
+                    local.Noise = before;
                     local.Role = Role.Survivor;
                 }
 
