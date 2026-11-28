@@ -63,12 +63,21 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("Shirt", new Color(0.3f, 0.5f, 0.9f), 0.08f, 0, "grime"));
             lib.materials.Add(Lit("Accent", new Color(0.1f, 0.2f, 0.5f), 0.08f, 0, "grime"));
             lib.materials.Add(Lit("Pants", new Color(0.22f, 0.2f, 0.19f), 0.06f, 0, "grime"));
-            lib.materials.Add(Lit("Hair", new Color(0.07f, 0.045f, 0.03f), 0.25f, 0, null));
+            lib.materials.Add(NoShadows(Lit("Face", new Color(0.7f, 0.5f, 0.38f), 0.32f, 0, "face")));
+            var hair = Lit("Hair", new Color(0.09f, 0.058f, 0.038f), 0.28f, 0, null);
+            hair.SetTexture("_BaseMap", Tex("hair_color"));
+            lib.materials.Add(Matte(hair));
+            var locks = Decal("HairCards", "locks_color");
+            locks.SetColor("_BaseColor", new Color(0.13f, 0.085f, 0.055f));
+            locks.SetFloat("_Smoothness", 0.28f);
+            locks.SetFloat("_Cull", 0); // hairs are seen from both sides
+            lib.materials.Add(Matte(locks));
+            var iris = Glow("Iris", Color.white, Color.black, "iris_color"); // glows in zombies
+            iris.SetFloat("_Smoothness", 0.85f);
+            lib.materials.Add(NoShadows(iris));
             lib.materials.Add(Lit("Shoe", new Color(0.14f, 0.1f, 0.07f), 0.18f, 0, "grime"));
             lib.materials.Add(Glow("Eye", new Color(0.62f, 0.6f, 0.57f), Color.black, null));
-            lib.materials.Add(Lit("Pupil", new Color(0.02f, 0.02f, 0.02f), 0.8f, 0, null));
-            lib.materials.Add(NoShadows(Lit("Lips", new Color(0.45f, 0.24f, 0.22f), 0.45f, 0, null)));
-            lib.materials.Add(NoShadows(Lit("Wound", new Color(0.36f, 0.025f, 0.016f), 0.72f, 0, "skin")));
+            lib.materials.Add(NoShadows(Lit("Wound", new Color(0.26f, 0.018f, 0.012f), 0.5f, 0, "skin")));
 
             lib.post = PostProfile();
             EditorUtility.SetDirty(lib);
@@ -159,6 +168,17 @@ namespace ZombieTag.EditorTools
         {
             m.SetFloat("_ReceiveShadows", 0);
             m.EnableKeyword("_RECEIVE_SHADOWS_OFF");
+            return m;
+        }
+
+        /// <summary>No shine or reflections: on hair they show as a gray rim around the head.</summary>
+        static Material Matte(Material m)
+        {
+            m.SetFloat("_Smoothness", 0.1f);
+            m.SetFloat("_SpecularHighlights", 0);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.SetFloat("_EnvironmentReflections", 0);
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             return m;
         }
 

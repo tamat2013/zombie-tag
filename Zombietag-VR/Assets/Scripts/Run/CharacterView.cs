@@ -16,7 +16,8 @@ namespace ZombieTag.Run
         readonly Canvas tag;
         readonly Text label;
         readonly Renderer[] renderers;
-        readonly Material skin, shirt, accent, eye;
+        readonly Material skin, face, shirt, accent, eye, iris, hair, locks;
+        readonly Color hairColor;
         readonly Renderer gore;
         string clip;
         Vector3 lastPos;
@@ -41,6 +42,12 @@ namespace ZombieTag.Run
             shirt = new Material(art.Mat("Shirt"));
             accent = new Material(art.Mat("Accent"));
             eye = new Material(art.Mat("Eye"));
+            face = new Material(art.Mat("Face"));
+            iris = new Material(art.Mat("Iris"));
+            hair = new Material(art.Mat("Hair"));
+            locks = new Material(art.Mat("HairCards"));
+            // The hair color goes with the skin, by the same rule as in the regular game (Character.tsx).
+            hairColor = Hex(HairColors[((string)def["id"]).Sum(c => c) % HairColors.Length]);
             shirt.SetColor("_BaseColor", Hex((string)def["body"]));
             accent.SetColor("_BaseColor", Hex((string)def["accent"]));
             foreach (var r in renderers)
@@ -52,6 +59,10 @@ namespace ZombieTag.Run
                     else if (mats[i] == art.Mat("Shirt")) mats[i] = shirt;
                     else if (mats[i] == art.Mat("Accent")) mats[i] = accent;
                     else if (mats[i] == art.Mat("Eye")) mats[i] = eye;
+                    else if (mats[i] == art.Mat("Face")) mats[i] = face;
+                    else if (mats[i] == art.Mat("Iris")) mats[i] = iris;
+                    else if (mats[i] == art.Mat("Hair")) mats[i] = hair;
+                    else if (mats[i] == art.Mat("HairCards")) mats[i] = locks;
                 }
                 r.sharedMaterials = mats;
             }
@@ -77,6 +88,8 @@ namespace ZombieTag.Run
             marker.SetActive(false);
         }
 
+        static readonly string[] HairColors = { "#241710", "#4a2e1a", "#8a6a3a", "#5c2414", "#151414" };
+
         static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.gray;
 
         void Dress(Role role)
@@ -85,9 +98,17 @@ namespace ZombieTag.Run
             shownRole = role;
             var zombie = role == Role.Zombie;
             if (gore != null) gore.enabled = zombie; // wounds and blood
-            skin.SetColor("_BaseColor", zombie ? new Color(0.36f, 0.5f, 0.28f) : new Color(0.7f, 0.5f, 0.38f));
+            var tone = zombie ? new Color(0.36f, 0.5f, 0.28f) : new Color(0.7f, 0.5f, 0.38f);
+            skin.SetColor("_BaseColor", tone);
+            face.SetColor("_BaseColor", tone);
+            // Dead hair is dull and grayish.
+            var strands = zombie ? Color.Lerp(hairColor, new Color(0.22f, 0.23f, 0.2f), 0.55f) : hairColor;
+            hair.SetColor("_BaseColor", strands * 0.8f);
+            locks.SetColor("_BaseColor", strands);
             eye.SetColor("_BaseColor", zombie ? new Color(1f, 0.75f, 0.1f) : new Color(0.62f, 0.6f, 0.57f));
             eye.SetColor("_EmissionColor", zombie ? new Color(3f, 1.6f, 0.1f) : Color.black);
+            iris.SetColor("_BaseColor", zombie ? new Color(1f, 0.35f, 0.15f) : Color.white);
+            iris.SetColor("_EmissionColor", zombie ? new Color(5f, 0.9f, 0.1f) : Color.black);
         }
 
         void Play(string name, float rate = 1)
@@ -146,6 +167,10 @@ namespace ZombieTag.Run
         {
             Object.Destroy(root);
             Object.Destroy(skin);
+            Object.Destroy(face);
+            Object.Destroy(iris);
+            Object.Destroy(hair);
+            Object.Destroy(locks);
             Object.Destroy(shirt);
             Object.Destroy(accent);
             Object.Destroy(eye);

@@ -12,7 +12,7 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 | 4. Logic port | Not started | Only the sound volume and heartbeat rules are ported |
 | 5. Menus | Not started | Menu scene shows a check screen only |
 | 6. Run (first-person) | In progress | A classic match on the hospital map against bots: infection, abilities, stone, hold-to-work tasks, end screen. Checked on PC with the screenshot tour (`-zt-shots`); not tried on a headset. Missing: the five task mini-games, translated in-match texts (English only), other modes and maps, sound settings |
-| 7. Blender art | In progress | Hospital props, textures and one animated character built from separate body and clothing parts, dirty skin and clothes, blood wounds on zombies (sources in `Art/Blender/`). The regular game shows the same dirt and blood on its 2D characters (`src/components/Character.tsx`). Missing: hands, skins, outfits, other map themes, LODs |
+| 7. Blender art | In progress | Hospital props, textures and one animated character built from separate body and clothing parts, dirty skin and clothes, blood wounds on zombies, a sculpted and painted face with eyelids and irises, layered hair in five colors picked by the skin (sources in `Art/Blender/`). The regular game shows the same dirt, blood, hair colors and face details on its 2D characters (`src/components/Character.tsx`). Missing: hands, skins, outfits, other map themes, LODs |
 | 8. Firebase and multiplayer (`vrRooms/`) | Not started | |
 | 9. Performance on Quest | Not started | |
 | 10. Release | Not started | |

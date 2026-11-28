@@ -24,8 +24,9 @@ COLORS = {
     "Glass": (0.35, 0.55, 0.55), "Red": (0.55, 0.03, 0.03), "Light": (0.95, 0.97, 1.0),
     "Paper": (0.75, 0.72, 0.62), "Fluid": (0.55, 0.12, 0.10), "Hazard": (0.9, 0.65, 0.05),
     "Skin": (0.72, 0.52, 0.40), "Shirt": (0.3, 0.5, 0.9), "Accent": (0.1, 0.2, 0.5), "Pants": (0.10, 0.11, 0.14),
-    "Hair": (0.08, 0.05, 0.03), "Shoe": (0.05, 0.04, 0.04), "Eye": (0.9, 0.9, 0.85), "Pupil": (0.02, 0.02, 0.02),
-    "Wound": (0.16, 0.012, 0.010), "Lips": (0.50, 0.27, 0.24),
+    "Hair": (0.08, 0.05, 0.03), "Shoe": (0.05, 0.04, 0.04), "Eye": (0.9, 0.9, 0.85),
+    "Wound": (0.16, 0.012, 0.010), "Face": (0.72, 0.52, 0.40),
+    "HairCards": (0.10, 0.06, 0.035), "Iris": (0.16, 0.09, 0.04),
 }
 
 
@@ -450,7 +451,7 @@ def torso_parts():
         (1.29, 0.166, 0.114, -0.006), (1.325, 0.173, 0.118, -0.007), (1.385, 0.192, 0.108, -0.002),
         (1.43, 0.190, 0.092, 0.003), (1.462, 0.148, 0.076, 0.004), (1.49, 0.072, 0.064, 0.002),
     ]), lambda c: "Accent" if 1.288 < c.z < 1.326 else "Shirt", sides=24, spacing=0.022, power=2.4, caps=(0.1, 0.1))
-    collar = loft(vertical([(1.476, 0.087, 0.077, 0.001), (1.500, 0.066, 0.065, -0.001), (1.514, 0.060, 0.061, -0.002)]),
+    collar = loft(vertical([(1.476, 0.100, 0.085, 0.001), (1.510, 0.081, 0.077, -0.001), (1.532, 0.072, 0.072, -0.004)]),
                   "Accent", sides=20, caps=(None, None))
     placket = loft([(0, -0.106, 1.335, 0.011, 0.004), (0, -0.108, 1.39, 0.011, 0.004), (0, -0.082, 1.465, 0.011, 0.004)],
                    "Accent", sides=6)
@@ -482,7 +483,7 @@ def limb_parts(side, s):
     sole = loft(path([
         (0.115, 0.086, 0.016, 0.040, 0.016), (0.115, 0.045, 0.016, 0.058, 0.016), (0.116, -0.04, 0.016, 0.056, 0.016),
         (0.118, -0.125, 0.016, 0.060, 0.016), (0.119, -0.178, 0.018, 0.038, 0.014),
-    ]), "Rubber", sides=12, power=4.0, caps=(0.2, 0.2))
+    ]), "Shoe", sides=12, power=4.0, caps=(0.2, 0.2))
     ankle = loft(path([(0.115, 0.014, 0.075, 0.046, 0.052), (0.115, 0.012, 0.125, 0.041, 0.047)]), "Shoe", sides=14)
 
     sleeve = loft(path([
@@ -521,43 +522,198 @@ def limb_parts(side, s):
 
 
 HEAD_ROWS = [
-    (1.572, 0.024, 0.022, -0.068), (1.586, 0.047, 0.054, -0.044), (1.610, 0.064, 0.081, -0.025),
-    (1.640, 0.074, 0.095, -0.013), (1.672, 0.080, 0.098, -0.008), (1.708, 0.082, 0.101, -0.005),
-    (1.740, 0.074, 0.091, -0.001), (1.764, 0.054, 0.067, 0.001), (1.778, 0.022, 0.030, 0.003),
+    (1.572, 0.027, 0.023, -0.069), (1.586, 0.051, 0.052, -0.048), (1.610, 0.069, 0.080, -0.027),
+    (1.640, 0.074, 0.094, -0.014), (1.672, 0.080, 0.098, -0.008), (1.708, 0.082, 0.101, -0.005),
+    (1.740, 0.075, 0.092, -0.001), (1.764, 0.056, 0.069, 0.001), (1.778, 0.028, 0.036, 0.003),
 ]
+EYE_X, EYE_Z, EYE_Y, EYE_R = 0.031, 1.668, -0.0815, 0.0125
+LID_W, LID_UP, LID_DOWN = 0.0120, 0.0050, 0.0040  # half width and heights of the eye opening
 
 
-def eye_sockets(co):
-    if co.y < -0.05:
-        for s in (1, -1):
-            d = math.hypot((co.x - s * 0.031) / 0.024, (co.z - 1.668) / 0.017)
-            if d < 1:
-                co = co + Vector((0, 0.017 * (1 - d * d), 0))
-    return co
+def bump(x, z, cx, cz, rx, rz):
+    return math.exp(-(((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2))
 
 
-def hair_mesh(skull):
-    """A shell over the skull, cut along a hairline that is high on the forehead and low at the nape."""
-    keys = vertical([(z, a * 1.07 + 0.002, b * 1.06 + 0.002, y) for z, a, b, y in HEAD_ROWS])
-    keys[-1] = (0, 0.003, 1.792, 0.022, 0.030)
-    hair = loft(keys, "Hair", sides=26, spacing=0.011, caps=(None, 0.3))
+def step(lo, hi, v):
+    t = max(0.0, min(1.0, (v - lo) / (hi - lo)))
+    return t * t * (3 - 2 * t)
+
+
+def relief(x, z):
+    """How far the face stands out from the plain skull shape, forward being positive."""
+    ax = abs(x)
+    out = -0.0115 * bump(ax, z, EYE_X, EYE_Z + 0.001, 0.017, 0.0115)           # eye sockets
+    out += 0.0050 * bump(ax, z, 0.028, 1.6855, 0.026, 0.0065)                  # brow ridge
+    out += 0.0045 * bump(ax, z, 0.050, 1.650, 0.018, 0.014)                    # cheekbones
+    out -= 0.0035 * bump(ax, z, 0.044, 1.618, 0.018, 0.016)                    # hollow cheeks
+    # Nose: a bridge that grows down to the tip, then ends sharply above the lip.
+    down = max(0.0, min(1.0, (1.683 - z) / 0.039))
+    along = step(1.6345, 1.6425, z) * (1 - step(1.678, 1.692, z))
+    out += (0.0055 + 0.0165 * down ** 1.4) * along * math.exp(-(x / (0.0052 + 0.0036 * down)) ** 2)
+    out += 0.0085 * bump(ax, z, 0.0105, 1.6415, 0.0052, 0.0050)                # wings
+    out -= 0.0016 * bump(x, z, 0, 1.628, 0.0030, 0.0060)                       # groove under the nose
+    # Mouth.
+    wide = max(0.0, 1 - (x / 0.027) ** 2)
+    out += 0.0050 * math.exp(-((z - 1.6165) / 0.0034) ** 2) * wide
+    out += 0.0056 * math.exp(-((z - 1.6058) / 0.0042) ** 2) * wide
+    out -= 0.0034 * math.exp(-((z - 1.6112) / 0.0014) ** 2) * wide
+    out -= 0.0030 * bump(x, z, 0, 1.5975, 0.022, 0.0045)
+    out += 0.0055 * bump(x, z, 0, 1.5855, 0.020, 0.0085)                       # chin
+    return out
+
+
+def lid_edge(dx, upper):
+    arch = max(0.0, 1 - (dx / LID_W) ** 2)
+    return LID_UP * arch if upper else -LID_DOWN * arch
+
+
+def over_eye(x, z, clearance):
+    """The y of the surface that lies this far outside the eyeball, or None beside it."""
+    d = (abs(x) - EYE_X) ** 2 + (z - EYE_Z) ** 2
+    r = (EYE_R + clearance) ** 2
+    return EYE_Y - math.sqrt(r - d) if d < r else None
+
+
+def spread(stops):
+    """Values from the first stop to the last, with the given step inside each span."""
+    out = []
+    for (a, gap), (b, _) in zip(stops, stops[1:]):
+        n = max(1, round((b - a) / gap))
+        out += [a + (b - a) * i / n for i in range(n)]
+    return out + [stops[-1][0]]
+
+
+def head_mesh():
+    """One surface for the whole head: features are shaped into it, with real openings for the eyes."""
+    heights = spread([(1.572, 0.007), (1.593, 0.0042), (1.696, 0.014), (1.778, 0)])
+    half = spread([(0.0, 0.060), (0.62, 0.15), (1.4, 0.40), (math.pi, 0)])
+    angles = [-t for t in reversed(half[1:])] + half[:-1]  # -pi .. just under +pi, 0 is the face
+    rows = spline(vertical(HEAD_ROWS), 0.004)
+
+    def shape(z):
+        for p, q in zip(rows, rows[1:]):
+            if p[2] <= z <= q[2]:
+                t = (z - p[2]) / max(q[2] - p[2], 1e-6)
+                return [p[i] + (q[i] - p[i]) * t for i in (1, 3, 4)]
+        return [rows[-1][i] for i in (1, 3, 4)]
+
+    bm = bmesh.new()
+    grid = []
+    for z in heights:
+        cy, a, b = shape(z)
+        ring = []
+        for t in angles:
+            x, y = a * math.sin(t), cy - b * math.cos(t)
+            front = step(0.15, 0.6, math.cos(t))
+            y -= relief(x, z) * front
+            lid = over_eye(x, z, 0.0013)
+            if lid is not None and front > 0.5:
+                y = min(y, lid)
+            ring.append(bm.verts.new((x, y, z)))
+        grid.append(ring)
+    uv = bm.loops.layers.uv.new("UVMap")
+    n = len(angles)
+
+    def u_of(k):
+        return (angles[k % n] + (2 * math.pi if k == n else 0)) / (2 * math.pi) + 0.5
+
+    def v_of(z):
+        return (z - 1.56) / 0.23
+
+    for i in range(len(grid) - 1):
+        for k in range(n):
+            j = (k + 1) % n
+            face = bm.faces.new((grid[i][k], grid[i][j], grid[i + 1][j], grid[i + 1][k]))
+            for loop, (c, r) in zip(face.loops, ((k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1))):
+                loop[uv].uv = (u_of(c), v_of(heights[r]))
+    for ring, height, dz in ((grid[0], heights[0], -0.004), (grid[-1], heights[-1], 0.004)):
+        cy = shape(height)[0]
+        tip = bm.verts.new((0, cy, height + dz))
+        for k in range(n):
+            j = (k + 1) % n
+            face = bm.faces.new((ring[j], ring[k], tip) if dz < 0 else (ring[k], ring[j], tip))
+            for loop in face.loops:
+                if loop.vert is tip:
+                    loop[uv].uv = (u_of(k), v_of(height + dz))
+                else:
+                    loop[uv].uv = (u_of(k if loop.vert is ring[k] else k + 1), v_of(height))
+
+    # Open the eyes: remove the faces over the opening, then pull the rim exactly onto the almond outline.
+    def inside(co):
+        dx, dz = abs(co.x) - EYE_X, co.z - EYE_Z
+        return co.y < -0.05 and abs(dx) < LID_W and lid_edge(dx, False) < dz < lid_edge(dx, True)
+
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if inside(f.calc_center_median())], context="FACES")
+    for v in bm.verts:
+        dx, dz = abs(v.co.x) - EYE_X, v.co.z - EYE_Z
+        if v.co.y < -0.05 and v.is_boundary and abs(dx) < LID_W * 1.5 and abs(dz) < 0.012:
+            dx = max(-LID_W, min(LID_W, dx))
+            dz = lid_edge(dx, dz > 0)
+            x = math.copysign(EYE_X + dx, v.co.x)
+            v.co = (x, over_eye(x, EYE_Z + dz, 0.0009), EYE_Z + dz)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for face in bm.faces:
+        face.smooth = True
+    me = bpy.data.meshes.new("head")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(material("Face"))
+    return link(bpy.data.objects.new("head", me))
+
+
+def eye_cap(side, radius, angle, rings, sides, mat):
+    """A round cap of the eyeball facing forward; its UVs are a flat picture of it."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    center = Vector((side * EYE_X, EYE_Y, EYE_Z))
+    tip = bm.verts.new(center + Vector((0, -radius, 0)))
+    loops = []
+    for i in range(1, rings + 1):
+        a = angle * i / rings
+        turns = [2 * math.pi * k / sides for k in range(sides)]
+        loops.append([bm.verts.new(center + radius * Vector((math.sin(a) * math.cos(t), -math.cos(a),
+                                                             math.sin(a) * math.sin(t)))) for t in turns])
+    faces = [bm.faces.new((tip, loops[0][k], loops[0][(k + 1) % sides])) for k in range(sides)]
+    for a, b in zip(loops, loops[1:]):
+        faces += [bm.faces.new((a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides])) for k in range(sides)]
+    reach = radius * math.sin(angle)
+    for face in faces:
+        face.smooth = True
+        for loop in face.loops:
+            d = loop.vert.co - center
+            loop[uv].uv = (0.5 + d.x / reach / 2, 0.5 + d.z / reach / 2)
+    bm.normal_update()
+    if sum(f.normal.y for f in faces) > 0:
+        bmesh.ops.reverse_faces(bm, faces=faces)
+    me = bpy.data.meshes.new("eye")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(material(mat))
+    return link(bpy.data.objects.new("eye", me))
+
+
+def hair_line(co):
+    front = max(0.0, min(1.0, (0.04 - co.y) / 0.12))  # 1 at the forehead, 0 behind the ears
+    temple = 0.010 * math.exp(-((abs(co.x) - 0.060) / 0.014) ** 2) * front
+    return 1.612 + 0.111 * front ** 0.6 + temple + 0.0018 * math.sin(co.x * 260) + 0.0014 * math.sin(co.x * 610)
+
+
+def hair_mesh(head):
+    """A close cap over the skull, cut along a hairline that is high on the forehead and low at the nape."""
+    keys = vertical([(z + 0.004 * step(1.72, 1.77, z), a * 1.05 + 0.0018, b * 1.05 + 0.0018, y)
+                     for z, a, b, y in HEAD_ROWS])
+    keys[-1] = (0, 0.003, 1.789, 0.040, 0.048)
+    hair = loft(keys, "Hair", sides=22, spacing=0.016, caps=(None, 0.28), tile=0.12)
     bm = bmesh.new()
     bm.from_mesh(hair.data)
-
-    def line(co):
-        front = max(0.0, min(1.0, (0.04 - co.y) / 0.12))  # 1 at the forehead, 0 behind the ears
-        return 1.612 + 0.122 * front ** 0.6 + 0.0025 * math.sin(co.x * 260)
-
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < line(v.co) for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v.co.z < hair_line(v.co) for v in f.verts)], context="FACES")
     bm.normal_update()
     from mathutils.bvhtree import BVHTree
-    tree = BVHTree.FromPolygons([v.co.copy() for v in skull.data.vertices],
-                                [list(p.vertices) for p in skull.data.polygons])
+    tree = BVHTree.FromPolygons([v.co.copy() for v in head.data.vertices],
+                                [list(p.vertices) for p in head.data.polygons])
     for v in bm.verts:
-        if v.co.z < line(v.co):
-            v.co.z = line(v.co)
-        elif not v.is_boundary:  # uneven strands
-            v.co += v.normal * (0.0018 * math.sin(v.co.x * 410 + v.co.z * 150) * math.sin(v.co.y * 370))
+        if v.co.z < hair_line(v.co):
+            v.co.z = hair_line(v.co)
     for v in bm.verts:
         if v.is_boundary:  # the edge lies on the skin, so one never looks in between hair and head
             point, normal, _, _ = tree.find_nearest(v.co)
@@ -567,30 +723,78 @@ def hair_mesh(skull):
     return hair
 
 
+def hair_cards(cap):
+    """Locks of single hairs lying over the cap, combed from the crown; see-through between the hairs."""
+    import random
+    from mathutils.bvhtree import BVHTree
+    r = random.Random(11)
+    tree = BVHTree.FromPolygons([v.co.copy() for v in cap.data.vertices],
+                                [list(p.vertices) for p in cap.data.polygons])
+    middle = Vector((0, 0.0, 1.675))
+    roots = []
+    golden = math.pi * (3 - math.sqrt(5))
+    for i in range(150):  # evenly spread directions over the upper head
+        up = 1 - 1.55 * (i + 0.5) / 150
+        flat = math.sqrt(max(0.0, 1 - up * up))
+        d = Vector((math.cos(golden * i) * flat, math.sin(golden * i) * flat, up))
+        hit = tree.ray_cast(middle + d * 0.3, -d, 0.3)[0]
+        if hit is not None and hit.z > hair_line(hit) + 0.004:
+            roots.append(hit)
+    crown = Vector((0.012, 0.035, 1.79))
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    for root in roots:
+        point, normal, _, _ = tree.find_nearest(root)
+        length = r.uniform(0.048, 0.068)
+        column = r.randrange(4)
+        width = r.uniform(0.018, 0.026)
+        spine = []
+        for s in range(4):
+            t = s / 3
+            flow = point - crown
+            flow += Vector((-0.045, -0.02, 0)) * max(0.0, min(1.0, (0.03 - point.y) / 0.08))  # side parting
+            flow = (flow - normal * flow.dot(normal)).normalized()
+            lift = 0.0008 + 0.0030 * math.sin(math.pi * min(1.0, t * 0.8)) + r.uniform(0, 0.0010)
+            spine.append((point + normal * lift, normal.cross(flow).normalized()))
+            ahead, normal2, _, _ = tree.find_nearest(point + flow * length / 3)
+            if (ahead - point).length < length / 9:  # past the edge of the cap: let the tip hang on
+                ahead, normal2 = point + flow * length / 3, normal
+            point, normal = ahead, normal2
+        rows = []
+        for s, (at, side) in enumerate(spine):
+            w = width * (1 - 0.45 * s / 3) / 2
+            rows.append((bm.verts.new(at - side * w), bm.verts.new(at + side * w)))
+        for s in range(3):
+            face = bm.faces.new((rows[s][0], rows[s][1], rows[s + 1][1], rows[s + 1][0]))
+            face.smooth = True
+            for loop, (u, v) in zip(face.loops, ((0, s), (1, s), (1, s + 1), (0, s + 1))):
+                loop[uv].uv = ((column + u) / 4, 1 - v / 3)
+    bm.normal_update()
+    for face in bm.faces:  # all face away from the head, so they are lit like it
+        if face.normal.dot(face.calc_center_median() - middle) < 0:
+            face.normal_flip()
+    me = bpy.data.meshes.new("locks")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(material("HairCards"))
+    return link(bpy.data.objects.new("locks", me))
+
+
 def head_parts():
-    neck = loft(vertical([(1.440, 0.072, 0.064, 0.004), (1.50, 0.056, 0.055, -0.002), (1.55, 0.050, 0.051, -0.010),
-                          (1.60, 0.047, 0.052, -0.012)]), "Skin", sides=14)
-    skull = loft(vertical(HEAD_ROWS), "Skin", sides=26, spacing=0.011, caps=(0.5, 0.3), deform=eye_sockets)
-    parts = [skull, hair_mesh(skull)]
-    # Nose, brows, lids, lips and ears.
-    parts.append(loft([(0, -0.098, 1.684, 0.007, 0.006), (0, -0.110, 1.660, 0.008, 0.008),
-                       (0, -0.120, 1.641, 0.013, 0.010), (0, -0.108, 1.632, 0.013, 0.006)], "Skin", sides=12, spacing=0.008))
+    neck = loft(vertical([(1.440, 0.088, 0.072, 0.006), (1.495, 0.080, 0.071, 0.001), (1.545, 0.064, 0.064, -0.006),
+                          (1.605, 0.057, 0.055, -0.008), (1.635, 0.048, 0.050, 0.000)]), "Skin", sides=14)
+    head = head_mesh()
+    cap = hair_mesh(head)
+    parts = [head, cap, hair_cards(cap)]
     for s in (1, -1):
-        parts.append(loft([(s * 0.012, -0.108, 1.684, 0.004, 0.0045), (s * 0.032, -0.108, 1.689, 0.0045, 0.005),
-                           (s * 0.055, -0.094, 1.684, 0.003, 0.003)], "Hair", sides=8, spacing=0.008))
-        parts.append(loft([(s * 0.012, -0.100, 1.6755, 0.004, 0.004), (s * 0.031, -0.104, 1.6772, 0.0042, 0.0045),
-                           (s * 0.050, -0.094, 1.673, 0.003, 0.003)], "Skin", sides=8, spacing=0.008))
-        parts.append(ball(0.023, (s * 0.081, 0.004, 1.662), "Skin", (0.4, 0.85, 1.25), sides=12))
-        parts.append(ball(0.011, (s * 0.087, 0.001, 1.662), "Skin", (0.35, 0.8, 1.2), sides=8))
-    for z, y, thick in ((1.6155, -0.1052, 0.0036), (1.6055, -0.1022, 0.0046)):
-        parts.append(loft([(-0.025, y + 0.009, 1.611, 0.0012, 0.0012), (-0.011, y, z, thick, thick),
-                           (0.011, y, z, thick, thick), (0.025, y + 0.009, 1.611, 0.0012, 0.0012)],
-                          "Lips", sides=8, spacing=0.006))
-    for s in (1, -1):
-        parts.append(ball(0.0125, (s * 0.031, -0.089, 1.668), "Eye", sides=11))
-        parts.append(ball(0.0055, (s * 0.031, -0.0985, 1.668), "Pupil", (1.0, 0.7, 1.0), sides=8))
-    parts.append(loft([(-0.021, -0.0995, 1.611, 0.0006, 0.0006), (0, -0.1052, 1.6107, 0.0018, 0.0018),
-                       (0.021, -0.0995, 1.611, 0.0006, 0.0006)], "Pupil", sides=6, spacing=0.008))
+        # Ears: a curled rim around a shallow bowl.
+        parts.append(loft([(s * x, y, z, a, a) for x, y, z, a in (
+            (0.076, -0.006, 1.649, 0.0032), (0.081, 0.004, 1.642, 0.0042), (0.083, 0.012, 1.658, 0.0036),
+            (0.0855, 0.013, 1.677, 0.0038), (0.084, 0.003, 1.688, 0.0038), (0.078, -0.006, 1.679, 0.0025))],
+            "Skin", sides=7, spacing=0.011))
+        parts.append(ball(0.017, (s * 0.0765, 0.004, 1.664), "Skin", (0.28, 0.72, 1.2), sides=10))
+        parts.append(eye_cap(s, EYE_R, 1.25, 3, 14, "Eye"))
+        parts.append(eye_cap(s, EYE_R + 0.00025, 0.47, 2, 12, "Iris"))
     return [(neck, ["Chest", "Neck", "Head"])] + [(o, ["Head"]) for o in parts]
 
 
@@ -669,7 +873,7 @@ def gore_parts(parts):
     out = []
     for bones, at, radius, seed in (
             (torso, (0.05, -0.11, 1.37), 0.075, 1), (torso, (-0.10, -0.08, 1.14), 0.055, 4),
-            (torso, (-0.04, 0.11, 1.30), 0.070, 9), (face, (0.006, -0.095, 1.597), 0.030, 2),
+            (torso, (-0.04, 0.11, 1.30), 0.070, 9), (face, (0.026, -0.092, 1.596), 0.017, 2),
             (["UpperArm.L", "LowerArm.L"], (0.35, -0.04, 1.03), 0.045, 3),
             (["UpperArm.R", "LowerArm.R"], (-0.38, -0.04, 0.93), 0.040, 6),
             (["Hips", "UpperLeg.R", "LowerLeg.R"], (-0.10, -0.07, 0.62), 0.060, 5)):
@@ -854,6 +1058,7 @@ def main():
     os.makedirs(SOURCES, exist_ok=True)
     fresh()
     make_textures.make_all(os.path.join(SOURCES, "textures"))
+    make_textures.face(os.path.join(SOURCES, "textures"), HEAD_ROWS)
     for make in (bed, gurney, iv_stand, cabinet, locker, wheelchair, crate, console, ceiling_lamp, pipes, bench,
                  bin_, debris, stone):
         make()

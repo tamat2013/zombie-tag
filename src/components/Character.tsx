@@ -1,5 +1,5 @@
-// Draws a player from a Skin: round body, pattern, eyes, accessory and outfit.
-// Zombies get a sickly green tint, stitches and glowing eyes.
+// Draws a player from a Skin: round body, pattern, hair, face, accessory and outfit.
+// Zombies get a sickly green tint, stitches, dull hair and glowing eyes.
 import { Glyph } from './Icon';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -40,6 +40,20 @@ const BLOOD: [number, number, number, number, string][] = [
   [0.66, 0.2, 0.14, 0.12, 'rgba(110, 12, 8, 0.7)'],
 ];
 
+// The hair color goes with the skin (the same rule is in the VR version, CharacterView.cs).
+const HAIR_COLORS = ['#241710', '#4a2e1a', '#8a6a3a', '#5c2414', '#151414'];
+const hairColor = (id: string) => HAIR_COLORS[[...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % HAIR_COLORS.length];
+// Locks hanging over the forehead: [left, top, width, height, turn in degrees].
+const LOCKS: [number, number, number, number, number][] = [
+  [0.06, 0.1, 0.12, 0.27, 24],
+  [0.17, 0.08, 0.14, 0.2, 38],
+  [0.29, 0.07, 0.13, 0.18, 44],
+  [0.43, 0.06, 0.13, 0.17, 50],
+  [0.58, 0.07, 0.12, 0.17, -32],
+  [0.71, 0.09, 0.13, 0.2, -30],
+  [0.83, 0.12, 0.11, 0.26, -18],
+];
+
 function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shielded, ghosted }: Props) {
   const zombie = role === 'zombie';
   const body = zombie ? mix(skin.body, '#6b8f3a', 0.55) : skin.body;
@@ -50,20 +64,19 @@ function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shie
   const eyeSize = size * 0.2;
   const eyeColor = zombie ? '#d4ff3a' : '#ffffff';
   const pupil = zombie ? '#ff2a2a' : '#111';
+  const iris = zombie ? 'transparent' : '#7a5220';
+  const hair = zombie ? mix(hairColor(skin.id), '#4c5046', 0.55) : hairColor(skin.id);
+  const strand = mix(hair, '#ffffff', 0.16);
 
   const eye = (left: number) => {
     const style = { left, top: size * 0.3, width: eyeSize, height: skin.eyes === 'sleepy' ? eyeSize * 0.55 : eyeSize };
     return (
       <View key={left} style={[styles.eye, style, { backgroundColor: eyeColor, borderRadius: eyeSize / 2 }]}>
-        <View
-          style={{
-            width: eyeSize * 0.45,
-            height: eyeSize * 0.45,
-            borderRadius: eyeSize,
-            backgroundColor: pupil,
-            transform: [{ translateX: lookX }, { translateY: lookY }],
-          }}
-        />
+        <View style={[styles.iris, { width: eyeSize * 0.64, height: eyeSize * 0.64, borderRadius: eyeSize, backgroundColor: iris, transform: [{ translateX: lookX }, { translateY: lookY }] }]}>
+          <View style={{ width: eyeSize * 0.38, height: eyeSize * 0.38, borderRadius: eyeSize, backgroundColor: pupil }} />
+          {zombie ? null : <View style={[styles.abs, { left: eyeSize * 0.14, top: eyeSize * 0.1, width: eyeSize * 0.16, height: eyeSize * 0.16, borderRadius: eyeSize, backgroundColor: '#fff' }]} />}
+        </View>
+        <View style={[styles.abs, { top: -size * 0.012, left: -size * 0.008, right: -size * 0.008, height: size * 0.03, borderRadius: size, backgroundColor: 'rgba(30, 16, 12, 0.8)' }]} />
         {skin.eyes === 'angry' ? (
           <View style={[styles.brow, { width: eyeSize * 1.1, height: size * 0.05, top: -size * 0.04, backgroundColor: accent, transform: [{ rotate: left < r ? '20deg' : '-20deg' }] }]} />
         ) : null}
@@ -92,6 +105,15 @@ function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shie
         {skin.pattern === 'ring' ? (
           <View style={[styles.abs, { top: size * 0.1, left: size * 0.1, right: size * 0.1, bottom: size * 0.1, borderRadius: size, borderWidth: size * 0.05, borderColor: accent, opacity: 0.7 }]} />
         ) : null}
+        <View style={[styles.abs, { left: -size * 0.08, top: -size * 0.16, width: size * 1.16, height: size * 0.34, borderBottomLeftRadius: size * 0.2, borderBottomRightRadius: size * 0.42, backgroundColor: hair }]} />
+        {LOCKS.map(([left, top, width, height, turn], i) => (
+          <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: hair, transform: [{ rotate: `${turn}deg` }] }]} />
+        ))}
+        {[0.16, 0.34, 0.52, 0.72].map((left, i) => (
+          <View key={left} style={[styles.abs, { left: size * left, top: size * (0.07 + 0.015 * (i % 2)), width: size * 0.17, height: Math.max(0.8, size * 0.022), borderRadius: size, backgroundColor: strand, transform: [{ rotate: '-24deg' }] }]} />
+        ))}
+        <View style={[styles.abs, { top: size * 0.52, left: size * 0.46, width: size * 0.08, height: size * 0.05, borderRadius: size, backgroundColor: 'rgba(40, 15, 8, 0.3)' }]} />
+        {zombie ? null : <View style={[styles.abs, { top: size * 0.64, left: size * 0.39, width: size * 0.22, height: size * 0.055, borderRadius: size, backgroundColor: 'rgba(94, 28, 28, 0.85)' }]} />}
         {(zombie ? [...GRIME, ...BLOOD] : GRIME).map(([left, top, width, height, color], i) => (
           <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: color, transform: [{ rotate: `${i * 37}deg` }] }]} />
         ))}
@@ -121,6 +143,7 @@ export const Character = React.memo(CharacterImpl);
 const styles = StyleSheet.create({
   body: { overflow: 'hidden', position: 'absolute', left: 0, top: 0 },
   abs: { position: 'absolute' },
+  iris: { alignItems: 'center', justifyContent: 'center' },
   eye: { position: 'absolute', alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   brow: { position: 'absolute' },
   emoji: { position: 'absolute', textAlign: 'center' },
