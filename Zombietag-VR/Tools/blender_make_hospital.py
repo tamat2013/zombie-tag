@@ -15,6 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "Art", "Blender")
 sys.path.insert(0, os.path.join(ROOT, "Tools"))
 import make_textures  # noqa: E402
+import character_extras  # noqa: E402
+import wall_details  # noqa: E402
 
 # Material name -> preview color. Unity builds the real materials by these names.
 COLORS = {
@@ -27,6 +29,10 @@ COLORS = {
     "Hair": (0.08, 0.05, 0.03), "Shoe": (0.05, 0.04, 0.04), "Eye": (0.9, 0.9, 0.85),
     "Wound": (0.16, 0.012, 0.010), "Face": (0.72, 0.52, 0.40),
     "HairCards": (0.10, 0.06, 0.035), "Iris": (0.16, 0.09, 0.04),
+    "Coat": (0.78, 0.78, 0.75), "Hat": (0.25, 0.08, 0.06), "Frame": (0.02, 0.02, 0.022),
+    "Bite": (0.05, 0.0, 0.0), "Bruise": (0.2, 0.02, 0.05),
+    "CrackDark": (0.02, 0.017, 0.013), "Plaster": (0.55, 0.58, 0.5), "Brick": (0.35, 0.12, 0.07),
+    "TileShard": (0.5, 0.64, 0.6),
 }
 
 
@@ -450,7 +456,7 @@ def torso_parts():
         (1.012, 0.158, 0.112, 0), (1.045, 0.147, 0.103, 0), (1.12, 0.134, 0.094, 0), (1.215, 0.150, 0.104, -0.002),
         (1.29, 0.166, 0.114, -0.006), (1.325, 0.173, 0.118, -0.007), (1.385, 0.192, 0.108, -0.002),
         (1.43, 0.190, 0.092, 0.003), (1.462, 0.148, 0.076, 0.004), (1.49, 0.072, 0.064, 0.002),
-    ]), lambda c: "Accent" if 1.288 < c.z < 1.326 else "Shirt", sides=24, spacing=0.022, power=2.4, caps=(0.1, 0.1))
+    ]), lambda c: "Accent" if 1.288 < c.z < 1.326 else "Shirt", sides=18, spacing=0.032, power=2.4, caps=(0.1, 0.1))
     collar = loft(vertical([(1.476, 0.100, 0.085, 0.001), (1.510, 0.081, 0.077, -0.001), (1.532, 0.072, 0.072, -0.004)]),
                   "Accent", sides=16, caps=(None, None))
     placket = loft([(0, -0.106, 1.335, 0.011, 0.004), (0, -0.108, 1.39, 0.011, 0.004), (0, -0.082, 1.465, 0.011, 0.004)],
@@ -475,15 +481,15 @@ def limb_parts(side, s):
         (0.086, 0.002, 0.945, 0.076, 0.092), (0.095, 0.000, 0.86, 0.083, 0.090), (0.105, -0.003, 0.68, 0.068, 0.073),
         (0.110, -0.006, 0.545, 0.055, 0.060), (0.110, -0.006, 0.495, 0.055, 0.062), (0.112, 0.006, 0.38, 0.060, 0.067),
         (0.114, 0.008, 0.22, 0.047, 0.051), (0.115, 0.009, 0.125, 0.047, 0.052), (0.115, 0.009, 0.095, 0.052, 0.058),
-    ]), "Pants", sides=14, spacing=0.03, caps=(0.4, 0.15))
+    ]), "Pants", sides=10, spacing=0.042, caps=(0.4, 0.15))
     shoe = loft(path([
         (0.115, 0.075, 0.062, 0.038, 0.038), (0.115, 0.045, 0.070, 0.052, 0.052), (0.115, -0.005, 0.072, 0.054, 0.056),
         (0.117, -0.065, 0.055, 0.052, 0.036), (0.118, -0.125, 0.048, 0.054, 0.029), (0.119, -0.165, 0.044, 0.040, 0.022),
-    ]), "Shoe", sides=16, power=2.6)
+    ]), "Shoe", sides=12, spacing=0.03, power=2.6)
     sole = loft(path([
         (0.115, 0.086, 0.016, 0.040, 0.016), (0.115, 0.045, 0.016, 0.058, 0.016), (0.116, -0.04, 0.016, 0.056, 0.016),
         (0.118, -0.125, 0.016, 0.060, 0.016), (0.119, -0.178, 0.018, 0.038, 0.014),
-    ]), "Shoe", sides=12, power=4.0, caps=(0.2, 0.2))
+    ]), "Shoe", sides=8, spacing=0.04, power=4.0, caps=(0.2, 0.2))
     ankle = loft(path([(0.115, 0.014, 0.075, 0.046, 0.052), (0.115, 0.012, 0.125, 0.041, 0.047)]), "Shoe", sides=14)
 
     sleeve = loft(path([
@@ -496,7 +502,7 @@ def limb_parts(side, s):
         (0.255, 0.000, 1.270, 0.044, 0.044), (0.285, 0.000, 1.185, 0.043, 0.044), (0.310, 0.000, 1.120, 0.035, 0.037),
         (0.328, -0.004, 1.070, 0.042, 0.043), (0.355, -0.010, 0.995, 0.035, 0.037), (0.392, -0.018, 0.895, 0.022, 0.029),
         (0.402, -0.020, 0.862, 0.021, 0.029),
-    ]), "Skin", sides=12)
+    ]), "Skin", sides=8, spacing=0.036)
 
     palm = loft(path([
         (0.399, -0.019, 0.874, 0.019, 0.026), (0.408, -0.022, 0.845, 0.018, 0.037), (0.418, -0.026, 0.815, 0.016, 0.041),
@@ -784,8 +790,7 @@ def head_parts():
     neck = loft(vertical([(1.440, 0.088, 0.072, 0.006), (1.495, 0.080, 0.071, 0.001), (1.545, 0.064, 0.064, -0.006),
                           (1.605, 0.057, 0.055, -0.008), (1.635, 0.048, 0.050, 0.000)]), "Skin", sides=14)
     head = head_mesh()
-    cap = hair_mesh(head)
-    parts = [head, cap, hair_cards(cap)]
+    parts = [head]  # hair is a choice of its own (character_extras)
     for s in (1, -1):
         # Ears: a curled rim around a shallow bowl.
         parts.append(loft([(s * x, y, z, a, a) for x, y, z, a in (
@@ -815,7 +820,7 @@ def patch(source, at, radius, seed, lift=0.0032):
         return hit + n * lift
 
     bm = bmesh.new()
-    spokes, steps = 22, 4
+    spokes, steps = 14, 3
     middle = bm.verts.new(onto(0, 0))
     rings = []
     for step in range(1, steps + 1):
@@ -991,11 +996,12 @@ def animations(rig):
            "Spine": (16, 0, 0), "Head": (-8, 0, 0)},
           -0.06, 0.03)
 
-    # Zombies: hunched, head crooked, arms reaching, dragging one leg.
-    reach = {"Spine": (18, 4, 0), "Chest": (12, 0, 0), "Neck": (-8, 0, 0), "Head": (-14, 22, 8),
+    # Zombies: on their feet and nearly upright (a deep hunch reads as still bitten), head crooked, arms
+    # reaching, dragging one leg.
+    reach = {"Spine": (5, 4, 0), "Chest": (3, 0, 0), "Neck": (-2, 0, 0), "Head": (-4, 22, 8),
              "UpperArm.L": (-78, 6, 0), "LowerArm.L": (-14, 0, 0), "Hand.L": (28, 0, 0),
              "UpperArm.R": (-55, -14, 0), "LowerArm.R": (-34, 0, 0), "Hand.R": (35, 0, 0)}
-    sway = dict(reach, Spine=(22, -5, 3), Head=(-6, -16, -6))
+    sway = dict(reach, Spine=(7, -5, 3), Head=(0, -16, -6))
     sway["UpperArm.L"], sway["UpperArm.R"] = (-66, 8, 0), (-68, -10, 0)
     action(rig, "ZombieIdle", [(1, reach, -0.02), (28, sway, -0.035), (55, reach, -0.02)])
     action(rig, "ZombieWalk", [
@@ -1005,7 +1011,7 @@ def animations(rig):
         (33, dict(sway, **{"UpperLeg.L": (-8, 0, 0), "LowerLeg.L": (52, 0, 0), "UpperLeg.R": (0, 0, 0), "LowerLeg.R": (8, 0, 0)}), -0.02),
         (43, dict(reach, **{"UpperLeg.L": (-28, 0, 0), "LowerLeg.L": (14, 0, 0), "UpperLeg.R": (20, 0, 0), "LowerLeg.R": (24, 0, 0)}), -0.06),
     ])
-    lunge = dict(reach, Spine=(30, 0, 6), Head=(-30, 14, 0))
+    lunge = dict(reach, Spine=(11, 0, 6), Head=(-12, 14, 0))
     lunge["UpperArm.L"], lunge["UpperArm.R"] = (-100, 8, 0), (-88, -8, 0)
     cycle(rig, "ZombieRun", 20,
           dict(lunge, **{"UpperLeg.L": (-48, 0, 0), "LowerLeg.L": (28, 0, 0), "UpperLeg.R": (28, 0, 0), "LowerLeg.R": (55, 0, 0)}),
@@ -1033,14 +1039,17 @@ def character():
     for side, sign in (("L", 1), ("R", -1)):
         parts += limb_parts(side, sign)
     stains = gore_parts(parts)  # copied from the parts before they are merged
-    body = skinned("Body", parts, rig)
-    gore = skinned("Gore", stains, rig)
-    for o in (body, gore):
+    extra = character_extras.pieces(sys.modules[__name__], parts)  # these too
+    meshes = [skinned("Body", parts, rig), skinned("Gore", stains, rig)]
+    meshes += [skinned(name, owned, rig) for name, owned in extra.items()]
+    for o in meshes:
+        character_extras.shape_keys(sys.modules[__name__], o)
         print("[make]", o.name, "triangles:", sum(len(p.vertices) - 2 for p in o.data.polygons))
+    body, gore = meshes[0], meshes[1]
     animations(rig)
     col = bpy.data.collections.new("export:character")
     bpy.context.scene.collection.children.link(col)
-    for o in (rig, body, gore):
+    for o in [rig] + meshes:
         col.objects.link(o)
         bpy.context.scene.collection.objects.unlink(o)
 
@@ -1062,6 +1071,7 @@ def main():
     for make in (bed, gurney, iv_stand, cabinet, locker, wheelchair, crate, console, ceiling_lamp, pipes, bench,
                  bin_, debris, stone):
         make()
+    wall_details.make(sys.modules[__name__])
     save("hospital_props.blend")
     fresh()
     character()
@@ -1069,4 +1079,5 @@ def main():
     print("[make] done")
 
 
-main()
+if __name__ == "__main__":
+    main()

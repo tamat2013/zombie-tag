@@ -8,6 +8,7 @@ import { ABILITY_PRICES, MEDAL_TO_COINS, OUTFITS, UPGRADES, ZOMBIE_FILTERS } fro
 import { ASCII_TO_TILE, BUILT_IN_MAPS, mapToAscii } from '../src/data/maps.ts';
 import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_COLOR_PALETTE, SKIN_POWERS, STARTER_SKINS } from '../src/data/skins.ts';
 import { STORIES } from '../src/data/stories.ts';
+import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
 import { DAILY_POOL, WEEKLY_POOL } from '../src/logic/missions.ts';
 import { TASK_INFO } from '../src/tasks/taskInfo.ts';
 import { ACHIEVEMENTS, CURE_COINS, CURE_XP, MAX_LEVEL, TASK_COINS, createDefaultProfile, xpToNext } from '../src/logic/progression.ts';
@@ -110,6 +111,7 @@ export function buildVrData(): Record<string, string> {
     }),
     'languages.json': json({ languages: LANGUAGES.map((l) => ({ ...l, rtl: isRtl(l.code) })) }),
     'stories.json': json({ stories: STORIES }),
+    'character.json': json(VR_CHARACTER),
     ...strings(),
   };
 }

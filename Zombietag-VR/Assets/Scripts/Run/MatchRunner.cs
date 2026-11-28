@@ -324,7 +324,7 @@ namespace ZombieTag.Run
             var facing = Quaternion.LookRotation(at - head.position);
             var title = T((string)data.Tasks["tasks"][station.Type]["title"]);
             var game = MiniGame.Create(station.Type, (float)Engine.Local.Mods.Task, UnityEngine.Random.Range(1, int.MaxValue));
-            panel = new TaskPanel(at, facing, title, game);
+            panel = new TaskPanel(art, at, facing, title, game);
             panelStation = station.Index;
             wasHeld = false;
             lastProgress = 0;
@@ -576,6 +576,7 @@ namespace ZombieTag.Run
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, 1.15f / vision, 1 - Mathf.Exp(-Time.deltaTime * 4));
             RenderSettings.ambientLight = zombie ? new Color(0.2f, 0.3f, 0.17f) : new Color(0.15f, 0.165f, 0.195f);
             flashlight.enabled = !zombie;
+            flashlight.intensity = panel == null ? 14f : 1.5f; // at arm's length the full beam burns the task panel white
 
             Markers(local, now);
             Texts(local, now);

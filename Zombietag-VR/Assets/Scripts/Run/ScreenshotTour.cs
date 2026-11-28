@@ -44,6 +44,33 @@ namespace ZombieTag.Run
                 var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
                 InputSystem.EnableDevice(keyboard); // a window without focus has its keyboard switched off
                 yield return Frames(5);
+
+                // The character editor, used with the keys: open it, change a few things, try a bite, close it.
+                var chosen = PlayerPrefs.GetString(AvatarLook.SaveKey, "");
+                PlayerPrefs.DeleteKey(AvatarLook.SaveKey);
+                yield return Keys(keyboard, Key.RightArrow, Key.Space);
+                yield return Frames(20);
+                yield return Shot("1b-character");
+                // Heavier, long blond hair, a beard, a coat and glasses.
+                yield return Keys(keyboard, Key.DownArrow, Key.RightArrow, Key.RightArrow, Key.DownArrow, Key.DownArrow,
+                    Key.DownArrow, Key.DownArrow, Key.RightArrow, Key.DownArrow, Key.RightArrow, Key.RightArrow, Key.DownArrow,
+                    Key.RightArrow, Key.DownArrow, Key.RightArrow, Key.DownArrow, Key.RightArrow, Key.RightArrow, Key.RightArrow,
+                    Key.DownArrow, Key.DownArrow, Key.DownArrow, Key.DownArrow, Key.RightArrow);
+                yield return Frames(20);
+                yield return Shot("1c-character-changed");
+                Debug.Log($"[ScreenshotTour] Saved look: {PlayerPrefs.GetString(AvatarLook.SaveKey)}");
+                yield return Keys(keyboard, Key.DownArrow, Key.Space); // preview a bite
+                yield return Frames(20);
+                yield return Shot("1d-bitten");
+                yield return PreviewClose("Bite_Neck_L", "1d-bite-close");
+                yield return PreviewClose("Bite_Arm_R", "1d-bite-arm");
+                yield return Keys(keyboard, Key.Space); // healed: scars
+                yield return Frames(20);
+                yield return Shot("1e-scar");
+                yield return PreviewClose("Bite_Neck_L", "1e-scar-close");
+                yield return Keys(keyboard, Key.Escape);
+                yield return Frames(5);
+                PlayerPrefs.SetString(AvatarLook.SaveKey, chosen);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
                 yield return Frames(5);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -99,12 +126,45 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(0.8f);
                     yield return Shot("7b-survivor-close");
                     yield return FaceShot(survivor.Name, "7b-survivor-face");
+
+                    // Bitten: down on the knees while frozen, then back on the feet as a zombie.
+                    Stand(survivor.X, survivor.Y, 2.4f);
+                    survivor.Role = Role.Zombie;
+                    survivor.InfectedAt = engine.Now;
+                    yield return new WaitForSeconds(0.8f);
+                    Posture(survivor.Name, "bitten");
+                    yield return Shot("7c-bitten-down");
+                    survivor.InfectedAt = engine.Now - engine.R.INFECT_FREEZE_MS - 1;
+                    yield return new WaitForSeconds(0.8f);
+                    Posture(survivor.Name, "turned");
+                    yield return Shot("7d-turned-up");
+                    yield return BiteShot(survivor.Name, "7f-bite-close");
+
+                    // Healed by a doctor: the bite stays as a scar.
+                    survivor.Role = Role.Survivor;
+                    survivor.InfectedAt = null;
+                    Stand(survivor.X, survivor.Y, 1.6f);
+                    survivor.Facing = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot("7e-healed-scar");
+                    yield return BiteShot(survivor.Name, "7g-scar-close");
+                }
+
+                // Close to damaged walls, seen at an angle so the depth shows.
+                var damage = match.Level.Root.GetComponentsInChildren<Transform>(true);
+                foreach (var wanted in new[] { "crack_a", "wall_hole", "tile_broken" })
+                {
+                    var found = damage.FirstOrDefault(t => t.name.StartsWith(wanted));
+                    if (found == null) { Debug.Log($"[ScreenshotTour] no {wanted} on this map"); continue; }
+                    yield return CloseUp(found.position, found.position + found.forward * 0.8f + found.right * 0.35f, 45, "wall-" + wanted);
                 }
 
                 // Every task panel, and the wires really played with the mouse.
                 local.Role = Role.Survivor;
-                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-                InputSystem.EnableDevice(mouse);
+                // A mouse of the tour's own: the real one is switched off, so moving it cannot spoil the test.
+                foreach (var real in InputSystem.devices.OfType<Mouse>().Where(m => m.native).ToList()) InputSystem.DisableDevice(real);
+                var mouse = InputSystem.AddDevice<Mouse>();
+                mouse.MakeCurrent();
                 foreach (var group in engine.Stations.GroupBy(s => s.Type))
                 {
                     var s = group.First();
@@ -115,6 +175,7 @@ namespace ZombieTag.Run
                     local.CompletedStations.Remove(s.Index);
                     match.OpenTask(s);
                     yield return Frames(15);
+                    Debug.Log($"[ScreenshotTour] Task panel {s.Type} open: {match.Panel != null}, usable {engine.UsableStation()?.Index} wanted {s.Index}, frozen {engine.IsFrozen(local)}");
                     yield return Shot("task-" + s.Type);
                     if (match.Panel?.Game is ZombieTag.Play.WiresGame wires)
                     {
@@ -172,6 +233,17 @@ namespace ZombieTag.Run
                 Application.Quit();
             }
 
+            static IEnumerator Keys(Keyboard keyboard, params Key[] keys)
+            {
+                foreach (var key in keys)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+                    yield return Frames(3);
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    yield return Frames(3);
+                }
+            }
+
             /** Puts the local player `meters` away from a point, with a clear view of it, and turns the view to it. */
             void Stand(double x, double y, float meters)
             {
@@ -216,6 +288,79 @@ namespace ZombieTag.Run
                 var offset = head.position - origin.transform.position;
                 var from = at + screen.forward * meters;
                 origin.transform.position = new Vector3(from.x - offset.x, 0, from.z - offset.z);
+            }
+
+            /** Logs how high a character's head is and how far its back leans from upright. */
+            static void Posture(string player, string state)
+            {
+                var bones = GameObject.Find("Player " + player)?.GetComponentsInChildren<Transform>();
+                var hips = bones?.FirstOrDefault(t => t.name == "Hips");
+                var neck = bones?.FirstOrDefault(t => t.name == "Neck");
+                if (hips == null || neck == null) return;
+                var root = GameObject.Find("Player " + player).transform;
+                Debug.Log($"[ScreenshotTour] {state}: head {neck.position.y - root.position.y:0.00} m, back leans {Vector3.Angle(neck.position - hips.position, Vector3.up):0} degrees");
+            }
+
+            /** One mark on the editor's character, close and evenly lit. */
+            IEnumerator PreviewClose(string spot, string name)
+            {
+                var mark = FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)
+                    .FirstOrDefault(r => r.enabled && r.name == spot);
+                if (mark == null) { Debug.Log($"[ScreenshotTour] {name}: no {spot}"); yield break; }
+                var at = mark.bounds.center;
+                var root = mark.transform.root;
+                var outward = at - root.position;
+                outward.y = 0;
+                var close = new GameObject("CloseUpCamera").AddComponent<Camera>();
+                close.depth = 50;
+                close.nearClipPlane = 0.02f;
+                close.fieldOfView = 24;
+                close.clearFlags = CameraClearFlags.SolidColor;
+                close.backgroundColor = Color.black;
+                close.transform.position = at + (outward.normalized + root.forward).normalized * 0.55f + Vector3.up * 0.04f;
+                close.transform.rotation = Quaternion.LookRotation(at - close.transform.position);
+                var lamp = close.gameObject.AddComponent<Light>();
+                lamp.type = LightType.Point;
+                lamp.range = 3;
+                lamp.intensity = 0.5f;
+                yield return Frames(10);
+                yield return Shot(name);
+                Destroy(close.gameObject);
+                yield return Frames(3);
+            }
+
+            /** The bite mark of one character from close up. */
+            IEnumerator BiteShot(string player, string name)
+            {
+                var root = GameObject.Find("Player " + player)?.transform;
+                var mark = root == null ? null : root.GetComponentsInChildren<SkinnedMeshRenderer>()
+                    .FirstOrDefault(r => r.enabled && r.name.StartsWith("Bite_"));
+                if (mark == null) { Debug.Log($"[ScreenshotTour] {name}: no bite mark on {player}"); yield break; }
+                Debug.Log($"[ScreenshotTour] {name}: {mark.name}");
+                var at = mark.bounds.center;
+                var outward = at - root.position;
+                outward.y = 0;
+                var front = mark.name.Contains("Back") ? -root.forward : root.forward;
+                yield return CloseUp(at, at + (outward.normalized + front).normalized * 0.65f, 28, name);
+            }
+
+            IEnumerator CloseUp(Vector3 at, Vector3 from, float fov, string name)
+            {
+                var camera = origin.Camera;
+                var before = camera.fieldOfView;
+                var home = origin.transform.position;
+                origin.transform.position += from - camera.transform.position;
+                camera.fieldOfView = fov;
+                camera.transform.rotation = Quaternion.LookRotation(at - from);
+                // The flashlight would burn out anything this near.
+                var lamps = camera.GetComponentsInChildren<Light>();
+                foreach (var lamp in lamps) lamp.intensity *= 0.25f;
+                yield return Frames(15);
+                camera.transform.rotation = Quaternion.LookRotation(at - camera.transform.position);
+                yield return Shot(name);
+                foreach (var lamp in lamps) lamp.intensity *= 4;
+                camera.fieldOfView = before;
+                origin.transform.position = home;
             }
 
             /** A zoomed picture of one character's face, to judge the model. */

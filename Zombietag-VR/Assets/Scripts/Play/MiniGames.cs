@@ -8,22 +8,25 @@ using UnityEngine;
 
 namespace ZombieTag.Play
 {
+    /** One model (made by Tools/blender_make_panels.py) on the panel. */
     public struct Part
     {
-        public bool Round;
-        public Vector2 Pos, Size;
+        public string Model;
+        public Vector2 Pos, Scale;
         /** Degrees, counter-clockwise. */
         public float Angle;
-        /** How far it stands out of the panel toward the player. */
+        /** How far its back stands out of the panel toward the player. */
         public float Height;
-        public Color Color;
+        /** The color of its "Tint" and "Lamp" surfaces. */
+        public Color? Tint;
     }
 
     public abstract class MiniGame
     {
-        protected static readonly Color Metal = new Color(0.32f, 0.35f, 0.38f), Dark = new Color(0.1f, 0.11f, 0.13f),
-            Red = new Color(0.9f, 0.22f, 0.2f), Green = new Color(0.25f, 0.85f, 0.4f), Yellow = new Color(0.98f, 0.8f, 0.1f),
-            Blue = new Color(0.22f, 0.5f, 0.95f), White = new Color(0.92f, 0.92f, 0.9f);
+        /** The floor of the case: where flat things lie. */
+        public const float Floor = 0.008f;
+        protected static readonly Color Dim = new Color(0.12f, 0.13f, 0.14f), Red = new Color(0.8f, 0.07f, 0.05f),
+            Green = new Color(0.12f, 0.75f, 0.28f), Yellow = new Color(0.95f, 0.68f, 0.03f), Blue = new Color(0.06f, 0.28f, 0.85f);
 
         bool wasDown = true; // the press that opened the panel does not grab anything
 
@@ -45,17 +48,9 @@ namespace ZombieTag.Play
         protected abstract void Step(bool down, bool grabbed, Vector2 hand, float dt);
         public abstract void Draw(List<Part> parts);
 
-        protected static void Box(List<Part> parts, Vector2 pos, float w, float h, Color color, float height = 0.012f, float angle = 0) =>
-            parts.Add(new Part { Pos = pos, Size = new Vector2(w, h), Color = color, Height = height, Angle = angle });
-
-        protected static void Disc(List<Part> parts, Vector2 pos, float diameter, Color color, float height = 0.012f) =>
-            parts.Add(new Part { Round = true, Pos = pos, Size = new Vector2(diameter, diameter), Color = color, Height = height });
-
-        protected static void Line(List<Part> parts, Vector2 from, Vector2 to, float width, Color color, float height)
-        {
-            var d = to - from;
-            Box(parts, (from + to) / 2, d.magnitude, width, color, height, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
-        }
+        protected static void Add(List<Part> parts, string model, Vector2 pos, float height = Floor, Color? tint = null,
+            float angle = 0, Vector2? scale = null) =>
+            parts.Add(new Part { Model = model, Pos = pos, Height = height, Tint = tint, Angle = angle, Scale = scale ?? Vector2.one });
 
         protected static float AngleOf(Vector2 v) => Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
 
@@ -113,12 +108,15 @@ namespace ZombieTag.Play
         {
             for (int i = 0; i < 4; i++)
             {
-                Disc(parts, Socket(i), 0.058f, Colors[i], 0.01f);
-                Disc(parts, Socket(i), 0.032f, Dark, 0.014f);
-                var tip = linked[i] ? Socket(i) : held == i ? end : Plug(i) + new Vector2(0.05f, 0);
-                Line(parts, Plug(i) - new Vector2(0.07f, 0), tip, 0.018f, Colors[i], 0.018f + (held == i ? 0.012f : 0));
-                Box(parts, Plug(i) - new Vector2(0.075f, 0), 0.035f, 0.045f, Metal, 0.03f);
-                Disc(parts, linked[i] || held == i ? tip : Plug(i), 0.038f, Colors[i], 0.035f);
+                var terminal = Plug(i) - new Vector2(0.072f, 0);
+                var tip = linked[i] ? Socket(i) : held == i ? end : Plug(i);
+                var lift = held == i ? 0.028f : linked[i] ? 0.016f : Floor;
+                var from = terminal + new Vector2(0.02f, 0);
+                var d = tip - from;
+                Add(parts, "wire_socket", Socket(i), Floor, Colors[i]);
+                Add(parts, "wire_gland", terminal);
+                Add(parts, "wire_cable", (from + tip) / 2, held == i ? 0.022f : 0.011f, Colors[i], AngleOf(d), new Vector2(d.magnitude, 1));
+                Add(parts, "wire_plug", tip, lift, Colors[i]);
             }
         }
     }
@@ -153,19 +151,12 @@ namespace ZombieTag.Play
 
         public override void Draw(List<Part> parts)
         {
-            for (int i = 0; i < 24; i++) // the rim; the lit part shows how far it got
-            {
-                var a = (90 - i * 15) * Mathf.Deg2Rad;
-                Box(parts, Center + Radius * new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 0.03f, 0.016f,
-                    i < Progress * 24 ? Green : Metal, 0.016f, 90 - i * 15 + 90);
-            }
-            for (int i = 0; i < 3; i++) Line(parts, Center, Center + (Quaternion.Euler(0, 0, i * 120) * (Handle - Center)).XY(), 0.014f, Metal, 0.012f);
-            Disc(parts, Center, 0.05f, Dark, 0.024f);
-            Disc(parts, Handle, 0.052f, Held ? Yellow : Red, 0.05f);
-            // Arrow: which way to turn.
-            Line(parts, new Vector2(0.14f, 0.07f), new Vector2(0.17f, 0.0f), 0.012f, Yellow, 0.008f);
-            Line(parts, new Vector2(0.17f, 0.0f), new Vector2(0.145f, 0.02f), 0.012f, Yellow, 0.008f);
-            Line(parts, new Vector2(0.17f, 0.0f), new Vector2(0.185f, 0.032f), 0.012f, Yellow, 0.008f);
+            Add(parts, "crank_wheel", Center, Floor, null, angle - 90);
+            Add(parts, "crank_knob", Handle, 0.022f, Held ? Yellow : Red);
+            Add(parts, "crank_arrow", Center);
+            // A column of pilot lamps shows how far it got.
+            for (int i = 0; i < 8; i++)
+                Add(parts, "panel_lamp", new Vector2(-0.22f, -0.15f + i * 0.032f), Floor, i < Mathf.FloorToInt(Progress * 8) ? Green : Dim);
         }
     }
 
@@ -191,13 +182,12 @@ namespace ZombieTag.Play
 
         public override void Draw(List<Part> parts)
         {
-            Box(parts, new Vector2(0, 0.055f), 0.44f, 0.04f, Dark, 0.006f);
-            if (Progress > 0) Box(parts, new Vector2(-0.215f + 0.215f * Progress, 0.055f), 0.43f * Progress, 0.026f, Green, 0.012f);
-            Box(parts, Port + new Vector2(0.065f, 0), 0.09f, 0.1f, Metal, 0.02f);
-            Box(parts, Port + new Vector2(0.022f, 0), 0.012f, 0.05f, Dark, 0.026f);
-            Disc(parts, Port + new Vector2(0.075f, 0.025f), 0.016f, inside ? Green : Red, 0.03f);
-            Box(parts, drive - new Vector2(0.025f, 0), 0.08f, 0.05f, Held ? Yellow : Blue, 0.035f);
-            Box(parts, drive + new Vector2(0.025f, 0), 0.03f, 0.028f, White, 0.03f);
+            Add(parts, "bar_case", new Vector2(0, 0.055f));
+            if (Progress > 0)
+                Add(parts, "bar_fill", new Vector2(-0.215f + 0.215f * Progress, 0.055f), Floor, Green, 0, new Vector2(0.43f * Progress, 1));
+            Add(parts, "usb_port", Port);
+            Add(parts, "panel_lamp", Port + new Vector2(0.077f, 0.032f), Floor + 0.036f, inside ? Green : Red);
+            Add(parts, "usb_drive", drive, 0.012f, Held ? Yellow : Blue);
         }
     }
 
@@ -213,7 +203,7 @@ namespace ZombieTag.Play
         public TrashGame(float speed)
         {
             var count = Mathf.Clamp(Mathf.RoundToInt(3 / Mathf.Max(0.1f, speed)), 2, 3);
-            home = new[] { new Vector2(-0.18f, 0.05f), new Vector2(0.18f, 0.05f), new Vector2(0, 0.08f) }.Take(count).ToArray();
+            home = new[] { new Vector2(-0.18f, 0.05f), new Vector2(0.18f, 0.05f), new Vector2(0, 0.055f) }.Take(count).ToArray();
             gone = new bool[count];
         }
 
@@ -237,17 +227,9 @@ namespace ZombieTag.Play
 
         public override void Draw(List<Part> parts)
         {
-            Box(parts, Chute, 0.18f, 0.1f, Metal, 0.012f);
-            Box(parts, Chute, 0.15f, 0.07f, Dark, 0.018f);
+            Add(parts, "trash_chute", Chute);
             for (int i = 0; i < home.Length; i++)
-            {
-                if (gone[i]) continue;
-                var p = held == i ? at : home[i];
-                var lift = held == i ? 0.02f : 0;
-                Disc(parts, p, 0.085f, new Color(0.17f, 0.2f, 0.17f), 0.04f + lift);
-                Box(parts, p + new Vector2(0, 0.047f), 0.026f, 0.026f, new Color(0.17f, 0.2f, 0.17f), 0.035f + lift, 45);
-                Box(parts, p + new Vector2(0, 0.04f), 0.04f, 0.009f, Yellow, 0.044f + lift);
-            }
+                if (!gone[i]) Add(parts, "trash_bag", held == i ? at : home[i], held == i ? 0.028f : 0.004f, null, i * 14 - 14);
         }
     }
 
@@ -293,21 +275,16 @@ namespace ZombieTag.Play
 
         public override void Draw(List<Part> parts)
         {
-            Disc(parts, Center, 0.17f, Metal, 0.014f);
-            Disc(parts, Center, 0.13f, Held ? new Color(0.3f, 0.3f, 0.34f) : Dark, 0.03f);
-            var a = (90 + angle) * Mathf.Deg2Rad;
-            Line(parts, Center, Center + 0.065f * new Vector2(Mathf.Cos(a), Mathf.Sin(a)), 0.016f, Yellow, 0.036f);
+            Add(parts, "dial_plate", Center);
+            Add(parts, "dial_knob", Center, Floor, null, angle);
 
             const float bottom = -0.15f, height = 0.24f, x = 0.14f;
-            Box(parts, new Vector2(x, bottom + height / 2), 0.05f, height + 0.02f, Dark, 0.006f);
+            var color = onTarget > 0 ? Green : Red;
             var level = height * value / Max;
-            Box(parts, new Vector2(x, bottom + level / 2), 0.028f, Mathf.Max(0.002f, level), onTarget > 0 ? Green : Red, 0.012f);
-            Box(parts, new Vector2(x, bottom + height * target / Max), 0.085f, 0.009f, Green, 0.018f);
+            Add(parts, "thermo_case", new Vector2(x, bottom));
+            Add(parts, "thermo_bulb", new Vector2(x, bottom - 0.008f), Floor, color);
+            Add(parts, "thermo_liquid", new Vector2(x, bottom), Floor, color, 0, new Vector2(1, Mathf.Max(0.002f, level)));
+            Add(parts, "thermo_mark", new Vector2(x, bottom + height * target / Max), 0.012f, Green);
         }
-    }
-
-    static class VectorExtensions
-    {
-        public static Vector2 XY(this Vector3 v) => new Vector2(v.x, v.y);
     }
 }

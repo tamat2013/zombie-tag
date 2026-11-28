@@ -80,7 +80,8 @@ def grout_lines(w, h, cols, rows, width_px):
 
 
 def wall(folder):
-    """1.5 m wide, 3 m tall: tiled lower half, painted plaster above, grime, drips and cracks."""
+    """1.5 m wide, 3 m tall: tiled lower half, painted plaster above, grime and drips. Cracks are real shapes
+    (wall_details.py): painted ones looked flat in a headset."""
     w, h = 512, 1024
     n1, n2, n3 = fbm(w, h, 4, 1), fbm(w, h, 12, 2), fbm(w, h, 48, 3)
     v = np.arange(h)[:, None] / h * np.ones((1, w))  # 0 floor, 1 ceiling
@@ -102,11 +103,8 @@ def wall(folder):
     streak = noise(w, 8, 40, 9)[0:1, :] * noise(w, h, 10, 11)
     rgb = mix(rgb, (0.22, 0.18, 0.11), smooth(0.28, 0.62, streak) * smooth(0.45, 1.0, v) * 0.8)
     rgb = mix(rgb, (0.12, 0.10, 0.07), smooth(0.28, 0.0, v) * smooth(0.3, 0.7, n2) * 0.85)
-    cracks = (np.abs(fbm(w, h, 5, 21) - 0.5) < 0.006) & (fbm(w, h, 3, 22) > 0.55)
-    rgb = mix(rgb, (0.08, 0.07, 0.05), cracks.astype(float) * 0.85)
     rgb *= (0.88 + 0.24 * n3)[..., None]
     height = np.where(tiled, np.where(grout, 0.0, 0.6) + n3 * 0.08, 0.35 + n3 * 0.25 + n2 * 0.2)
-    height = np.where(cracks, height - 0.5, height)
     save(folder, "wall_color", rgb)
     save(folder, "wall_normal", normal_from_height(height, 2.5))
 

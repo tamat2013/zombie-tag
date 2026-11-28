@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using ZombieTag.Art;
 using ZombieTag.Core;
+using ZombieTag.Play;
+using Avatar = ZombieTag.Play.Avatar;
 
 namespace ZombieTag.Run
 {
@@ -15,10 +17,8 @@ namespace ZombieTag.Run
         readonly Animation anim;
         readonly Canvas tag;
         readonly Text label;
-        readonly Renderer[] renderers;
-        readonly Material skin, face, shirt, accent, eye, iris, hair, locks;
-        readonly Color hairColor;
-        readonly Renderer gore;
+        readonly AvatarLook look;
+        double? bittenAt;
         string clip;
         Vector3 lastPos;
         float yaw, speed;
@@ -33,39 +33,11 @@ namespace ZombieTag.Run
             body = art.Spawn("character", root.transform, Vector3.zero);
             body.transform.localPosition = Vector3.zero;
             anim = body.GetComponentInChildren<Animation>();
-            renderers = body.GetComponentsInChildren<Renderer>(true);
-            foreach (var r in renderers.OfType<SkinnedMeshRenderer>()) r.updateWhenOffscreen = true;
-            gore = renderers.FirstOrDefault(r => r.name == "Gore");
 
             var def = data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == p.SkinId) ?? data.Skins["skins"][0];
-            skin = new Material(art.Mat("Skin"));
-            shirt = new Material(art.Mat("Shirt"));
-            accent = new Material(art.Mat("Accent"));
-            eye = new Material(art.Mat("Eye"));
-            face = new Material(art.Mat("Face"));
-            iris = new Material(art.Mat("Iris"));
-            hair = new Material(art.Mat("Hair"));
-            locks = new Material(art.Mat("HairCards"));
-            // The hair color goes with the skin. VR only: the regular game's 2D characters have no hair.
-            hairColor = Hex(HairColors[((string)def["id"]).Sum(c => c) % HairColors.Length]);
-            shirt.SetColor("_BaseColor", Hex((string)def["body"]));
-            accent.SetColor("_BaseColor", Hex((string)def["accent"]));
-            foreach (var r in renderers)
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    if (mats[i] == art.Mat("Skin")) mats[i] = skin;
-                    else if (mats[i] == art.Mat("Shirt")) mats[i] = shirt;
-                    else if (mats[i] == art.Mat("Accent")) mats[i] = accent;
-                    else if (mats[i] == art.Mat("Eye")) mats[i] = eye;
-                    else if (mats[i] == art.Mat("Face")) mats[i] = face;
-                    else if (mats[i] == art.Mat("Iris")) mats[i] = iris;
-                    else if (mats[i] == art.Mat("Hair")) mats[i] = hair;
-                    else if (mats[i] == art.Mat("HairCards")) mats[i] = locks;
-                }
-                r.sharedMaterials = mats;
-            }
+            // Bots each get their own look, the same one every match. The shirt stays the skin's color.
+            look = new AvatarLook(art, data, body);
+            look.Apply(Avatar.Random(p.Id + p.Name, AvatarLook.Rows(data)), Hex((string)def["body"]), Hex((string)def["accent"]));
 
             tag = new GameObject("Name").AddComponent<Canvas>();
             tag.transform.SetParent(root.transform, false);
@@ -73,7 +45,7 @@ namespace ZombieTag.Run
             var rt = (RectTransform)tag.transform;
             rt.sizeDelta = new Vector2(500, 70);
             rt.localScale = Vector3.one * 0.0026f;
-            rt.localPosition = new Vector3(0, 2.05f, 0);
+            rt.localPosition = new Vector3(0, 2.05f * look.HeightScale, 0);
             tag.gameObject.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 2;
             label = Hud.MakeText(rt, 48, TextAnchor.MiddleCenter);
             Hud.Fill(label.rectTransform);
@@ -88,27 +60,37 @@ namespace ZombieTag.Run
             marker.SetActive(false);
         }
 
-        static readonly string[] HairColors = { "#241710", "#4a2e1a", "#8a6a3a", "#5c2414", "#151414" };
-
         static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.gray;
 
         void Dress(Role role)
         {
             if (shownRole == role) return;
             shownRole = role;
-            var zombie = role == Role.Zombie;
-            if (gore != null) gore.enabled = zombie; // wounds and blood
-            var tone = zombie ? new Color(0.36f, 0.5f, 0.28f) : new Color(0.7f, 0.5f, 0.38f);
-            skin.SetColor("_BaseColor", tone);
-            face.SetColor("_BaseColor", tone);
-            // Dead hair is dull and grayish.
-            var strands = zombie ? Color.Lerp(hairColor, new Color(0.22f, 0.23f, 0.2f), 0.55f) : hairColor;
-            hair.SetColor("_BaseColor", strands * 0.8f);
-            locks.SetColor("_BaseColor", strands);
-            eye.SetColor("_BaseColor", zombie ? new Color(1f, 0.75f, 0.1f) : new Color(0.62f, 0.6f, 0.57f));
-            eye.SetColor("_EmissionColor", zombie ? new Color(3f, 1.6f, 0.1f) : Color.black);
-            iris.SetColor("_BaseColor", zombie ? new Color(1f, 0.35f, 0.15f) : Color.white);
-            iris.SetColor("_EmissionColor", zombie ? new Color(5f, 0.9f, 0.1f) : Color.black);
+            look.Tone(role == Role.Zombie);
+        }
+
+        /** A bite shows where the zombie got hold; once healed it stays on as a scar. */
+        void Marks(GameEngine engine, EnginePlayer p)
+        {
+            if (p.Role != Role.Zombie)
+            {
+                if (bittenAt != null) look.Heal();
+                bittenAt = null;
+                return;
+            }
+            if (p.InfectedAt == null || p.InfectedAt == bittenAt) return;
+            bittenAt = p.InfectedAt;
+            var by = p.InfectedBy == null ? null : engine.GetPlayer(p.InfectedBy);
+            float forward = 1, right = 0;
+            if (by != null)
+            {
+                // Engine facing is atan2(map y, map x); the player's right is (sin, -cos) of it.
+                var dir = new Vector2((float)(by.X - p.X), (float)(by.Y - p.Y)).normalized;
+                float cos = Mathf.Cos((float)p.Facing), sin = Mathf.Sin((float)p.Facing);
+                forward = dir.x * cos + dir.y * sin;
+                right = dir.x * sin - dir.y * cos;
+            }
+            look.Bite(BiteSpots.Pick(forward, right, (int)(p.InfectedAt.Value % 100000) + Id.Length, look.Marked));
         }
 
         void Play(string name, float rate = 1)
@@ -126,6 +108,7 @@ namespace ZombieTag.Run
         public void Update(GameEngine engine, EnginePlayer p, EnginePlayer local, Vector3 position, Transform head, float dt)
         {
             Dress(p.Role);
+            Marks(engine, p);
             var moved = first || (position - lastPos).magnitude > 2f ? 0 : (position - lastPos).magnitude / Mathf.Max(dt, 0.001f);
             speed = Mathf.Lerp(speed, moved, 1 - Mathf.Exp(-dt * 12));
             lastPos = position;
@@ -166,14 +149,7 @@ namespace ZombieTag.Run
         public void Destroy()
         {
             Object.Destroy(root);
-            Object.Destroy(skin);
-            Object.Destroy(face);
-            Object.Destroy(iris);
-            Object.Destroy(hair);
-            Object.Destroy(locks);
-            Object.Destroy(shirt);
-            Object.Destroy(accent);
-            Object.Destroy(eye);
+            look.Destroy();
         }
     }
 }

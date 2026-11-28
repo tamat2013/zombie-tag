@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
+using ZombieTag.Art;
 using ZombieTag.Play;
 
 namespace ZombieTag.Run
@@ -15,20 +16,25 @@ namespace ZombieTag.Run
 
         public readonly MiniGame Game;
         readonly Transform root;
-        readonly Shader shader;
+        readonly ArtLibrary art;
         readonly Text label;
-        readonly Dictionary<Color, Material> materials = new Dictionary<Color, Material>();
-        readonly List<(MeshFilter Mesh, MeshRenderer Renderer)> pool = new List<(MeshFilter, MeshRenderer)>();
+        /** A model on the panel and the surfaces of it that take a color. */
+        sealed class Piece
+        {
+            public GameObject Object;
+            public readonly List<(Renderer Renderer, int Slot, Material Base)> Colored = new List<(Renderer, int, Material)>();
+        }
+
+        readonly Dictionary<(Material, Color), Material> materials = new Dictionary<(Material, Color), Material>();
+        readonly Dictionary<string, List<Piece>> pool = new Dictionary<string, List<Piece>>();
+        readonly Dictionary<string, int> used = new Dictionary<string, int>();
         readonly List<Part> parts = new List<Part>();
-        readonly Mesh cube, cylinder;
         bool wasDown = true;
 
-        public TaskPanel(Vector3 position, Quaternion facing, string title, MiniGame game)
+        public TaskPanel(ArtLibrary art, Vector3 position, Quaternion facing, string title, MiniGame game)
         {
+            this.art = art;
             Game = game;
-            shader = Resources.Load<Shader>("Art/Panel");
-            cube = MeshOf(PrimitiveType.Cube);
-            cylinder = MeshOf(PrimitiveType.Cylinder);
             root = new GameObject("Task Panel").transform;
             root.SetPositionAndRotation(position, facing);
 
@@ -38,11 +44,21 @@ namespace ZombieTag.Run
             rt.SetParent(root, false);
             rt.sizeDelta = new Vector2(600, 400);
             rt.localScale = Vector3.one * 0.001f;
-            rt.localPosition = new Vector3(0, 0, -0.065f);
+            rt.localPosition = new Vector3(0, 0, -0.034f);
             canvas.gameObject.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 4;
             Write(rt, title, 30, new Vector2(-20, 165));
             Write(rt, "X", 32, CloseAt * 1000);
             label = Write(rt, "", 30, new Vector2(0, 118));
+
+            // A small work light over the case, so it reads in the dark.
+            var lamp = new GameObject("Light").AddComponent<Light>();
+            lamp.transform.SetParent(root, false);
+            lamp.transform.localPosition = new Vector3(0f, 0.15f, -0.55f);
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.93f, 0.82f);
+            lamp.range = 0.9f;
+            lamp.intensity = 0.018f;
+            lamp.shadows = LightShadows.None;
             Draw();
         }
 
@@ -53,14 +69,6 @@ namespace ZombieTag.Run
             t.rectTransform.anchoredPosition = at;
             t.text = text;
             return t;
-        }
-
-        static Mesh MeshOf(PrimitiveType type)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            var mesh = go.GetComponent<MeshFilter>().sharedMesh;
-            Object.Destroy(go);
-            return mesh;
         }
 
         /** The point under a hand that is close enough to the panel to touch it. */
@@ -98,42 +106,67 @@ namespace ZombieTag.Run
         void Draw()
         {
             parts.Clear();
-            parts.Add(new Part { Size = new Vector2(Width + 0.02f, Height + 0.02f), Color = new Color(0.45f, 0.5f, 0.2f), Height = 0.002f });
-            parts.Add(new Part { Size = new Vector2(Width, Height), Color = new Color(0.045f, 0.06f, 0.07f), Height = 0.004f });
-            parts.Add(new Part { Pos = CloseAt, Size = new Vector2(0.05f, 0.05f), Color = new Color(0.6f, 0.12f, 0.1f), Height = 0.02f });
+            parts.Add(new Part { Model = "panel_board", Scale = Vector2.one });
+            parts.Add(new Part { Model = "panel_close", Pos = CloseAt, Height = MiniGame.Floor, Scale = Vector2.one });
             Game.Draw(parts);
             label.text = Game.Label;
 
-            for (int i = 0; i < parts.Count; i++)
+            used.Clear();
+            foreach (var p in parts)
             {
-                if (i == pool.Count)
-                {
-                    var go = new GameObject("Part");
-                    go.transform.SetParent(root, false);
-                    var made = (go.AddComponent<MeshFilter>(), go.AddComponent<MeshRenderer>());
-                    made.Item2.shadowCastingMode = ShadowCastingMode.Off;
-                    pool.Add(made);
-                }
-                var p = parts[i];
-                var (mesh, renderer) = pool[i];
-                var t = mesh.transform;
-                renderer.gameObject.SetActive(true);
-                mesh.sharedMesh = p.Round ? cylinder : cube;
-                renderer.sharedMaterial = MaterialOf(p.Color);
-                t.localPosition = new Vector3(p.Pos.x, p.Pos.y, -p.Height / 2);
-                // A cylinder stands along Y and is 2 tall; lay it flat against the panel.
-                t.localRotation = p.Round ? Quaternion.Euler(90, 0, 0) : Quaternion.Euler(0, 0, p.Angle);
-                t.localScale = p.Round ? new Vector3(p.Size.x, p.Height / 2, p.Size.y) : new Vector3(p.Size.x, p.Size.y, p.Height);
+                if (!pool.TryGetValue(p.Model, out var pieces)) pool[p.Model] = pieces = new List<Piece>();
+                used.TryGetValue(p.Model, out var n);
+                if (n == pieces.Count) pieces.Add(Make(p.Model));
+                used[p.Model] = n + 1;
+
+                var piece = pieces[n];
+                piece.Object.SetActive(true);
+                var t = piece.Object.transform;
+                t.localPosition = new Vector3(p.Pos.x, p.Pos.y, -p.Height);
+                // The models face away from the player as imported: turn them round.
+                t.localRotation = Quaternion.Euler(0, 0, p.Angle) * Quaternion.Euler(0, 180, 0);
+                t.localScale = new Vector3(p.Scale.x, p.Scale.y, 1);
+                if (p.Tint is Color color)
+                    foreach (var (renderer, slot, template) in piece.Colored)
+                    {
+                        var list = renderer.sharedMaterials;
+                        var wanted = Colored(template, color);
+                        if (list[slot] == wanted) continue;
+                        list[slot] = wanted;
+                        renderer.sharedMaterials = list;
+                    }
             }
-            for (int i = parts.Count; i < pool.Count; i++) pool[i].Renderer.gameObject.SetActive(false);
+            foreach (var entry in pool)
+            {
+                used.TryGetValue(entry.Key, out var n);
+                for (int i = n; i < entry.Value.Count; i++) entry.Value[i].Object.SetActive(false);
+            }
         }
 
-        Material MaterialOf(Color color)
+        Piece Make(string model)
         {
-            if (materials.TryGetValue(color, out var m)) return m;
-            m = new Material(shader) { enableInstancing = true };
-            m.SetColor("_BaseColor", color);
-            return materials[color] = m;
+            var piece = new Piece { Object = art.Spawn(model, root, root.position) };
+            foreach (var r in piece.Object.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                var list = r.sharedMaterials;
+                for (int i = 0; i < list.Length; i++)
+                    if (list[i] != null && (list[i] == art.Mat("Tint") || list[i] == art.Mat("Lamp"))) piece.Colored.Add((r, i, list[i]));
+            }
+            return piece;
+        }
+
+        Material Colored(Material template, Color color)
+        {
+            if (materials.TryGetValue((template, color), out var m)) return m;
+            m = new Material(template);
+            // Lamps shine; colored plastic glows only a little. Both stay deep enough that blue and green are told apart.
+            var lamp = template.name == "Lamp";
+            var body = color * (lamp ? 0.25f : 0.65f);
+            body.a = 1;
+            m.SetColor("_BaseColor", body);
+            m.SetColor("_EmissionColor", color * (lamp ? 0.85f : 0.28f));
+            return materials[(template, color)] = m;
         }
 
         public void Destroy()

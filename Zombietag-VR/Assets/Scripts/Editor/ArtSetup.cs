@@ -58,6 +58,15 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Glow("Screen", Color.white, new Color(1.2f, 1.2f, 1.2f), "screen_color"));
             lib.materials.Add(Glow("ScreenDone", new Color(0.12f, 0.12f, 0.12f), new Color(0.08f, 0.08f, 0.08f), "screen_color"));
 
+            // The VR task panels. The game copies "Tint" and "Lamp" per color, so their glow stays switched on.
+            var tint = Glow("Tint", Color.white, Color.black, null);
+            tint.SetFloat("_Smoothness", 0.12f); // a glossy one washes the colors out under the work light
+            lib.materials.Add(tint);
+            lib.materials.Add(Glow("Lamp", Color.white, Color.black, null));
+            lib.materials.Add(Lit("PanelFloor", new Color(0.13f, 0.16f, 0.15f), 0.15f, 0, "grime"));
+            lib.materials.Add(Lit("Brass", new Color(0.85f, 0.6f, 0.2f), 0.6f, 0.85f, "metal"));
+            lib.materials.Add(Lit("Bag", new Color(0.025f, 0.032f, 0.028f), 0.45f, 0, null));
+
             // Character.
             lib.materials.Add(NoShadows(Lit("Skin", new Color(0.7f, 0.5f, 0.38f), 0.3f, 0, "skin")));
             lib.materials.Add(Lit("Shirt", new Color(0.3f, 0.5f, 0.9f), 0.08f, 0, "grime"));
@@ -78,6 +87,19 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("Shoe", new Color(0.14f, 0.1f, 0.07f), 0.18f, 0, "grime"));
             lib.materials.Add(Glow("Eye", new Color(0.62f, 0.6f, 0.57f), Color.black, null));
             lib.materials.Add(NoShadows(Lit("Wound", new Color(0.26f, 0.018f, 0.012f), 0.5f, 0, "skin")));
+
+            // Chosen clothes (the game colors its own copies) and bite marks.
+            lib.materials.Add(Lit("Coat", new Color(0.8f, 0.8f, 0.78f), 0.1f, 0, "grime"));
+            lib.materials.Add(Lit("Hat", new Color(0.55f, 0.15f, 0.12f), 0.1f, 0, "grime"));
+            lib.materials.Add(Lit("Frame", new Color(0.02f, 0.02f, 0.022f), 0.55f, 0.3f, null));
+            lib.materials.Add(Matte(NoShadows(Lit("Bite", new Color(0.04f, 0.0f, 0.0f), 0.35f, 0, null))));
+            lib.materials.Add(Matte(NoShadows(Lit("Bruise", new Color(0.12f, 0.008f, 0.016f), 0.1f, 0, null))));
+
+            // Damage modeled on the walls.
+            lib.materials.Add(Lit("CrackDark", new Color(0.035f, 0.03f, 0.022f), 0.02f, 0, null));
+            lib.materials.Add(Lit("Plaster", new Color(0.62f, 0.65f, 0.56f), 0.06f, 0, "grime"));
+            lib.materials.Add(Lit("Brick", new Color(0.55f, 0.22f, 0.15f), 0.08f, 0, "grime"));
+            lib.materials.Add(Lit("TileShard", new Color(0.55f, 0.7f, 0.66f), 0.4f, 0, "grime"));
 
             lib.post = PostProfile();
             EditorUtility.SetDirty(lib);

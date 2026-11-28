@@ -82,6 +82,7 @@ namespace ZombieTag.Run
             Surfaces();
             Objects();
             Decorations();
+            WallDamage();
             Lamps();
             StaticBatchingUtility.Combine(props.gameObject);
         }
@@ -236,6 +237,40 @@ namespace ZombieTag.Run
                         var jitter = new Vector3((float)rng.NextDouble() - 0.5f, 0, (float)rng.NextDouble() - 0.5f);
                         Flat("Blood", Center(x, y, 0.006f + (float)rng.NextDouble() * 0.003f) + jitter,
                             0.7f + (float)rng.NextDouble() * 1.3f, rng.Next(360), "Blood" + rng.Next(3));
+                    }
+                }
+        }
+
+        /** Cracks, fallen plaster, peeling paint and smashed tiles: small real shapes on the walls. */
+        void WallDamage()
+        {
+            // Its own random numbers, so adding damage does not move the furniture.
+            var r = new System.Random(map.Id.Length * 7919 + map.Width * 31 + map.Height);
+            float Range(float from, float to) => from + (float)r.NextDouble() * (to - from);
+            var sides = new[] { (0, -1), (0, 1), (-1, 0), (1, 0) };
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    if (Wall(x, y)) continue;
+                    foreach (var (dx, dy) in sides)
+                    {
+                        if (!Wall(x + dx, y + dy)) continue;
+                        var away = new Vector3(-dx, 0, -dy);
+                        var along = new Vector3(dy, 0, -dx);
+                        var onWall = Center(x, y) - away * (MetersPerTile / 2 - 0.001f);
+                        var yaw = Quaternion.LookRotation(away).eulerAngles.y;
+
+                        // The plaster is the upper half, below the pipes.
+                        var roll = r.NextDouble();
+                        var model = roll < 0.16 ? "crack_" + "abc"[r.Next(3)] : roll < 0.19 ? "wall_hole"
+                            : roll < 0.26 ? "paint_flakes" : null;
+                        if (model != null)
+                            art.Spawn(model, props, onWall + along * Range(-0.4f, 0.4f) + Vector3.up * Range(1.98f, 2.05f), yaw);
+
+                        // Smashed tiles sit exactly on the painted tile grid: 6 across, one every 12.5 cm up.
+                        if (r.NextDouble() < 0.12)
+                            art.Spawn("tile_broken", props, onWall + along * ((r.Next(6) + 0.5f) * 0.25f - 0.75f)
+                                + Vector3.up * ((r.Next(2, 11) + 0.5f) * 0.125f), yaw);
                     }
                 }
         }
