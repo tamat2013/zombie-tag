@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '../i18n/Text';
+import { TASK_INFO } from './taskInfo';
 import type { TaskType } from '../types';
 import { colors } from '../theme';
 import { haptic } from '../utils/haptics';
@@ -15,13 +16,7 @@ export interface TaskProps {
   speed: number;
 }
 
-export const TASK_INFO: Record<TaskType, { title: string; icon: string; hint: string }> = {
-  wires: { title: 'Connect Wires', icon: '🔌', hint: 'Tap a wire on the left, then the wire of the same color on the right' },
-  machine: { title: 'Fix the Machine', icon: '🛠️', hint: 'Stop the needle in the green zone 3 times' },
-  download: { title: 'Download Data', icon: '💾', hint: 'Start the download and stay until it finishes' },
-  trash: { title: 'Empty the Trash', icon: '🗑️', hint: 'Hold the lever down until the bin is empty' },
-  temperature: { title: 'Check Temperature', icon: '🌡️', hint: 'Set the temperature exactly to the target' },
-};
+export { TASK_INFO };
 
 // ---------------------------------------------------------------------------------------------
 

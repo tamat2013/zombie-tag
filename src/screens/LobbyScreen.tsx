@@ -15,7 +15,7 @@ import { findSkin } from '../data/skins';
 import { outfitEmoji } from '../data/catalog';
 import { ABILITIES } from '../engine/abilities';
 import { assignRoles, knockoutRoles } from '../engine/GameEngine';
-import { CLASSIC_DURATION_SEC, DEFAULT_RULES, KNOCKOUT_SIZE, TOURNAMENT_ROUND_SEC } from '../engine/constants';
+import { CLASSIC_DURATION_SEC, DEFAULT_BOT_COUNT, DEFAULT_RULES, KNOCKOUT_SIZE, TOURNAMENT_ROUND_SEC } from '../engine/constants';
 import { isFirebaseConfigured } from '../services/firebase';
 import { MAX_ROOM_PLAYERS, isJoinableOpenRoom, knockedOut, roomCapacity, roomService } from '../services/roomService';
 import type { Room } from '../services/roomService';
@@ -74,7 +74,7 @@ export function LobbyScreen({ navigation, route }: ScreenProps<'Lobby'>) {
   const onlineCapable = isFirebaseConfigured && (flow.mode === 'classic' || flow.mode === 'tournament');
 
   const [tab, setTab] = useState<Tab>(route.params.roomCode ? 'online' : 'bots');
-  const [botCount, setBotCount] = useState(flow.mode === 'training' ? 4 : 7);
+  const [botCount, setBotCount] = useState(flow.mode === 'training' ? 4 : DEFAULT_BOT_COUNT);
   const [difficulty, setDifficulty] = useState<BotDifficulty>(flow.mode === 'training' ? 'easy' : 'normal');
   const [trainingRole, setTrainingRole] = useState<Role>('survivor');
   const [trainingMinutes, setTrainingMinutes] = useState(5);

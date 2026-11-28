@@ -9,6 +9,7 @@ import { ASCII_TO_TILE, BUILT_IN_MAPS, mapToAscii } from '../src/data/maps.ts';
 import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_COLOR_PALETTE, SKIN_POWERS, STARTER_SKINS } from '../src/data/skins.ts';
 import { STORIES } from '../src/data/stories.ts';
 import { DAILY_POOL, WEEKLY_POOL } from '../src/logic/missions.ts';
+import { TASK_INFO } from '../src/tasks/taskInfo.ts';
 import { ACHIEVEMENTS, CURE_COINS, CURE_XP, MAX_LEVEL, TASK_COINS, createDefaultProfile, xpToNext } from '../src/logic/progression.ts';
 import { CHAMPION_POINTS, GROUP_JOIN_MS, PRIZE_LABELS, TOURNAMENT_GROUPS, getTournaments } from '../src/logic/tournaments.ts';
 import { RATING_FIRST_ASK_MS, RATING_REPEAT_MS, REVIEW_MAX } from '../src/logic/rating.ts';
@@ -66,6 +67,7 @@ export function buildVrData(): Record<string, string> {
       maxLoadout: MAX_LOADOUT,
       prices: ABILITY_PRICES,
     }),
+    'tasks.json': json({ tasks: TASK_INFO }),
     'bots.json': json({ levels: BOT_LEVELS, taskDurationSec: TASK_DURATION_SEC, names: BOT_NAMES }),
     'upgrades.json': json({ upgrades: UPGRADES }),
     'skins.json': json({

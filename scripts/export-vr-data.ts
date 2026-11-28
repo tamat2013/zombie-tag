@@ -1,6 +1,6 @@
 // Writes all game data the VR version needs into Zombietag-VR/Assets/Shared/ (run: npm run export:vr).
 // Files there are generated: never edit them by hand.
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VR_SHARED_DIR, buildVrData } from './vr-data.ts';
@@ -28,4 +28,11 @@ for (const [rel, text] of Object.entries(files)) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
 }
-console.log(`Wrote ${Object.keys(files).length} files to ${VR_SHARED_DIR}`);
+// Sound effects are the regular game's files, loaded in Unity with Resources.Load("Sounds/<name>").
+const soundsIn = join(root, 'assets/sounds');
+const soundsOut = join(outDir, 'Resources/Sounds');
+mkdirSync(soundsOut, { recursive: true });
+const sounds = readdirSync(soundsIn).filter((f) => f.endsWith('.wav'));
+for (const f of sounds) copyFileSync(join(soundsIn, f), join(soundsOut, f));
+
+console.log(`Wrote ${Object.keys(files).length} files and ${sounds.length} sounds to ${VR_SHARED_DIR}`);

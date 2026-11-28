@@ -2,7 +2,7 @@
 import type { BotDifficulty, GameMap, GameMode, MatchRules, Profile, Role } from '../types';
 import type { RosterEntry } from '../engine/entities';
 import { assignRoles, knockoutRoles } from '../engine/GameEngine';
-import { KNOCKOUT_SIZE, TOURNAMENT_ROUND_SEC } from '../engine/constants';
+import { COUNTDOWN_MS, KNOCKOUT_SIZE, TOURNAMENT_ROUND_SEC } from '../engine/constants';
 import { BOT_NAMES } from '../engine/bots';
 import { BUILT_IN_SKINS, findSkin } from '../data/skins';
 import { findBuiltInMap } from '../data/maps';
@@ -10,8 +10,7 @@ import { outfitEmoji } from '../data/catalog';
 import type { MatchSetup, PlayFlow } from '../navigation/types';
 import type { Room, RoomBot } from '../services/roomService';
 
-/** Milliseconds of the role reveal right before the match starts. */
-export const COUNTDOWN_MS = 3500;
+export { COUNTDOWN_MS };
 /** Milliseconds of the "how it started" story shown before the role reveal. */
 export const ORIGIN_MS = 5500;
 

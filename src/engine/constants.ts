@@ -38,3 +38,16 @@ export const TOURNAMENT_ROUND_SEC = 180;
 export const KNOCKOUT_SIZE = 8;
 /** Lobby house rules when nobody changes them. */
 export const DEFAULT_RULES = { zombies: 0, releaseDelaySec: 5, zombieSpeed: 1, fastAbilities: false, doctors: DOCTOR_COUNT };
+
+/** Bots in a new match against bots, before the player changes it. */
+export const DEFAULT_BOT_COUNT = 7;
+/** Milliseconds of the role reveal right before the match starts. */
+export const COUNTDOWN_MS = 3500;
+/** A survivor hears their heartbeat when an active zombie is this close, and zombie groans a bit farther out. */
+export const HEARTBEAT_RANGE = 320;
+export const GROAN_RANGE = 520;
+/** The frozen-player beep is loudest within this range but never fades out completely. */
+export const BEACON_RANGE = 1400;
+/** Distance walked between footsteps. */
+export const STRIDE_SURVIVOR = 44;
+export const STRIDE_ZOMBIE = 58;

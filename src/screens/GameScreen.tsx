@@ -17,7 +17,7 @@ import type { EffectKey, EnginePlayer } from '../engine/entities';
 import { isActive } from '../engine/entities';
 import { findTiles, mergeTiles } from '../engine/map';
 import type { TaskStation } from '../engine/map';
-import { NETWORK_SEND_HZ, NOISE_HEAR_RADIUS, NOISE_MS, PLAYER_RADIUS, SAW_RADIUS, SOUND_WAVE_RADIUS, TASK_TIME_BONUS_SEC, TILE } from '../engine/constants';
+import { BEACON_RANGE, GROAN_RANGE, HEARTBEAT_RANGE, STRIDE_SURVIVOR, STRIDE_ZOMBIE, NETWORK_SEND_HZ, NOISE_HEAR_RADIUS, NOISE_MS, PLAYER_RADIUS, SAW_RADIUS, SOUND_WAVE_RADIUS, TASK_TIME_BONUS_SEC, TILE } from '../engine/constants';
 import { FirebaseTransport, LocalTransport } from '../services/matchTransport';
 import type { MatchTransport } from '../services/matchTransport';
 import { roomService } from '../services/roomService';
@@ -42,13 +42,8 @@ import { playSfx, updateSoundSettings, useSoundSettings } from '../services/soun
 import type { SfxId } from '../services/sound';
 import { distanceVolume, heartbeatInterval } from '../logic/soundSettings';
 
-/** A survivor hears their heartbeat when an active zombie is this close, and zombie groans a bit farther out. */
-const HEARTBEAT_RANGE = 320;
-const GROAN_RANGE = 520;
-/** The frozen-player beep is loudest within this range but never fades out completely. */
-const BEACON_RANGE = 1400;
 /** Distance walked between footsteps. */
-const STRIDE = { survivor: 44, zombie: 58 };
+const STRIDE = { survivor: STRIDE_SURVIVOR, zombie: STRIDE_ZOMBIE };
 
 const ABILITY_EFFECT: Partial<Record<AbilityId, EffectKey>> = {
   sprint: 'sprint',
