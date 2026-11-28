@@ -1,13 +1,14 @@
-// A hollow shell of sound: clear in the middle, bright at its edge with thin ripple lines, seen through walls.
+// A hollow shell of sound: clear in the middle, bright at its edge with thin ripple lines. Things hide it, and the
+// parts flattened against them (uv.x = 1) keep their ripple lines visible on the surface.
 Shader "ZombieTag/SoundWave"
 {
     Properties { _BaseColor ("Color", Color) = (1, 0.8, 0.25, 0.8) }
     SubShader
     {
-        Tags { "RenderType" = "Transparent" "Queue" = "Overlay" "RenderPipeline" = "UniversalPipeline" }
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent+100" "RenderPipeline" = "UniversalPipeline" }
         Pass
         {
-            ZTest Always
+            ZTest LEqual
             ZWrite Off
             Cull Off
             Blend SrcAlpha One
@@ -26,6 +27,7 @@ Shader "ZombieTag/SoundWave"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -34,7 +36,8 @@ Shader "ZombieTag/SoundWave"
                 float4 positionCS : SV_POSITION;
                 float3 normalWS : TEXCOORD0;
                 float3 positionWS : TEXCOORD1;
-                float3 positionOS : TEXCOORD2;
+                float3 direction : TEXCOORD2;
+                float stuck : TEXCOORD3;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -46,7 +49,8 @@ Shader "ZombieTag/SoundWave"
                 o.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                o.positionOS = input.positionOS.xyz;
+                o.direction = input.normalOS;
+                o.stuck = input.uv.x;
                 return o;
             }
 
@@ -55,9 +59,9 @@ Shader "ZombieTag/SoundWave"
                 float3 view = normalize(GetCameraPositionWS() - i.positionWS);
                 float rim = 1 - abs(dot(normalize(i.normalWS), view));
                 // Ripples: rings running around the shell from top to bottom.
-                float ripple = smoothstep(0.86, 1.0, sin(i.positionOS.y * 44));
+                float ripple = smoothstep(0.86, 1.0, sin(i.direction.y * 22));
                 half4 c = _BaseColor;
-                c.a *= saturate(pow(rim, 3) + ripple * (0.12 + 0.45 * rim));
+                c.a *= saturate(pow(rim, 3) + ripple * (0.12 + 0.45 * rim + 0.3 * i.stuck));
                 // Faint when close, so standing by a noise does not blind you.
                 float away = distance(GetCameraPositionWS(), TransformObjectToWorld(float3(0, 0, 0)));
                 c.a *= lerp(0.25, 1, saturate((away - 1.2) / 3));

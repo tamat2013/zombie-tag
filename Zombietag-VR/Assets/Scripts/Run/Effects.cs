@@ -296,61 +296,143 @@ namespace ZombieTag.Run
     }
 
     /**
-     * Noises you can "see": hollow shells of sound that swell out from where the noise is, in the air and through
-     * walls. Being round in space, they show direction and distance to both eyes.
+     * Noises you can "see": hollow shells of sound that swell out from where the noise is, in the air. Being round
+     * in space, they show direction and distance to both eyes. Each shell is fainter the farther it has travelled,
+     * and it does not pass through things: where it meets a wall, a crate, the floor or the ceiling it stops and
+     * flattens against it. A noise behind a wall leaves a rippling mark on the viewer's side of that wall.
      */
     public sealed class SoundWaves
     {
-        const int Shells = 3;
+        const int Shells = 3, Around = 32, Down = 18, Corners = (Around + 1) * (Down + 1);
+        const float MarkSize = 1.2f;
 
-        readonly List<Renderer> pool = new List<Renderer>();
-        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        readonly Material material;
-        readonly Mesh sphere;
-        readonly Transform root;
-        int used;
-
-        public SoundWaves(Shader shader)
+        sealed class Shell
         {
-            material = new Material(shader);
-            root = new GameObject("Sound Waves").transform;
-            var primitive = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            sphere = primitive.GetComponent<MeshFilter>().sharedMesh;
-            UnityEngine.Object.Destroy(primitive);
+            public Renderer Renderer;
+            public Mesh Mesh;
+            public readonly Vector3[] Points = new Vector3[Corners];
+            public readonly Vector2[] Stuck = new Vector2[Corners];
         }
 
-        public void Begin() => used = 0;
+        readonly List<Shell> shells = new List<Shell>();
+        readonly List<Renderer> marks = new List<Renderer>();
+        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        readonly Material wave, mark;
+        readonly LevelBuilder level;
+        readonly Transform root;
+        readonly Vector3[] directions = new Vector3[Corners];
+        readonly float[] reach = new float[Corners];
+        readonly int[] triangles = new int[Around * Down * 6];
+        readonly Mesh quad;
+        int used, usedMarks;
 
-        /** One noise: `radius` is how far each shell swells, in meters. */
-        public void Add(Vector3 at, float radius, Color color, float time)
+        public SoundWaves(Shader waveShader, Shader markShader, LevelBuilder level)
         {
+            wave = new Material(waveShader);
+            mark = new Material(markShader);
+            this.level = level;
+            root = new GameObject("Sound Waves").transform;
+
+            int v = 0, t = 0;
+            for (int y = 0; y <= Down; y++)
+                for (int x = 0; x <= Around; x++)
+                {
+                    float down = Mathf.PI * y / Down, around = 2 * Mathf.PI * x / Around;
+                    directions[v++] = new Vector3(Mathf.Sin(down) * Mathf.Cos(around), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Sin(around));
+                }
+            for (int y = 0; y < Down; y++)
+                for (int x = 0; x < Around; x++)
+                {
+                    int a = y * (Around + 1) + x, b = a + Around + 1;
+                    triangles[t++] = a; triangles[t++] = a + 1; triangles[t++] = b;
+                    triangles[t++] = a + 1; triangles[t++] = b + 1; triangles[t++] = b;
+                }
+
+            quad = new Mesh
+            {
+                vertices = new[] { new Vector3(-0.5f, -0.5f), new Vector3(-0.5f, 0.5f), new Vector3(0.5f, 0.5f), new Vector3(0.5f, -0.5f) },
+                uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 },
+            };
+        }
+
+        public void Begin() => used = usedMarks = 0;
+
+        /** One noise: `radius` is how far each shell swells, in meters; `viewer` is where it is looked at from. */
+        public void Add(Vector3 at, float radius, Color color, float time, Vector3 viewer)
+        {
+            for (int i = 0; i < Corners; i++) reach[i] = level.SoundReach(at, directions[i], radius);
+
             for (int k = 0; k < Shells; k++)
             {
                 var phase = Mathf.Repeat(time * 0.85f + k / (float)Shells, 1f);
-                if (used == pool.Count)
+                if (used == shells.Count) shells.Add(NewShell());
+                var shell = shells[used++];
+                var size = Mathf.Lerp(0.1f, radius, phase);
+                for (int i = 0; i < Corners; i++)
                 {
-                    var go = new GameObject("Shell");
-                    go.transform.SetParent(root, false);
-                    go.AddComponent<MeshFilter>().sharedMesh = sphere;
-                    var r = go.AddComponent<MeshRenderer>();
-                    r.sharedMaterial = material;
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                    pool.Add(r);
+                    var stopped = size > reach[i];
+                    shell.Points[i] = directions[i] * (stopped ? reach[i] : size);
+                    shell.Stuck[i] = new Vector2(stopped ? 1 : 0, 0);
                 }
-                var shell = pool[used++];
-                shell.gameObject.SetActive(true);
-                shell.transform.position = at;
-                shell.transform.localScale = Vector3.one * (2 * Mathf.Lerp(0.1f, radius, phase)); // the sphere is 1 m across
+                shell.Mesh.vertices = shell.Points;
+                shell.Mesh.uv = shell.Stuck;
+                shell.Mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (2 * radius));
+                shell.Renderer.gameObject.SetActive(true);
+                shell.Renderer.transform.position = at;
                 var c = color;
-                c.a *= (1 - phase) * Mathf.Min(1, phase * 7);
+                c.a *= Mathf.Pow(1 - phase, 1.5f) * Mathf.Min(1, phase * 7);
+                block.Clear();
                 block.SetColor("_BaseColor", c);
-                shell.SetPropertyBlock(block);
+                shell.Renderer.SetPropertyBlock(block);
             }
+
+            if (level.WallBetween(viewer, at, out var face, out var normal)) Mark(face, normal, at, color, time);
+        }
+
+        Shell NewShell()
+        {
+            var shell = new Shell { Mesh = new Mesh() };
+            shell.Mesh.MarkDynamic();
+            shell.Mesh.vertices = shell.Points;
+            shell.Mesh.normals = directions; // the shading follows the round wave, also where it is flattened
+            shell.Mesh.triangles = triangles;
+            shell.Renderer = Part("Shell", shell.Mesh, wave);
+            return shell;
+        }
+
+        void Mark(Vector3 face, Vector3 normal, Vector3 source, Color color, float time)
+        {
+            if (usedMarks == marks.Count) marks.Add(Part("Wall Mark", quad, mark));
+            var m = marks[usedMarks++];
+            m.gameObject.SetActive(true);
+            m.transform.position = face + normal * 0.03f;
+            m.transform.rotation = Quaternion.LookRotation(normal);
+            m.transform.localScale = new Vector3(MarkSize, MarkSize, 1);
+            var c = color;
+            c.a = Mathf.Lerp(1, 0.45f, Vector3.Distance(face, source) / 14); // farther behind the wall, fainter
+            block.Clear();
+            block.SetColor("_BaseColor", c);
+            block.SetFloat("_Phase", Mathf.Repeat(time * 0.85f, 1f));
+            m.SetPropertyBlock(block);
+        }
+
+        Renderer Part(string name, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = material;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return r;
         }
 
         public void End()
         {
-            for (int i = used; i < pool.Count; i++) pool[i].gameObject.SetActive(false);
+            for (int i = used; i < shells.Count; i++) shells[i].Renderer.gameObject.SetActive(false);
+            for (int i = usedMarks; i < marks.Count; i++) marks[i].gameObject.SetActive(false);
         }
     }
 }

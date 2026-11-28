@@ -244,6 +244,37 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(0.5f);
                     yield return Shot("noise-same");
                     local.Noise = before;
+
+                    // The same noise from behind a wall: it stops there and marks the near side.
+                    if (BehindWall(out var near, out var far))
+                    {
+                        Debug.Log($"[ScreenshotTour] Wall between {near} and {far}");
+                        heard.X = far.X;
+                        heard.Y = far.Y;
+                        local.X = near.X;
+                        local.Y = near.Y;
+                        Look(match.Level.World(far.X, far.Y));
+                        yield return new WaitForSeconds(0.5f);
+                        Debug.Log($"[ScreenshotTour] Behind a wall, heard: {engine.HeardSurvivors(local).Count()}");
+                        yield return Shot("noise-wall-mark");
+                        yield return new WaitForSeconds(0.4f);
+                        yield return Shot("noise-wall-mark-2");
+
+                        // And on the side of the noise: the waves pressed against the wall.
+                        foreach (var (sx, sy) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1), (2, 0), (-2, 0), (0, 2), (0, -2), (1, 0), (-1, 0) })
+                        {
+                            int tx = engine.Grid.ToTile(far.X) + sx, ty = engine.Grid.ToTile(far.Y) + sy;
+                            var tile = engine.Grid.TileAt(tx, ty);
+                            if (tile == T.WALL || Grid.IsSolid(tile)) continue;
+                            var side = engine.Grid.TileCenter(tx, ty);
+                            local.X = side.X;
+                            local.Y = side.Y;
+                            break;
+                        }
+                        Look(match.Level.World(far.X, far.Y));
+                        yield return new WaitForSeconds(0.5f);
+                        yield return Shot("noise-stopped");
+                    }
                     local.Role = Role.Survivor;
                 }
 
@@ -291,6 +322,49 @@ namespace ZombieTag.Run
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                     yield return Frames(3);
                 }
+            }
+
+            /** Two open tiles with a wall between them, the one nearest the middle of the map. */
+            bool BehindWall(out (double X, double Y) near, out (double X, double Y) far)
+            {
+                var grid = match.Engine.Grid;
+                var size = match.Level.WorldSize / LevelBuilder.MetersPerTile;
+                bool Open(int x, int y) => grid.TileAt(x, y) != T.WALL && !Grid.IsSolid(grid.TileAt(x, y));
+                near = far = default;
+                float best = float.MaxValue;
+                for (int y = 2; y < size.y - 2; y++)
+                    for (int x = 2; x < size.x - 2; x++)
+                        foreach (var (ax, ay) in new[] { (0, 1), (1, 0), (0, -1), (-1, 0) }) // from the viewer into the wall
+                        {
+                            if (grid.TileAt(x, y) != T.WALL || !Open(x - ax, y - ay) || !Open(x - 2 * ax, y - 2 * ay)) continue;
+                            // The wall may be a few tiles thick; the noise is on the first open tile past it.
+                            int thick = 1;
+                            while (thick < 4 && grid.TileAt(x + thick * ax, y + thick * ay) == T.WALL) thick++;
+                            if (!Open(x + thick * ax, y + thick * ay)) continue;
+                            // Wide enough to see: wall on both sides of the middle.
+                            if (grid.TileAt(x + ay, y + ax) != T.WALL || grid.TileAt(x - ay, y - ax) != T.WALL) continue;
+                            var score = Vector2.Distance(new Vector2(x, y), size / 2) + 20 * thick;
+                            if (score >= best) continue;
+                            best = score;
+                            var from = grid.TileCenter(x - 2 * ax, y - 2 * ay);
+                            var to = grid.TileCenter(x + thick * ax, y + thick * ay);
+                            near = (from.X, from.Y);
+                            far = (to.X, to.Y);
+                        }
+                return best < float.MaxValue;
+            }
+
+            void Look(Vector3 point)
+            {
+                var head = origin.Camera.transform;
+                var from = match.Level.World(match.Engine.Local.X, match.Engine.Local.Y);
+                origin.transform.rotation = Quaternion.identity;
+                head.localRotation = Quaternion.Euler(8, 0, 0);
+                origin.transform.rotation = Quaternion.LookRotation(new Vector3(point.x - from.x, 0, point.z - from.z));
+                // The view does not follow a player who cannot move, so carry it there.
+                var shift = from - head.position;
+                shift.y = 0;
+                origin.transform.position += shift;
             }
 
             /** Puts the local player `meters` away from a point, with a clear view of it, and turns the view to it. */

@@ -104,7 +104,7 @@ namespace ZombieTag.Run
             var xray = Resources.Load<Shader>("Art/XRay");
             markerMat = Overlay(xray, new Color(1f, 0.25f, 0.2f, 0.35f));
             beamMat = Overlay(xray, new Color(0.3f, 0.7f, 1f, 0.3f));
-            waves = new SoundWaves(Resources.Load<Shader>("Art/SoundWave"));
+            waves = new SoundWaves(Resources.Load<Shader>("Art/SoundWave"), Resources.Load<Shader>("Art/SoundMark"), Level);
             limestone = art.Mat("Limestone");
             dust = new Material(Resources.Load<Shader>("Art/Puff"));
 
@@ -609,7 +609,7 @@ namespace ZombieTag.Run
             void Hear(double x, double y)
             {
                 var at = Level.World(x, y, 1.15f);
-                waves.Add(at, 0.75f * (1 + Vector3.Distance(head, at) * 0.05f), new Color(0.3f, 0.65f, 1f, 0.8f), Time.time);
+                waves.Add(at, 1.5f * (1 + Vector3.Distance(head, at) * 0.05f), new Color(0.3f, 0.65f, 1f, 0.75f), Time.time, head);
             }
             waves.Begin();
             if (local.Role == Core.Role.Zombie)

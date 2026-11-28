@@ -76,6 +76,93 @@ namespace ZombieTag.Run
         public bool Solid(Vector3 p) =>
             Grid.IsSolid(grid.TileAt(Mathf.FloorToInt(p.x / MetersPerTile), Mathf.FloorToInt(p.z / MetersPerTile)));
 
+        // ---- Sound against the level ----------------------------------------------------------------
+
+        /** What stops a sound: walls, floor, ceiling, and the crates and consoles as high and wide as they look. */
+        bool Muffles(Vector3 p)
+        {
+            if (p.y < 0.02f || p.y > WallHeight - 0.02f) return true;
+            int tx = Mathf.FloorToInt(p.x / MetersPerTile), ty = Mathf.FloorToInt(p.z / MetersPerTile);
+            var tile = grid.TileAt(tx, ty);
+            if (tile == T.WALL) return true;
+            if (tile != T.CRATE && tile != T.TASK) return false;
+            float half = tile == T.CRATE ? 0.65f : 0.42f, high = tile == T.CRATE ? 1.35f : 1.55f;
+            var middle = Center(tx, ty);
+            return p.y < high && Mathf.Abs(p.x - middle.x) < half && Mathf.Abs(p.z - middle.z) < half;
+        }
+
+        /** How far a sound travels from `from` toward `direction` before something stops it, up to `max` meters. */
+        public float SoundReach(Vector3 from, Vector3 direction, float max)
+        {
+            const float step = 0.12f;
+            float clear = 0;
+            while (clear < max)
+            {
+                var next = Mathf.Min(clear + step, max);
+                if (Muffles(from + direction * next))
+                {
+                    for (int i = 0; i < 4; i++) // close in on the surface
+                    {
+                        var middle = (clear + next) / 2;
+                        if (Muffles(from + direction * middle)) next = middle; else clear = middle;
+                    }
+                    return Mathf.Max(0, clear - 0.015f); // just short of it, so the surface does not hide the wave
+                }
+                clear = next;
+            }
+            return max;
+        }
+
+        /**
+         * The first wall between a viewer and a sound: the point on the viewer's side of it, and the way that side
+         * faces. The point is kept far enough from the wall's end for a mark around it to lie on the wall.
+         */
+        public bool WallBetween(Vector3 viewer, Vector3 source, out Vector3 point, out Vector3 normal)
+        {
+            point = normal = Vector3.zero;
+            var way = source - viewer;
+            way.y = 0;
+            var length = way.magnitude;
+            if (length < 0.01f) return false;
+            way /= length;
+            int tx = Mathf.FloorToInt(viewer.x / MetersPerTile), ty = Mathf.FloorToInt(viewer.z / MetersPerTile);
+            int sx = way.x > 0 ? 1 : -1, sy = way.z > 0 ? 1 : -1;
+            // Distance along the way between two tile borders, and to the next one.
+            bool alongX = Mathf.Abs(way.x) > 1e-5f, alongY = Mathf.Abs(way.z) > 1e-5f;
+            float dx = alongX ? MetersPerTile / Mathf.Abs(way.x) : float.MaxValue;
+            float dy = alongY ? MetersPerTile / Mathf.Abs(way.z) : float.MaxValue;
+            float nx = alongX ? ((tx + (sx > 0 ? 1 : 0)) * MetersPerTile - viewer.x) / way.x : float.MaxValue;
+            float ny = alongY ? ((ty + (sy > 0 ? 1 : 0)) * MetersPerTile - viewer.z) / way.z : float.MaxValue;
+            while (Mathf.Min(nx, ny) < length)
+            {
+                bool acrossX = nx < ny;
+                var travelled = acrossX ? nx : ny;
+                if (acrossX) { tx += sx; nx += dx; }
+                else { ty += sy; ny += dy; }
+                if (!Wall(tx, ty)) continue;
+
+                point = viewer + way * travelled;
+                point.y = 1.35f;
+                normal = acrossX ? new Vector3(-sx, 0, 0) : new Vector3(0, 0, -sy);
+                // Where the wall does not go on to the side, pull the point in from its end.
+                const float margin = 0.62f;
+                if (acrossX)
+                {
+                    float low = ty * MetersPerTile, high = low + MetersPerTile;
+                    if (!Wall(tx, ty - 1) || Wall(tx - sx, ty - 1)) point.z = Mathf.Max(point.z, low + margin);
+                    if (!Wall(tx, ty + 1) || Wall(tx - sx, ty + 1)) point.z = Mathf.Min(point.z, high - margin);
+                }
+                else
+                {
+                    float low = tx * MetersPerTile, high = low + MetersPerTile;
+                    if (!Wall(tx - 1, ty) || Wall(tx - 1, ty - sy)) point.x = Mathf.Max(point.x, low + margin);
+                    if (!Wall(tx + 1, ty) || Wall(tx + 1, ty - sy)) point.x = Mathf.Min(point.x, high - margin);
+                }
+                return true;
+            }
+            return false;
+        }
+
         /** Whether a point is in the slow spill. */
         public bool Wading(Vector3 p) => sludge.Covers(p);
 
