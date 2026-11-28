@@ -25,7 +25,7 @@ namespace ZombieTag.UI
 
             status = BuildScreen(rig.Head.transform);
             start = XRRig.Input("start", InputActionType.Button,
-                "<XRController>/{TriggerButton}", "<Keyboard>/space", "<Gamepad>/buttonSouth");
+                "<XRController>/{TriggerButton}", "<Keyboard>/space", "<Keyboard>/enter", "<Mouse>/leftButton", "<Gamepad>/buttonSouth");
             Refresh();
         }
 
@@ -43,7 +43,10 @@ namespace ZombieTag.UI
             }
             var loader = XRGeneralSettings.Instance?.Manager?.activeLoader;
             var headset = loader != null ? "Headset: " + UnityEngine.XR.XRSettings.loadedDeviceName : "No headset found (desktop test mode)";
-            status.text = $"ZOMBIE TAG VR\n<size=40>v{Application.version}</size>\n\n<size=36>{dataLine}\n{headset}\n\nPull the trigger to enter the test map</size>";
+            var how = XRRig.HeadsetActive
+                ? "Pull the trigger to enter the test map"
+                : "Click or press Space to enter the test map\nW A S D walk · drag the mouse to look · Q E turn · Esc back";
+            status.text = $"ZOMBIE TAG VR\n<size=40>v{Application.version}</size>\n\n<size=36>{dataLine}\n{headset}\n\n{how}</size>";
         }
 
         void Update()

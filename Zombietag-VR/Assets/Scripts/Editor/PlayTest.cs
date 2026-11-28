@@ -27,6 +27,9 @@ namespace ZombieTag.EditorTools
             if (EditorApplication.timeSinceStartup < nextCheck) return;
             nextCheck = EditorApplication.timeSinceStartup + 1;
             if (!File.Exists(RequestFile) || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            // Pick up code changed outside Unity first; if that starts a compile, handle the request after it.
+            if (!EditorApplication.isPlaying) AssetDatabase.Refresh();
+            if (EditorApplication.isCompiling) return;
             var request = File.ReadAllText(RequestFile).Trim();
             File.Delete(RequestFile);
             Debug.Log($"[PlayTest] Request from VS Code: {request}");
@@ -44,6 +47,7 @@ namespace ZombieTag.EditorTools
             if (!ProjectSetup.IsSetUp) ProjectSetup.Run();
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene(ProjectSetup.MenuScene);
+            EditorApplication.ExecuteMenuItem("Window/General/Game"); // keyboard and mouse go to the game
             EditorApplication.isPlaying = true;
         }
     }

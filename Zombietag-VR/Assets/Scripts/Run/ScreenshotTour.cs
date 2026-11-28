@@ -5,6 +5,8 @@ using System.Collections;
 using System.IO;
 using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 
 namespace ZombieTag.Run
@@ -32,7 +34,15 @@ namespace ZombieTag.Run
                 yield return Frames(60);
                 yield return Shot("1-menu", false);
 
-                SceneManager.LoadScene("Run");
+                // Enter the map the way a player on a PC does, so the input path is checked too.
+                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+                yield return Frames(5);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Frames(5);
+                Debug.Log($"[ScreenshotTour] After Space the scene is {SceneManager.GetActiveScene().name}");
+                if (SceneManager.GetActiveScene().name != "Run") SceneManager.LoadScene("Run");
                 yield return Frames(90);
                 yield return Shot("2-run-first-person", false);
                 var origin = FindAnyObjectByType<XROrigin>();

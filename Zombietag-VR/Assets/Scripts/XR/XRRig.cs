@@ -17,12 +17,12 @@ namespace ZombieTag.XR
         public static XRRig Create(Vector3 position, Color background)
         {
             var root = new GameObject("XR Origin");
+            root.SetActive(false); // XROrigin must not wake up before its camera is assigned
             root.transform.position = position;
             var offset = new GameObject("Camera Offset");
             offset.transform.SetParent(root.transform, false);
 
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
-            camGo.SetActive(false);
             camGo.transform.SetParent(offset.transform, false);
             var cam = camGo.AddComponent<Camera>();
             cam.nearClipPlane = 0.05f;
@@ -49,12 +49,14 @@ namespace ZombieTag.XR
                 Left = Controller(offset.transform, "LeftHand"),
                 Right = Controller(offset.transform, "RightHand"),
             };
-            camGo.SetActive(true);
+            root.SetActive(true);
             // Desktop test mode: no controllers are tracked, so do not leave two boxes lying on the floor.
             if (!HeadsetActive)
             {
                 rig.Left.gameObject.SetActive(false);
                 rig.Right.gameObject.SetActive(false);
+                headPose.enabled = false;
+                camGo.AddComponent<DesktopLook>().origin = origin;
             }
             return rig;
         }

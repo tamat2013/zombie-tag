@@ -20,7 +20,7 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 ## Platform setup (VR only)
 
 - OpenXR for PC VR (Oculus Touch, Quest Touch Plus, Valve Index, HTC Vive, simple controller) and Meta Quest standalone (Meta Quest feature, Android, IL2CPP, ARM64, Vulkan, ASTC, min API 32). Set by `Assets/Scripts/Editor/ProjectSetup.cs`.
-- F5 in VS Code (`scripts/vr-run.js`): "VR - בדיקה ב-Unity" plays in the editor (in a Quest 3 over Link / Air Link, otherwise desktop test mode); "VR - בנייה והתקנה על Meta Quest 3" builds the APK and installs it over USB.
+- F5 in VS Code (`scripts/vr-run.js`): "VR - בדיקה ב-Unity" plays in the editor (in a Quest 3 over Link / Air Link, otherwise desktop test mode: click or Space to start, W A S D walk, mouse drag to look, Q/E turn, Esc back); "VR - בנייה והתקנה על Meta Quest 3" builds the APK and installs it over USB.
 
 ## Parity checklist
 
