@@ -1,5 +1,5 @@
 // One-time (and repeatable) project setup: URP, XR (OpenXR for PC VR and Meta Quest), player settings,
-// test materials, scenes and build list. Run from the menu "Zombie Tag > Setup Project" or in batch mode:
+// art, scenes and build list. Run from the menu "Zombie Tag > Setup Project" or in batch mode:
 //   Unity -batchmode -quit -projectPath Zombietag-VR -executeMethod ZombieTag.EditorTools.ProjectSetup.Run
 using System.IO;
 using System.Text.RegularExpressions;
@@ -36,7 +36,7 @@ namespace ZombieTag.EditorTools
             XR(BuildTargetGroup.Standalone);
             if (BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android)) XR(BuildTargetGroup.Android);
             else Debug.LogWarning("[Setup] Android Build Support is not installed: Quest builds are not set up yet.");
-            TestMaterials();
+            ArtSetup.Run();
             SharedDataPostprocessor.Refresh();
             Scenes();
             AssetDatabase.SaveAssets();
@@ -44,7 +44,8 @@ namespace ZombieTag.EditorTools
         }
 
         /** True once Run() has produced everything the scenes need. */
-        public static bool IsSetUp => File.Exists(MenuScene) && File.Exists(RunScene) && File.Exists("Assets/Resources/SharedDataBundle.asset");
+        public static bool IsSetUp => File.Exists(MenuScene) && File.Exists(RunScene) && File.Exists("Assets/Resources/SharedDataBundle.asset")
+            && File.Exists(ArtSetup.LibraryPath);
 
         /** The VR version number always equals `version` in ../app.json. */
         static void Version()
@@ -72,7 +73,15 @@ namespace ZombieTag.EditorTools
             asset.supportsHDR = false;
             asset.renderScale = 1f;
             asset.shadowDistance = 20f;
-            asset.maxAdditionalLightsCount = 2;
+            asset.maxAdditionalLightsCount = 4;
+            var so = new SerializedObject(asset);
+            so.FindProperty("m_AdditionalLightShadowsSupported").boolValue = true; // the flashlight
+            so.ApplyModifiedPropertiesWithoutUndo();
+            // Forward+ so a corridor full of ceiling lamps has no per-object light limit.
+            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>($"{dir}/URP-VR-Renderer.asset");
+            data.renderingMode = RenderingMode.ForwardPlus;
+            data.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            EditorUtility.SetDirty(data);
             EditorUtility.SetDirty(asset);
             GraphicsSettings.defaultRenderPipeline = asset;
             for (int i = 0; i < QualitySettings.names.Length; i++)
@@ -163,41 +172,24 @@ namespace ZombieTag.EditorTools
             EditorUtility.SetDirty(f);
         }
 
-        static void TestMaterials()
-        {
-            const string dir = "Assets/Resources/TestMaterials";
-            Directory.CreateDirectory(dir);
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            void Make(string name, Color c, Color emission)
-            {
-                var path = $"{dir}/{name}.mat";
-                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (m == null) { m = new Material(lit); AssetDatabase.CreateAsset(m, path); }
-                m.shader = lit;
-                m.SetColor("_BaseColor", c);
-                m.SetFloat("_Smoothness", 0.15f);
-                m.enableInstancing = true;
-                if (emission != Color.black) { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", emission); }
-                EditorUtility.SetDirty(m);
-            }
-            Make("Wall", new Color(0.32f, 0.33f, 0.31f), Color.black);
-            Make("Floor", new Color(0.16f, 0.17f, 0.16f), Color.black);
-            Make("Crate", new Color(0.38f, 0.25f, 0.13f), Color.black);
-            Make("Task", new Color(0.9f, 0.75f, 0.1f), new Color(0.6f, 0.45f, 0.05f));
-            Make("Mud", new Color(0.18f, 0.12f, 0.06f), Color.black);
-        }
-
         static void Scenes()
         {
             Directory.CreateDirectory("Assets/Scenes");
             MakeScene(MenuScene, "Menu", go => go.AddComponent<MenuBootstrap>());
-            MakeScene(RunScene, "Run", go => go.AddComponent<RunTestBootstrap>());
+            MakeScene(RunScene, "Run", go => go.AddComponent<MatchRunner>(), () =>
+            {
+                // Saved in the scene so the fog shader variants are not stripped from builds.
+                RenderSettings.fog = true;
+                RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = Color.black;
+            });
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MenuScene, true), new EditorBuildSettingsScene(RunScene, true) };
         }
 
-        static void MakeScene(string path, string name, System.Action<GameObject> addBootstrap)
+        static void MakeScene(string path, string name, System.Action<GameObject> addBootstrap, System.Action settings = null)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            settings?.Invoke();
             var go = new GameObject(name + " Bootstrap");
             addBootstrap(go);
             EditorSceneManager.SaveScene(scene, path);

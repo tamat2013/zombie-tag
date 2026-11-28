@@ -1,0 +1,305 @@
+// Builds the 3D level of a map from its tiles: textured walls, floor and ceiling, crates, task consoles, the
+// hospital decorations and the ceiling lamps. Decorations never change collision: that is always the tile grid.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using ZombieTag.Art;
+using ZombieTag.Core;
+using Grid = ZombieTag.Core.Grid;
+
+namespace ZombieTag.Run
+{
+    public sealed class LevelBuilder
+    {
+        public const float MetersPerTile = 1.5f; // presentation only, balance stays in tiles
+        public const float WallHeight = 3f;
+        const int Chunk = 8;
+
+        sealed class Lamp
+        {
+            public Light Light;
+            public Renderer Tubes;
+            public bool Flickers, Broken;
+            public float Seed;
+        }
+
+        public Transform Root;
+        public Transform Ceiling;
+        readonly ArtLibrary art;
+        readonly Grid grid;
+        readonly GameMap map;
+        readonly System.Random rng;
+        readonly List<Lamp> lamps = new List<Lamp>();
+        readonly Dictionary<int, Renderer> screens = new Dictionary<int, Renderer>();
+        Transform props;
+
+        sealed class MeshData
+        {
+            public readonly List<Vector3> V = new List<Vector3>();
+            public readonly List<Vector2> Uv = new List<Vector2>();
+            public readonly List<int> Tri = new List<int>();
+
+            /** Corners clockwise as seen from the visible side: bottom-left, top-left, top-right, bottom-right. */
+            public void Quad(Vector3 bl, Vector3 tl, Vector3 tr, Vector3 br)
+            {
+                int i = V.Count;
+                V.Add(bl); V.Add(tl); V.Add(tr); V.Add(br);
+                Uv.Add(new Vector2(0, 0)); Uv.Add(new Vector2(0, 1)); Uv.Add(new Vector2(1, 1)); Uv.Add(new Vector2(1, 0));
+                Tri.Add(i); Tri.Add(i + 1); Tri.Add(i + 2); Tri.Add(i); Tri.Add(i + 2); Tri.Add(i + 3);
+            }
+        }
+
+        public LevelBuilder(ArtLibrary art, Grid grid, GameMap map)
+        {
+            this.art = art;
+            this.grid = grid;
+            this.map = map;
+            // Seeded by the map name so a map looks the same every time.
+            int seed = 17;
+            foreach (var c in map.Id) seed = unchecked(seed * 31 + c);
+            rng = new System.Random(seed);
+        }
+
+        /** Engine position (px) to world position: map x → world X, map y → world Z. */
+        public Vector3 World(double x, double y, float height = 0) =>
+            new Vector3((float)(x / grid.R.TILE) * MetersPerTile, height, (float)(y / grid.R.TILE) * MetersPerTile);
+
+        public Vector2 WorldSize => new Vector2(map.Width * MetersPerTile, map.Height * MetersPerTile);
+
+        Vector3 Center(int tx, int ty, float height = 0) =>
+            new Vector3((tx + 0.5f) * MetersPerTile, height, (ty + 0.5f) * MetersPerTile);
+
+        bool Wall(int tx, int ty) => grid.TileAt(tx, ty) == T.WALL;
+
+        public void Build()
+        {
+            Root = new GameObject("Level").transform;
+            props = new GameObject("Props").transform;
+            props.SetParent(Root, false);
+            Ceiling = new GameObject("Ceiling").transform;
+            Ceiling.SetParent(Root, false);
+
+            Surfaces();
+            Objects();
+            Decorations();
+            Lamps();
+            StaticBatchingUtility.Combine(props.gameObject);
+        }
+
+        // ---- Walls, floor, ceiling ------------------------------------------------------------------
+
+        void Surfaces()
+        {
+            const float s = MetersPerTile, h = WallHeight;
+            for (int cy = 0; cy < map.Height; cy += Chunk)
+                for (int cx = 0; cx < map.Width; cx += Chunk)
+                {
+                    MeshData walls = new MeshData(), floor = new MeshData(), ceiling = new MeshData();
+                    for (int y = cy; y < Mathf.Min(cy + Chunk, map.Height); y++)
+                        for (int x = cx; x < Mathf.Min(cx + Chunk, map.Width); x++)
+                        {
+                            if (Wall(x, y)) continue;
+                            float x0 = x * s, x1 = x0 + s, z0 = y * s, z1 = z0 + s;
+                            floor.Quad(new Vector3(x0, 0, z0), new Vector3(x0, 0, z1), new Vector3(x1, 0, z1), new Vector3(x1, 0, z0));
+                            ceiling.Quad(new Vector3(x0, h, z1), new Vector3(x0, h, z0), new Vector3(x1, h, z0), new Vector3(x1, h, z1));
+                            if (Wall(x, y + 1)) walls.Quad(new Vector3(x0, 0, z1), new Vector3(x0, h, z1), new Vector3(x1, h, z1), new Vector3(x1, 0, z1));
+                            if (Wall(x, y - 1)) walls.Quad(new Vector3(x1, 0, z0), new Vector3(x1, h, z0), new Vector3(x0, h, z0), new Vector3(x0, 0, z0));
+                            if (Wall(x + 1, y)) walls.Quad(new Vector3(x1, 0, z1), new Vector3(x1, h, z1), new Vector3(x1, h, z0), new Vector3(x1, 0, z0));
+                            if (Wall(x - 1, y)) walls.Quad(new Vector3(x0, 0, z0), new Vector3(x0, h, z0), new Vector3(x0, h, z1), new Vector3(x0, 0, z1));
+                        }
+                    MeshObject("Walls", walls, "Wall", Root);
+                    MeshObject("Floor", floor, "Floor", Root);
+                    MeshObject("Ceiling", ceiling, "Ceiling", Ceiling);
+                }
+        }
+
+        void MeshObject(string name, MeshData d, string material, Transform parent)
+        {
+            if (d.V.Count == 0) return;
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(d.V);
+            mesh.SetUVs(0, d.Uv);
+            mesh.SetTriangles(d.Tri, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = art.Mat(material);
+            r.shadowCastingMode = ShadowCastingMode.TwoSided;
+        }
+
+        // ---- Things on tiles -------------------------------------------------------------------------
+
+        void Objects()
+        {
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    var code = grid.TileAt(x, y);
+                    if (code == T.CRATE) art.Spawn("crate", props, Center(x, y), 90 * rng.Next(4));
+                    else if (code == T.MUD) Flat("Puddle", Center(x, y, 0.004f), MetersPerTile, 0, "Puddle");
+                }
+
+            foreach (var station in grid.TaskStations())
+            {
+                var yaw = OpenSideYaw(station.Tx, station.Ty);
+                var pos = Center(station.Tx, station.Ty);
+                art.Spawn("console", props, pos, yaw);
+                var screen = art.Spawn("console_screen", Root, pos, yaw);
+                var r = screen.GetComponentInChildren<Renderer>();
+                if (r != null) screens[station.Index] = r;
+                var glow = new GameObject("Screen Glow").AddComponent<Light>();
+                glow.transform.SetParent(screen.transform, false);
+                glow.transform.localPosition = new Vector3(0, 1.4f, 0.5f);
+                glow.type = LightType.Point;
+                glow.color = new Color(0.3f, 1f, 0.5f);
+                glow.range = 3f;
+                glow.intensity = 1.2f;
+            }
+        }
+
+        /** Direction (yaw) a station faces: toward an open neighbour, preferring one with a wall behind it. */
+        float OpenSideYaw(int tx, int ty)
+        {
+            var dirs = new[] { (0, -1, 180f), (0, 1, 0f), (-1, 0, 270f), (1, 0, 90f) };
+            foreach (var (dx, dy, yaw) in dirs)
+                if (!Grid.IsSolid(grid.TileAt(tx + dx, ty + dy)) && Wall(tx - dx, ty - dy)) return yaw;
+            foreach (var (dx, dy, yaw) in dirs)
+                if (!Grid.IsSolid(grid.TileAt(tx + dx, ty + dy))) return yaw;
+            return 0;
+        }
+
+        void Flat(string name, Vector3 position, float size, float yaw, string material)
+        {
+            var d = new MeshData();
+            float h = size / 2;
+            d.Quad(new Vector3(-h, 0, -h), new Vector3(-h, 0, h), new Vector3(h, 0, h), new Vector3(h, 0, -h));
+            var before = props.childCount;
+            MeshObject(name, d, material, props);
+            var t = props.GetChild(before);
+            t.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+            t.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        // ---- Decorations -----------------------------------------------------------------------------
+
+        // Model name and how far its middle stands from the wall (half its depth).
+        static readonly (string Model, float Depth)[] WallProps =
+        {
+            ("bed", 0.36f), ("bed", 0.36f), ("gurney", 0.31f), ("cabinet", 0.2f), ("cabinet", 0.2f), ("locker", 0.24f),
+            ("bench", 0.22f), ("iv_stand", 0.3f), ("bin", 0.24f), ("wheelchair", 0.42f),
+        };
+
+        void Decorations()
+        {
+            var keepClear = new HashSet<(int, int)>();
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    var code = grid.TileAt(x, y);
+                    if (code == T.TASK || code == T.SURVIVOR_SPAWN || code == T.ZOMBIE_SPAWN)
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++) keepClear.Add((x + dx, y + dy));
+                }
+
+            var sides = new[] { (0, -1), (0, 1), (-1, 0), (1, 0) };
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    if (grid.TileAt(x, y) != T.FLOOR) continue;
+                    // Doorways and narrow passages stay empty.
+                    bool narrow = (Wall(x - 1, y) && Wall(x + 1, y)) || (Wall(x, y - 1) && Wall(x, y + 1));
+                    var walls = new List<(int, int)>();
+                    foreach (var (dx, dy) in sides) if (Wall(x + dx, y + dy)) walls.Add((dx, dy));
+
+                    if (walls.Count > 0)
+                    {
+                        var (dx, dy) = walls[rng.Next(walls.Count)];
+                        var away = new Vector3(-dx, 0, -dy);
+                        var onWall = Center(x, y) - away * (MetersPerTile / 2);
+                        var yaw = Quaternion.LookRotation(away).eulerAngles.y;
+                        if (!narrow && !keepClear.Contains((x, y)) && rng.NextDouble() < 0.28)
+                        {
+                            var (model, depth) = WallProps[rng.Next(WallProps.Length)];
+                            art.Spawn(model, props, onWall + away * depth, yaw);
+                        }
+                        if ((dy != 0 ? y % 7 == 1 || y % 7 == 5 : x % 7 == 1) || rng.NextDouble() < 0.12)
+                            art.Spawn("pipes", props, onWall, yaw);
+                    }
+
+                    if (rng.NextDouble() < 0.045) art.Spawn("debris", props, Center(x, y), rng.Next(360));
+                    if (rng.NextDouble() < 0.05)
+                    {
+                        var jitter = new Vector3((float)rng.NextDouble() - 0.5f, 0, (float)rng.NextDouble() - 0.5f);
+                        Flat("Blood", Center(x, y, 0.006f + (float)rng.NextDouble() * 0.003f) + jitter,
+                            0.7f + (float)rng.NextDouble() * 1.3f, rng.Next(360), "Blood" + rng.Next(3));
+                    }
+                }
+        }
+
+        // ---- Lamps -----------------------------------------------------------------------------------
+
+        void Lamps()
+        {
+            var holder = new GameObject("Lamps").transform;
+            holder.SetParent(Root, false);
+            for (int y = 1; y < map.Height - 1; y++)
+                for (int x = 1; x < map.Width - 1; x++)
+                {
+                    if (x % 5 != 3 || y % 5 != 3 || Wall(x, y)) continue;
+                    var pos = Center(x, y, WallHeight);
+                    var body = art.Spawn("lamp_body", holder, pos);
+                    var tubes = art.Spawn("lamp_tubes", body.transform, pos);
+                    var roll = rng.NextDouble();
+                    var lamp = new Lamp
+                    {
+                        Tubes = tubes.GetComponentInChildren<Renderer>(),
+                        Broken = roll < 0.22,
+                        Flickers = roll >= 0.22 && roll < 0.45,
+                        Seed = (float)rng.NextDouble() * 100,
+                    };
+                    if (lamp.Broken) { if (lamp.Tubes != null) lamp.Tubes.sharedMaterial = art.Mat("LightOff"); }
+                    else
+                    {
+                        var l = new GameObject("Light").AddComponent<Light>();
+                        l.transform.SetParent(body.transform, false);
+                        l.transform.localPosition = new Vector3(0, -0.4f, 0);
+                        l.type = LightType.Point;
+                        l.color = new Color(0.8f, 0.9f, 1f);
+                        l.range = 7.5f;
+                        l.intensity = 4.5f;
+                        l.shadows = LightShadows.None;
+                        lamp.Light = l;
+                    }
+                    lamps.Add(lamp);
+                }
+        }
+
+        /** Flickering, and only the lamps near the player stay lit (the fog hides the rest anyway). */
+        public void Tick(Vector3 viewer, float time)
+        {
+            foreach (var lamp in lamps)
+            {
+                if (lamp.Light == null) continue;
+                var near = (lamp.Light.transform.position - viewer).sqrMagnitude < 18f * 18f;
+                var on = true;
+                if (lamp.Flickers)
+                {
+                    var n = Mathf.PerlinNoise(lamp.Seed, time * 7f);
+                    on = n > 0.42f;
+                    if (lamp.Tubes != null) lamp.Tubes.sharedMaterial = art.Mat(on ? "Light" : "LightOff");
+                }
+                lamp.Light.enabled = near && on;
+            }
+        }
+
+        /** Dims the screen of a task the local player has finished. */
+        public void SetDone(int station)
+        {
+            if (screens.TryGetValue(station, out var r)) r.sharedMaterial = art.Mat("ScreenDone");
+        }
+    }
+}

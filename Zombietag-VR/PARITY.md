@@ -8,11 +8,11 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 |---|---|---|
 | 1. Unity project, packages, XR rig, scenes | In progress | `Zombie Tag > Setup Project` runs in batch mode with no errors; Menu and Run scenes created; F5 in VS Code plays them |
 | 2. Data export and loading | Done | `npm run export:vr` writes 30 files to `Assets/Shared/`; `tests/vrExport.test.ts` (regular) and `SharedDataTests` (Unity EditMode) pass |
-| 3. Engine port and golden tests | Not started | |
-| 4. Logic port | Not started | |
+| 3. Engine port and golden tests | Done | `Assets/Scripts/Core` matches the TypeScript engine in the golden tests (Unity EditMode) |
+| 4. Logic port | Not started | Only the sound volume and heartbeat rules are ported |
 | 5. Menus | Not started | Menu scene shows a check screen only |
-| 6. Run (first-person) | Not started | Run scene is a temporary gray-box walk test of the hospital map |
-| 7. Blender art | Not started | |
+| 6. Run (first-person) | In progress | A classic match on the hospital map against bots: infection, abilities, stone, hold-to-work tasks, end screen. Checked on PC with the screenshot tour (`-zt-shots`); not tried on a headset. Missing: the five task mini-games, translated in-match texts (English only), other modes and maps, sound settings |
+| 7. Blender art | In progress | Hospital props, textures and one animated character (sources in `Art/Blender/`). Missing: hands, skins, outfits, other map themes, LODs |
 | 8. Firebase and multiplayer (`vrRooms/`) | Not started | |
 | 9. Performance on Quest | Not started | |
 | 10. Release | Not started | |

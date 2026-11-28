@@ -1,13 +1,16 @@
 // Screenshot tour for reviews and reference images: start the player with  -zt-shots <folder>
-// and it saves the Menu screen, two first-person views of the test map and a top-down overview, then quits.
+// and it saves the menu, the role reveal, views from inside a running match and a top-down overview, then quits.
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using ZombieTag.Core;
+using Grid = ZombieTag.Core.Grid;
 
 namespace ZombieTag.Run
 {
@@ -27,40 +30,88 @@ namespace ZombieTag.Run
         sealed class Runner : MonoBehaviour
         {
             public string dir;
+            MatchRunner match;
+            XROrigin origin;
 
             IEnumerator Start()
             {
                 Directory.CreateDirectory(dir);
                 yield return Frames(60);
-                yield return Shot("1-menu", false);
+                yield return Shot("1-menu");
 
-                // Enter the map the way a player on a PC does, so the input path is checked too.
-                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                // Enter the match the way a player on a PC does, so the input path is checked too.
                 InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+                InputSystem.EnableDevice(keyboard); // a window without focus has its keyboard switched off
+                yield return Frames(5);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
                 yield return Frames(5);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return Frames(5);
                 Debug.Log($"[ScreenshotTour] After Space the scene is {SceneManager.GetActiveScene().name}");
                 if (SceneManager.GetActiveScene().name != "Run") SceneManager.LoadScene("Run");
-                yield return Frames(90);
-                yield return Shot("2-run-first-person", false);
-                var origin = FindAnyObjectByType<XROrigin>();
-                origin.transform.Rotate(0, 90, 0);
-                yield return Frames(10);
-                yield return Shot("3-run-turned", false);
+                yield return new WaitForSeconds(1.2f);
+                match = FindAnyObjectByType<MatchRunner>();
+                origin = FindAnyObjectByType<XROrigin>();
+                yield return Shot("2-role-reveal");
 
-                // Top-down overview of the whole map: no fog, soft overhead light, orthographic camera.
-                var boot = FindAnyObjectByType<RunTestBootstrap>();
+                // Let the real match run for a while (bots move, tasks, infections).
+                yield return new WaitForSeconds(5f);
+                yield return Shot("3-match-start");
+                yield return new WaitForSeconds(9f);
+                yield return Shot("4-match-running");
+                var engine = match.Engine;
+                var local = engine.Local;
+                Debug.Log($"[ScreenshotTour] survivors {engine.SurvivorCount} zombies {engine.ZombieCount} time left {engine.TimeLeftMs}");
+
+                // Hold the match still and walk the camera to a few spots.
+                match.Frozen = true;
+                var station = engine.Stations[0];
+                Stand(station.X, station.Y, 2.2f);
+                FaceFront(match.Level.World(station.X, station.Y), 2f);
+                yield return Frames(20);
+                Debug.Log($"[ScreenshotTour] Eye height {origin.Camera.transform.position.y:0.00} m");
+                yield return Shot("5-task-console");
+
+                var zombie = engine.Players.FirstOrDefault(p => p != local && p.Role == Role.Zombie);
+                if (zombie != null)
+                {
+                    Stand(zombie.X, zombie.Y, 2.4f);
+                    zombie.Facing = Math.Atan2(local.Y - zombie.Y, local.X - zombie.X);
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot("6-zombie");
+                }
+
+                var survivor = engine.Players.FirstOrDefault(p => p != local && p.Role == Role.Survivor);
+                if (survivor != null)
+                {
+                    Stand(survivor.X, survivor.Y, 2.4f);
+                    survivor.Facing = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot("7-survivor");
+                }
+
+                // Long view down a hall.
+                Stand(engine.Grid.TileCenter(30, 34).X, engine.Grid.TileCenter(30, 34).Y, 5f);
+                yield return Frames(20);
+                yield return Shot("8-hall");
+
+                // Top-down overview of the whole map: no fog or ceiling, soft overhead light, orthographic camera.
                 RenderSettings.fog = false;
-                RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.45f);
+                RenderSettings.ambientLight = new Color(0.5f, 0.5f, 0.5f);
+                match.enabled = false;
+                match.Level.Ceiling.gameObject.SetActive(false);
+                foreach (var t in match.Level.Root.GetComponentsInChildren<Transform>(true))
+                    if (t.name == "Lamps") t.gameObject.SetActive(false);
+                var hud = GameObject.Find("HUD");
+                if (hud != null) hud.SetActive(false);
                 var sun = new GameObject("Overview Light").AddComponent<Light>();
                 sun.type = LightType.Directional;
-                sun.intensity = 1.2f;
+                sun.intensity = 0.8f;
                 sun.transform.rotation = Quaternion.Euler(60, 30, 0);
                 origin.Camera.gameObject.SetActive(false);
                 var cam = new GameObject("Overview Camera").AddComponent<Camera>();
-                var size = boot.WorldSize;
+                var size = match.Level.WorldSize;
                 cam.orthographic = true;
                 cam.orthographicSize = Mathf.Max(size.y / 2, size.x / 2 / cam.aspect) * 1.03f;
                 cam.transform.position = new Vector3(size.x / 2, 60, size.y / 2);
@@ -69,10 +120,56 @@ namespace ZombieTag.Run
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = Color.black;
                 yield return Frames(10);
-                yield return Shot("4-map-overview", true); // flipped so row 0 is on top, like the regular game's 2D map
+                yield return Shot("9-map-overview", true); // flipped so row 0 is on top, like the regular game's 2D map
 
                 Debug.Log($"[ScreenshotTour] Saved to {dir}");
                 Application.Quit();
+            }
+
+            /** Puts the local player `meters` away from a point, with a clear view of it, and turns the view to it. */
+            void Stand(double x, double y, float meters)
+            {
+                var engine = match.Engine;
+                var local = engine.Local;
+                var d = meters / LevelBuilder.MetersPerTile * engine.R.TILE;
+                double bx = x, by = y + d, best = -1;
+                for (int i = 0; i < 16; i++)
+                {
+                    var a = i * Math.PI / 8;
+                    double px = x, py = y, reach = 0;
+                    for (double r = 8; r <= d; r += 8)
+                    {
+                        var nx = x + Math.Cos(a) * r;
+                        var ny = y + Math.Sin(a) * r;
+                        var tile = engine.Grid.TileAt(engine.Grid.ToTile(nx), engine.Grid.ToTile(ny));
+                        if (tile == T.WALL || (r > engine.R.TILE && Grid.IsSolid(tile))) break;
+                        if (!Grid.IsSolid(tile)) { px = nx; py = ny; reach = r; }
+                    }
+                    if (reach > best) { best = reach; bx = px; by = py; }
+                }
+                local.X = bx;
+                local.Y = by;
+                var from = match.Level.World(bx, by);
+                var to = match.Level.World(x, y) - from;
+                var head = origin.Camera.transform;
+                origin.transform.rotation = Quaternion.identity;
+                head.localRotation = Quaternion.Euler(8, 0, 0);
+                origin.transform.rotation = Quaternion.LookRotation(new Vector3(to.x, 0, to.z));
+                var offset = head.position - origin.transform.position;
+                origin.transform.position = new Vector3(from.x - offset.x, 0, from.z - offset.z);
+            }
+
+            /** Moves the view to the front of the console at `at`, so its screen is seen. */
+            void FaceFront(Vector3 at, float meters)
+            {
+                var screen = match.Level.Root.GetComponentsInChildren<Transform>(true)
+                    .Where(t => t.name == "console_screen").OrderBy(t => (t.position - at).sqrMagnitude).First();
+                var head = origin.Camera.transform;
+                head.localRotation = Quaternion.Euler(14, 0, 0);
+                origin.transform.rotation = Quaternion.LookRotation(-screen.forward);
+                var offset = head.position - origin.transform.position;
+                var from = at + screen.forward * meters;
+                origin.transform.position = new Vector3(from.x - offset.x, 0, from.z - offset.z);
             }
 
             static IEnumerator Frames(int n)
@@ -80,7 +177,7 @@ namespace ZombieTag.Run
                 for (int i = 0; i < n; i++) yield return null;
             }
 
-            IEnumerator Shot(string name, bool flipRows)
+            IEnumerator Shot(string name, bool flipRows = false)
             {
                 yield return new WaitForEndOfFrame();
                 var tex = ScreenCapture.CaptureScreenshotAsTexture();

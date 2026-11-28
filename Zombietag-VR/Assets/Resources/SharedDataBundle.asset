@@ -17,6 +17,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: 9e60968b531217442be14b2ff87a5a11, type: 3}
   - path: achievements.json
     asset: {fileID: 4900000, guid: e053ebe96f67f1e46ad452b08c79569c, type: 3}
+  - path: bots.json
+    asset: {fileID: 4900000, guid: 252c083a4374aea4682f515400e8b1db, type: 3}
   - path: constants.json
     asset: {fileID: 4900000, guid: 51cc6c6f8a26026498b4ae1ed6630645, type: 3}
   - path: filters.json
@@ -69,6 +71,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: 973c17ad4be6dd34bad4533cd9a6996b, type: 3}
   - path: strings/zh.json
     asset: {fileID: 4900000, guid: 467627f3c8a1f8842aaa47636bf37a42, type: 3}
+  - path: tasks.json
+    asset: {fileID: 4900000, guid: 9f47ca4d47981334a908c55715bc929e, type: 3}
   - path: tournaments.json
     asset: {fileID: 4900000, guid: a090b1ac00b47834db2884f4d84455c3, type: 3}
   - path: upgrades.json

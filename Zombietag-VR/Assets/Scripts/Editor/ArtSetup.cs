@@ -1,0 +1,216 @@
+// Turns the Blender exports in Assets/Art into what the game loads: import settings, URP materials (named like the
+// Blender materials), the post-processing profile and the ArtLibrary asset. Repeatable; part of ProjectSetup.Run.
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using ZombieTag.Art;
+
+namespace ZombieTag.EditorTools
+{
+    public static class ArtSetup
+    {
+        const string Models = "Assets/Art/Models";
+        const string Textures = "Assets/Art/Textures";
+        const string Out = "Assets/Resources/Art";
+        public const string LibraryPath = Out + "/ArtLibrary.asset";
+
+        public static void Run()
+        {
+            Directory.CreateDirectory(Out + "/Materials");
+            ImportTextures();
+            ImportModels();
+
+            var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>(LibraryPath);
+            if (lib == null)
+            {
+                lib = ScriptableObject.CreateInstance<ArtLibrary>();
+                AssetDatabase.CreateAsset(lib, LibraryPath);
+            }
+            lib.models = Directory.GetFiles(Models, "*.fbx").Select(p => AssetDatabase.LoadAssetAtPath<GameObject>(p.Replace('\\', '/'))).ToList();
+            lib.materials.Clear();
+
+            // Surfaces of the level.
+            lib.materials.Add(Lit("Wall", Color.white, 0.18f, 0, "wall"));
+            lib.materials.Add(Lit("Floor", Color.white, 0.45f, 0, "floor"));
+            lib.materials.Add(Lit("Ceiling", new Color(0.8f, 0.8f, 0.8f), 0.05f, 0, "ceiling"));
+            lib.materials.Add(Lit("Puddle", new Color(0.05f, 0.035f, 0.02f), 0.92f, 0, null));
+            for (int i = 0; i < 3; i++) lib.materials.Add(Decal("Blood" + i, "blood" + i));
+
+            // Names used by the Blender models.
+            lib.materials.Add(Lit("Metal", new Color(0.8f, 0.82f, 0.84f), 0.55f, 0.8f, "metal"));
+            lib.materials.Add(Lit("DarkMetal", new Color(0.28f, 0.29f, 0.3f), 0.45f, 0.7f, "metal"));
+            lib.materials.Add(Lit("Paint", new Color(0.75f, 0.8f, 0.74f), 0.35f, 0.1f, "metal"));
+            lib.materials.Add(Lit("Mattress", new Color(0.55f, 0.66f, 0.62f), 0.1f, 0, "fabric"));
+            lib.materials.Add(Lit("Sheet", new Color(0.82f, 0.79f, 0.7f), 0.08f, 0, "fabric"));
+            lib.materials.Add(Lit("Wood", Color.white, 0.2f, 0, "wood"));
+            lib.materials.Add(Lit("Rubber", new Color(0.03f, 0.03f, 0.03f), 0.2f, 0, null));
+            lib.materials.Add(Lit("Plastic", new Color(0.18f, 0.2f, 0.2f), 0.5f, 0, null));
+            lib.materials.Add(Lit("Glass", new Color(0.3f, 0.48f, 0.5f), 0.92f, 0.2f, null));
+            lib.materials.Add(Lit("Red", new Color(0.5f, 0.03f, 0.03f), 0.4f, 0, null));
+            lib.materials.Add(Lit("Paper", new Color(0.7f, 0.67f, 0.56f), 0.05f, 0, null));
+            lib.materials.Add(Lit("Fluid", new Color(0.45f, 0.07f, 0.05f), 0.85f, 0, null));
+            lib.materials.Add(Lit("Hazard", new Color(0.8f, 0.55f, 0.04f), 0.35f, 0.2f, "metal"));
+            lib.materials.Add(Glow("Light", new Color(0.9f, 0.95f, 1f), new Color(1.6f, 1.75f, 1.9f), null));
+            lib.materials.Add(Glow("LightOff", new Color(0.25f, 0.26f, 0.27f), Color.black, null));
+            lib.materials.Add(Glow("Screen", Color.white, new Color(1.2f, 1.2f, 1.2f), "screen_color"));
+            lib.materials.Add(Glow("ScreenDone", new Color(0.12f, 0.12f, 0.12f), new Color(0.08f, 0.08f, 0.08f), "screen_color"));
+
+            // Character.
+            lib.materials.Add(Lit("Skin", new Color(0.7f, 0.5f, 0.38f), 0.3f, 0, null));
+            lib.materials.Add(Lit("Shirt", new Color(0.3f, 0.5f, 0.9f), 0.1f, 0, "fabric"));
+            lib.materials.Add(Lit("Accent", new Color(0.1f, 0.2f, 0.5f), 0.1f, 0, "fabric"));
+            lib.materials.Add(Lit("Pants", new Color(0.12f, 0.13f, 0.17f), 0.08f, 0, "fabric"));
+            lib.materials.Add(Lit("Hair", new Color(0.07f, 0.045f, 0.03f), 0.25f, 0, null));
+            lib.materials.Add(Lit("Shoe", new Color(0.05f, 0.04f, 0.04f), 0.4f, 0, null));
+            lib.materials.Add(Glow("Eye", new Color(0.85f, 0.85f, 0.8f), Color.black, null));
+            lib.materials.Add(Lit("Pupil", new Color(0.02f, 0.02f, 0.02f), 0.8f, 0, null));
+
+            lib.post = PostProfile();
+            EditorUtility.SetDirty(lib);
+        }
+
+        static void ImportTextures()
+        {
+            foreach (var file in Directory.GetFiles(Textures, "*.png"))
+            {
+                var path = file.Replace('\\', '/');
+                AssetDatabase.ImportAsset(path);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                var name = Path.GetFileNameWithoutExtension(path);
+                var type = name.EndsWith("_normal") ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                var wrap = name.StartsWith("blood") ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+                if (imp.textureType == type && imp.wrapMode == wrap && imp.anisoLevel == 4) continue;
+                imp.textureType = type;
+                imp.wrapMode = wrap;
+                imp.anisoLevel = 4;
+                imp.alphaIsTransparency = name.StartsWith("blood");
+                imp.SaveAndReimport();
+            }
+        }
+
+        static void ImportModels()
+        {
+            foreach (var file in Directory.GetFiles(Models, "*.fbx"))
+            {
+                var path = file.Replace('\\', '/');
+                AssetDatabase.ImportAsset(path);
+                var imp = (ModelImporter)AssetImporter.GetAtPath(path);
+                var character = path.EndsWith("/character.fbx");
+                imp.isReadable = !character; // static batching at runtime
+                imp.importCameras = false;
+                imp.importLights = false;
+                imp.importAnimation = character;
+                imp.animationType = character ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+                if (character)
+                {
+                    var clips = imp.defaultClipAnimations;
+                    foreach (var c in clips)
+                    {
+                        c.name = c.takeName.Substring(c.takeName.LastIndexOf('|') + 1);
+                        c.loopTime = true;
+                        c.wrapMode = WrapMode.Loop;
+                    }
+                    imp.clipAnimations = clips;
+                }
+                imp.SaveAndReimport();
+            }
+        }
+
+        static Material Asset(string name)
+        {
+            var path = $"{Out}/Materials/{name}.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(shader);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = shader;
+            m.enableInstancing = true;
+            return m;
+        }
+
+        static Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Textures}/{name}.png");
+
+        static Material Lit(string name, Color color, float smoothness, float metallic, string textures)
+        {
+            var m = Asset(name);
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", metallic);
+            if (textures != null)
+            {
+                m.SetTexture("_BaseMap", Tex(textures + "_color"));
+                m.SetTexture("_BumpMap", Tex(textures + "_normal"));
+                m.EnableKeyword("_NORMALMAP");
+            }
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material Glow(string name, Color color, Color emission, string texture)
+        {
+            var m = Asset(name);
+            m.SetColor("_BaseColor", color);
+            m.SetFloat("_Smoothness", 0.5f);
+            if (texture != null)
+            {
+                m.SetTexture("_BaseMap", Tex(texture));
+                m.SetTexture("_EmissionMap", Tex(texture));
+            }
+            // The keyword stays on even when black, so the game can light up a copy (zombie eyes) in a build.
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            m.SetColor("_EmissionColor", emission);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        static Material Decal(string name, string texture)
+        {
+            var m = Asset(name);
+            m.SetTexture("_BaseMap", Tex(texture));
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Smoothness", 0.7f);
+            m.SetFloat("_AlphaClip", 1);
+            m.SetFloat("_Cutoff", 0.35f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /** Film-like look for PC VR; headsets running standalone (Quest) skip post-processing. */
+        static VolumeProfile PostProfile()
+        {
+            const string path = Out + "/PostProfile.asset";
+            var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (p != null) return p;
+            p = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(p, path);
+            T Add<T>() where T : VolumeComponent
+            {
+                var c = p.Add<T>(true);
+                AssetDatabase.AddObjectToAsset(c, p);
+                return c;
+            }
+            Add<Tonemapping>().mode.value = TonemappingMode.Neutral;
+            var v = Add<Vignette>();
+            v.intensity.value = 0.28f;
+            v.smoothness.value = 0.5f;
+            var grade = Add<ColorAdjustments>();
+            grade.contrast.value = 14f;
+            grade.saturation.value = -12f;
+            grade.postExposure.value = 0.15f;
+            var bloom = Add<Bloom>();
+            bloom.threshold.value = 0.95f;
+            bloom.intensity.value = 0.6f;
+            EditorUtility.SetDirty(p);
+            return p;
+        }
+    }
+}

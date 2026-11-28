@@ -38,9 +38,13 @@ namespace ZombieTag.XR
             camGo.transform.localPosition = new Vector3(0, 1.65f, 0);
 
             var origin = root.AddComponent<XROrigin>();
+            origin.Origin = root; // only filled in automatically inside the editor
             origin.Camera = cam;
             origin.CameraFloorOffsetObject = offset;
             origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Floor;
+
+            // Without a headset the camera already sits at eye height: no extra offset on top of it.
+            if (!HeadsetActive) origin.CameraYOffset = 0;
 
             var rig = new XRRig
             {
@@ -50,6 +54,7 @@ namespace ZombieTag.XR
                 Right = Controller(offset.transform, "RightHand"),
             };
             root.SetActive(true);
+            if (!HeadsetActive) offset.transform.localPosition = Vector3.zero;
             // Desktop test mode: no controllers are tracked, so do not leave two boxes lying on the floor.
             if (!HeadsetActive)
             {

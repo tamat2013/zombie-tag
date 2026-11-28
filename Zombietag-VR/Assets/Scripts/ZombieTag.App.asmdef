@@ -10,6 +10,7 @@
     "Unity.XR.Management",
     "Unity.XR.OpenXR",
     "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
     "UnityEngine.UI"
   ],
   "includePlatforms": [],
