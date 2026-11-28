@@ -46,7 +46,7 @@ namespace ZombieTag.Run
             iris = new Material(art.Mat("Iris"));
             hair = new Material(art.Mat("Hair"));
             locks = new Material(art.Mat("HairCards"));
-            // The hair color goes with the skin, by the same rule as in the regular game (Character.tsx).
+            // The hair color goes with the skin. VR only: the regular game's 2D characters have no hair.
             hairColor = Hex(HairColors[((string)def["id"]).Sum(c => c) % HairColors.Length]);
             shirt.SetColor("_BaseColor", Hex((string)def["body"]));
             accent.SetColor("_BaseColor", Hex((string)def["accent"]));

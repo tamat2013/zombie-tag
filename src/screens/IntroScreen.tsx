@@ -61,7 +61,7 @@ export function IntroScreen({ onDone }: { onDone: () => void }) {
               },
             ]}
           >
-            <Character skin={BUILT_IN_SKINS[9]} size={150} role="zombie" emblem />
+            <Character skin={BUILT_IN_SKINS[9]} size={150} role="zombie" />
           </Animated.View>
           <View style={styles.ground} />
           <View style={styles.titleRow}>
