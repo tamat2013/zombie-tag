@@ -1,0 +1,56 @@
+{
+  "levels": {
+    "dummy": {
+      "speed": 0,
+      "vision": 0,
+      "think": 1,
+      "abilityChance": 0,
+      "panicDistance": 0
+    },
+    "easy": {
+      "speed": 0.78,
+      "vision": 0.7,
+      "think": 0.8,
+      "abilityChance": 0.25,
+      "panicDistance": 160
+    },
+    "normal": {
+      "speed": 0.9,
+      "vision": 0.9,
+      "think": 0.45,
+      "abilityChance": 0.6,
+      "panicDistance": 220
+    },
+    "hard": {
+      "speed": 0.98,
+      "vision": 1,
+      "think": 0.25,
+      "abilityChance": 0.95,
+      "panicDistance": 300
+    }
+  },
+  "taskDurationSec": {
+    "wires": 4,
+    "machine": 5,
+    "download": 6,
+    "trash": 3.5,
+    "temperature": 4
+  },
+  "names": [
+    "Rex",
+    "Noa",
+    "Botty",
+    "Ziggy",
+    "Max",
+    "Leah",
+    "Turbo",
+    "Pixel",
+    "Shadow",
+    "Ori",
+    "Scar",
+    "Mika",
+    "Grim",
+    "Dana",
+    "Wolf"
+  ]
+}

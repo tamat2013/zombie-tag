@@ -37,3 +37,6 @@ sysinfo.txt
 crashlytics-build.properties
 *.apk
 *.aab
+
+# Python caches of the Blender tools
+__pycache__/

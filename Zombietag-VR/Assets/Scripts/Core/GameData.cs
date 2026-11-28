@@ -22,6 +22,7 @@ namespace ZombieTag.Core
         public JObject Settings { get; private set; }
         public JObject Languages { get; private set; }
         public JObject Stories { get; private set; }
+        public JObject Bots { get; private set; }
 
         /** Language code → (English text → translated text). */
         public Dictionary<string, Dictionary<string, string>> Strings { get; } = new Dictionary<string, Dictionary<string, string>>();
@@ -30,7 +31,7 @@ namespace ZombieTag.Core
         {
             "constants.json", "abilities.json", "upgrades.json", "skins.json", "outfits.json", "filters.json",
             "maps.json", "missions.json", "achievements.json", "tournaments.json", "rewards.json",
-            "settings.json", "languages.json", "stories.json",
+            "settings.json", "languages.json", "stories.json", "bots.json",
         };
 
         /** `files` maps a path inside Assets/Shared (e.g. "maps.json", "strings/he.json") to its text. */
@@ -58,6 +59,7 @@ namespace ZombieTag.Core
                 Settings = Get("settings.json"),
                 Languages = Get("languages.json"),
                 Stories = Get("stories.json"),
+                Bots = Get("bots.json"),
             };
             foreach (var lang in (JArray)d.Languages["languages"])
             {

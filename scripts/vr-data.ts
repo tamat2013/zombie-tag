@@ -3,6 +3,7 @@
 // that the committed files are up to date.
 import * as C from '../src/engine/constants.ts';
 import { ABILITIES, DEFAULT_LOADOUT, FREE_ABILITIES, LEAP_DISTANCE, LUNGE_DISTANCE, MAX_LOADOUT } from '../src/engine/abilities.ts';
+import { BOT_LEVELS, BOT_NAMES, TASK_DURATION_SEC } from '../src/engine/bots.ts';
 import { ABILITY_PRICES, MEDAL_TO_COINS, OUTFITS, UPGRADES, ZOMBIE_FILTERS } from '../src/data/catalog.ts';
 import { ASCII_TO_TILE, BUILT_IN_MAPS, mapToAscii } from '../src/data/maps.ts';
 import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_COLOR_PALETTE, SKIN_POWERS, STARTER_SKINS } from '../src/data/skins.ts';
@@ -65,6 +66,7 @@ export function buildVrData(): Record<string, string> {
       maxLoadout: MAX_LOADOUT,
       prices: ABILITY_PRICES,
     }),
+    'bots.json': json({ levels: BOT_LEVELS, taskDurationSec: TASK_DURATION_SEC, names: BOT_NAMES }),
     'upgrades.json': json({ upgrades: UPGRADES }),
     'skins.json': json({
       skins: BUILT_IN_SKINS,

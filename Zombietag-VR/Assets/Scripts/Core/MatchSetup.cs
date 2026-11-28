@@ -1,0 +1,79 @@
+// Port of the local (bots) part of src/utils/matchSetup.ts and of knockoutRoles.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+
+namespace ZombieTag.Core
+{
+    public static class MatchSetup
+    {
+        public static RosterEntry Entry(Rules r, string id, string name, bool isBot, Role role, string skinId)
+        {
+            var skin = r.Data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == skinId) ?? r.Data.Skins["skins"][0];
+            return new RosterEntry { Id = id, Name = name, IsBot = isBot, Role = role, SkinId = (string)skin["id"], SkinPower = (string)skin["power"] };
+        }
+
+        /** Random bots with distinct names and non-exclusive skins. */
+        public static List<RosterEntry> MakeBots(Rules r, int count, Func<double> rng)
+        {
+            var names = JsMath.Shuffle(r.BotNames, rng);
+            var skins = r.Data.Skins["skins"].Where(s => (string)s["rarity"] != "exclusive").ToList();
+            var bots = new List<RosterEntry>();
+            for (int i = 0; i < count; i++)
+            {
+                var skin = skins[(int)Math.Floor(rng() * skins.Count)];
+                bots.Add(Entry(r, $"bot-{i}", names.Count > 0 ? names[i % names.Count] : $"Bot {i + 1}", true, Role.Survivor, (string)skin["id"]));
+            }
+            return bots;
+        }
+
+        /** Half zombies, half survivors. */
+        public static Dictionary<string, Role> KnockoutRoles(IList<string> ids, Func<double> rng)
+        {
+            var zombies = new HashSet<string>(JsMath.Shuffle(ids, rng).Take(ids.Count / 2));
+            return ids.ToDictionary(id => id, id => zombies.Contains(id) ? Role.Zombie : Role.Survivor);
+        }
+
+        /** A match against bots on this device (also used for training and obstacle runs). */
+        public static EngineConfig Local(Rules r, RosterEntry me, string mode, GameMap map, int botCount, string difficulty,
+            long seed, double startTime, Role? trainingRole = null, double? durationSec = null)
+        {
+            var rng = JsMath.Mulberry32(seed);
+            var cfg = new EngineConfig
+            {
+                Map = map, Mode = mode, LocalId = me.Id, IsAuthority = true, StartTime = startTime,
+                Difficulty = difficulty, Seed = seed,
+            };
+            if (mode == "obstacle")
+            {
+                me.Role = Role.Survivor;
+                cfg.Roster = new List<RosterEntry> { me };
+                return cfg;
+            }
+            var knockout = mode == "tournament";
+            var bots = MakeBots(r, knockout ? (int)r.KNOCKOUT_SIZE - 1 : botCount, rng);
+            var botIds = bots.Select(b => b.Id).ToList();
+            var all = new[] { me.Id }.Concat(botIds).ToList();
+            Dictionary<string, Role> roles;
+            if (knockout) roles = KnockoutRoles(all, rng);
+            else if (mode == "training" && trainingRole == Role.Survivor)
+            {
+                roles = GameEngine.AssignRoles(botIds, rng);
+                roles[me.Id] = Role.Survivor;
+            }
+            else if (mode == "training" && trainingRole == Role.Zombie)
+            {
+                roles = botIds.ToDictionary(id => id, _ => Role.Survivor);
+                roles[me.Id] = Role.Zombie;
+            }
+            else roles = GameEngine.AssignRoles(all, rng);
+            me.Role = roles[me.Id];
+            foreach (var b in bots) b.Role = roles[b.Id];
+            cfg.Roster = new List<RosterEntry> { me };
+            cfg.Roster.AddRange(bots);
+            cfg.DurationSec = knockout ? r.TOURNAMENT_ROUND_SEC : durationSec;
+            return cfg;
+        }
+    }
+}
