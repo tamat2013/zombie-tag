@@ -11,7 +11,7 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 | 3. Engine port and golden tests | Done | `Assets/Scripts/Core` matches the TypeScript engine in the golden tests (Unity EditMode) |
 | 4. Logic port | Not started | Only the sound volume and heartbeat rules are ported |
 | 5. Menus | Not started | Menu scene shows a check screen only |
-| 6. Run (first-person) | In progress | A classic match on the hospital map against bots: infection, abilities, stone, hold-to-work tasks, end screen. Checked on PC with the screenshot tour (`-zt-shots`); not tried on a headset. Missing: the five task mini-games, translated in-match texts (English only), other modes and maps, sound settings |
+| 6. Run (first-person) | In progress | A classic match on the hospital map against bots: infection, abilities on three buttons at the bottom of the view (A, B, left X), stone thrown by a real swing of the right hand (hold grip, let go), turning by body or stick, five hand-played task games of VR's own (drag wires, crank a wheel, hold a drive in its port, carry trash bags to a chute, set a temperature dial), end screen. Checked on PC with the screenshot tour (`-zt-shots`); not tried on a headset. Missing: Blender models for the task panels (simple shapes now), translated in-match texts (English only), other modes and maps, sound settings |
 | 7. Blender art | In progress | Hospital props, textures and one animated character built from separate body and clothing parts, dirty skin and clothes, blood wounds on zombies, a sculpted and painted face with eyelids and irises, layered hair in five colors picked by the skin (sources in `Art/Blender/`). This realism is VR only by the owner's decision: the regular game's 2D characters and symbol stay as they were, and VR menus must show that original 2D look. Missing: hands, skins, outfits, other map themes, LODs |
 | 8. Firebase and multiplayer (`vrRooms/`) | Not started | |
 | 9. Performance on Quest | Not started | |
@@ -33,7 +33,7 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 - [ ] Rooms: create, join by code, public rooms, quick join, auto-start when full, bots fill seats, house rules, match length, ready, back to lobby, leave
 - [ ] VR and regular players cannot meet: rooms, codes, public list, quick join, friends join, tournaments, knockout
 - [ ] Infection, 10 s freeze, doctors and cures, release delay, win conditions, task time bonus
-- [ ] All 5 tasks, physical, same timing and upgrade effects
+- [ ] All 5 task types as hand games (VR's own, by the owner's decision; the upgrade makes each one quicker), with final Blender art, tried on a headset
 - [ ] Stone, noise, sound waves, heartbeat
 - [ ] All 19 abilities with 3D effects, cooldowns, loadouts, perks
 - [ ] All 11 upgrades, all 10 skin powers, all 16 filters with perks

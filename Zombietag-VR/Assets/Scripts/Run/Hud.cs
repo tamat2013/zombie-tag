@@ -8,7 +8,8 @@ namespace ZombieTag.Run
 {
     public sealed class Hud
     {
-        public Text Role, Timer, Counts, Center, Prompt, Abilities, Stone, Controls;
+        public Text Role, Timer, Counts, Center, Prompt, Stone, Controls;
+        readonly (Image Back, Image Cooling, Text Text)[] abilities = new (Image, Image, Text)[3];
         readonly Text feed;
         readonly Image tint, barBack, bar;
         readonly Transform root, head;
@@ -69,9 +70,18 @@ namespace ZombieTag.Run
             bar = Box(0, -235, 512, 18, new Color(0.4f, 0.95f, 0.45f));
             bar.rectTransform.pivot = new Vector2(0, 0.5f);
             bar.rectTransform.anchoredPosition = new Vector2(-256, -235);
-            Abilities = Label(0, -315, 1400, 70, 38, TextAnchor.MiddleCenter);
-            Stone = Label(-480, -370, 500, 60, 34, TextAnchor.MiddleLeft);
-            Controls = Label(180, -370, 1100, 60, 26, TextAnchor.MiddleRight);
+            // Three ability buttons along the bottom of the view.
+            for (int i = 0; i < 3; i++)
+            {
+                float x = (i - 1) * 290;
+                var back = Box(x, -335, 270, 104, Color.clear);
+                var cooling = Box(x - 135, -335, 270, 104, new Color(0, 0, 0, 0.6f));
+                cooling.rectTransform.pivot = new Vector2(0, 0.5f);
+                cooling.rectTransform.anchoredPosition = new Vector2(x - 135, -335);
+                abilities[i] = (back, cooling, Label(x, -335, 260, 100, 34, TextAnchor.MiddleCenter));
+            }
+            Stone = Label(-480, -240, 500, 60, 30, TextAnchor.MiddleLeft);
+            Controls = Label(0, -420, 1500, 50, 24, TextAnchor.MiddleCenter);
             Controls.color = new Color(1, 1, 1, 0.55f);
             SetProgress(0);
         }
@@ -95,6 +105,18 @@ namespace ZombieTag.Run
             t.rectTransform.anchoredPosition = new Vector2(x, y);
             t.material = onTop;
             return t;
+        }
+
+        /** `cooling` is the share of the cooldown still left (0 = ready); an empty name hides the button. */
+        public void Ability(int i, string key, string name, float cooling, int seconds)
+        {
+            var (back, shade, text) = abilities[i];
+            var shown = name.Length > 0;
+            back.enabled = shown;
+            shade.enabled = shown && cooling > 0;
+            back.color = cooling > 0 ? new Color(0.16f, 0.17f, 0.2f, 0.8f) : new Color(0.29f, 0.12f, 0.66f, 0.85f);
+            shade.rectTransform.sizeDelta = new Vector2(270 * Mathf.Clamp01(cooling), 104);
+            text.text = !shown ? "" : $"<size=26>[{key}]</size>\n{name}{(seconds > 0 ? $" {seconds}s" : "")}";
         }
 
         public void Push(string text, Color color)

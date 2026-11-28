@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 using ZombieTag.Art;
 using ZombieTag.Core;
 using ZombieTag.Logic;
+using ZombieTag.Play;
 using ZombieTag.Services;
 using ZombieTag.XR;
 
@@ -37,7 +38,7 @@ namespace ZombieTag.Run
         readonly Dictionary<string, GameObject> stones = new Dictionary<string, GameObject>();
         Material markerMat, ringBlue, ringGold, beamMat;
         Mesh ringMesh;
-        InputAction move, turn, back, use, stone, again;
+        InputAction move, turn, back, use, stone, again, rightGrip, rightTrigger, leftGrip, leftTrigger;
         InputAction[] abilityKeys;
 
         public GameEngine Engine { get; private set; }
@@ -48,8 +49,15 @@ namespace ZombieTag.Run
         double clockBase;
         bool turnReady = true, over;
         Vector3 lastHead;
-        double taskProgress;
-        int taskStation = -1;
+        TaskPanel panel;
+        int panelStation;
+        bool wasHeld;
+        float lastProgress;
+        GameObject heldStone;
+        ThrowDetector swing;
+        Vector3? thrownFrom;
+        /** The task panel that is open, if any (the screenshot tour plays it). */
+        public TaskPanel Panel => panel;
 
         // Same bookkeeping as the regular game's footsteps, heartbeat, groans and beacon.
         double walked, nextBeat, nextGroan, nextBeacon;
@@ -125,19 +133,23 @@ namespace ZombieTag.Run
             turn.AddCompositeBinding("2DVector").With("Left", "<Keyboard>/q").With("Right", "<Keyboard>/e");
             back = XRRig.Input("back", InputActionType.Button, left + "menu", "<Keyboard>/escape", "<Gamepad>/start");
             use = XRRig.Input("use", InputActionType.Button, right + "{TriggerButton}", "<Keyboard>/f", "<Gamepad>/buttonWest");
-            stone = XRRig.Input("stone", InputActionType.Button, left + "{PrimaryButton}", "<Keyboard>/g", "<Gamepad>/buttonNorth");
+            stone = XRRig.Input("stone", InputActionType.Button, "<Keyboard>/g", "<Gamepad>/buttonNorth"); // in a headset the stone is thrown by hand
+            rightGrip = XRRig.Input("rightGrip", InputActionType.Button, right + "{GripButton}");
+            rightTrigger = XRRig.Input("rightTrigger", InputActionType.Button, right + "{TriggerButton}");
+            leftGrip = XRRig.Input("leftGrip", InputActionType.Button, left + "{GripButton}");
+            leftTrigger = XRRig.Input("leftTrigger", InputActionType.Button, left + "{TriggerButton}");
             again = XRRig.Input("again", InputActionType.Button, right + "{TriggerButton}", "<Keyboard>/enter", "<Keyboard>/space", "<Gamepad>/buttonSouth");
             abilityKeys = new[]
             {
                 XRRig.Input("ability1", InputActionType.Button, right + "{PrimaryButton}", "<Keyboard>/1", "<Gamepad>/buttonSouth"),
                 XRRig.Input("ability2", InputActionType.Button, right + "{SecondaryButton}", "<Keyboard>/2", "<Gamepad>/buttonEast"),
-                XRRig.Input("ability3", InputActionType.Button, right + "{GripButton}", "<Keyboard>/3", "<Gamepad>/rightShoulder"),
+                XRRig.Input("ability3", InputActionType.Button, left + "{PrimaryButton}", "<Keyboard>/3", "<Gamepad>/rightShoulder"),
             };
         }
 
         void OnDestroy()
         {
-            foreach (var a in new[] { move, turn, back, use, stone, again }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
+            foreach (var a in new[] { move, turn, back, use, stone, again, rightGrip, rightTrigger, leftGrip, leftTrigger }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
         }
 
         // ---- Frame -----------------------------------------------------------------------------------
@@ -164,7 +176,11 @@ namespace ZombieTag.Run
                 else if (!over) Finish(local);
                 else if (again.WasPressedThisFrame()) { SceneManager.LoadScene("Run"); return; }
             }
-            else if (Frozen) Engine.Now = Math.Max(Engine.Now, Math.Min(now, Engine.Now + 16));
+            else if (Frozen)
+            {
+                Engine.Now = Math.Max(Engine.Now, Math.Min(now, Engine.Now + 16));
+                if (panel != null) TaskStep(local);
+            }
 
             Show(local, now);
         }
@@ -237,30 +253,131 @@ namespace ZombieTag.Run
                         Haptic(0.4f, 0.1f);
                     }
                 }
-            if (stone.WasPressedThisFrame() && Engine.CanThrowStone(local)) Engine.ThrowStone(local, HeadFacing());
+            Stone(local);
 
-            // Tasks: hold the button next to a console. (The five mini-games of the regular game are not ported yet.)
+            if (panel != null) TaskStep(local);
+            else if (use.WasPressedThisFrame() && !Engine.IsFrozen(local) && Engine.UsableStation() is TaskStation station) OpenTask(station);
+        }
+
+        // ---- Stone -----------------------------------------------------------------------------------
+
+        /** In a headset: hold the right grip, swing, let go. On a PC the G key throws where you look. */
+        void Stone(EnginePlayer local)
+        {
+            var head = rig.Head.transform;
+            if (stone.WasPressedThisFrame() && Engine.CanThrowStone(local))
+                Throw(local, HeadFacing(), head.position + head.forward * 0.4f - head.up * 0.2f);
+
+            if (!XRRig.HeadsetActive) return;
+            if (heldStone == null)
+            {
+                if (!rightGrip.WasPressedThisFrame() || !Engine.CanThrowStone(local)) return;
+                heldStone = art.Spawn("stone", null, rig.Right.position, 0);
+                heldStone.transform.localScale = Vector3.one * 0.5f; // fits in a fist
+                heldStone.transform.SetParent(rig.Right, true);
+                heldStone.transform.localPosition = new Vector3(0, -0.02f, 0.05f);
+                swing = new ThrowDetector();
+                Haptic(0.3f, 0.05f);
+            }
+            var play = rig.Origin.transform;
+            swing.Add(Time.time, play.InverseTransformPoint(rig.Right.position));
+            var can = Engine.CanThrowStone(local);
+            if (rightGrip.IsPressed() && can) return;
+            if (can && swing.TryRelease(out var direction))
+            {
+                var way = play.TransformDirection(direction);
+                Throw(local, Math.Atan2(way.z, way.x), heldStone.transform.position);
+            }
+            Destroy(heldStone); // not swung: it goes back on the belt
+            heldStone = null;
+        }
+
+        void Throw(EnginePlayer local, double angle, Vector3 from)
+        {
+            thrownFrom = from;
+            if (Engine.ThrowStone(local, angle)) Haptic(0.5f, 0.08f);
+        }
+
+        /** The stone flies in an arc from the hand to where the engine says it lands. */
+        System.Collections.IEnumerator Fly(Transform rock, Vector3 from, Vector3 to)
+        {
+            for (float t = 0; t < 0.55f && rock != null; t += Time.deltaTime)
+            {
+                var k = t / 0.55f;
+                rock.position = Vector3.Lerp(from, to, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 0.5f);
+                rock.Rotate(500 * Time.deltaTime, 300 * Time.deltaTime, 0);
+                yield return null;
+            }
+            if (rock != null) rock.position = to;
+        }
+
+        // ---- Tasks -----------------------------------------------------------------------------------
+
+        public void OpenTask(TaskStation station)
+        {
+            CloseTask();
+            var head = rig.Head.transform;
+            var headset = XRRig.HeadsetActive;
+            // Within reach of the hands; on a flat screen straight in the middle of the view.
+            var forward = headset ? Flat(head.forward) : head.forward;
+            var at = head.position + forward * (headset ? 0.5f : 0.6f) + (headset ? Vector3.down * 0.25f : head.up * -0.07f);
+            var facing = Quaternion.LookRotation(at - head.position);
+            var title = T((string)data.Tasks["tasks"][station.Type]["title"]);
+            var game = MiniGame.Create(station.Type, (float)Engine.Local.Mods.Task, UnityEngine.Random.Range(1, int.MaxValue));
+            panel = new TaskPanel(at, facing, title, game);
+            panelStation = station.Index;
+            wasHeld = false;
+            lastProgress = 0;
+            Engine.SetInTask(true);
+            if (!headset && rig.Head.TryGetComponent<DesktopLook>(out var look)) look.enabled = false; // the mouse plays the task
+            sound.Play("click");
+        }
+
+        public void CloseTask()
+        {
+            if (panel == null) return;
+            panel.Destroy();
+            panel = null;
+            Engine.SetInTask(false);
+            if (rig.Head.TryGetComponent<DesktopLook>(out var look)) look.enabled = true;
+        }
+
+        void TaskStep(EnginePlayer local)
+        {
             var station = Engine.IsFrozen(local) ? null : Engine.UsableStation();
-            if (station != null && use.IsPressed())
+            // Bitten, out of reach, or pushing the stick (to run away): the panel closes.
+            if (station == null || station.Index != panelStation || move.ReadValue<Vector2>().sqrMagnitude > 0.4f)
             {
-                if (taskStation != station.Index) { taskStation = station.Index; taskProgress = 0; }
-                Engine.SetInTask(true);
-                taskProgress += Time.deltaTime * local.Mods.Task / rules.TaskDurationSec[station.Type];
-                if (taskProgress >= 1)
-                {
-                    Engine.CompleteTask(local, station.Index);
-                    Level.SetDone(station.Index);
-                    Engine.SetInTask(false);
-                    taskStation = -1;
-                    taskProgress = 0;
-                }
+                CloseTask();
+                return;
             }
-            else
+            Engine.SetInTask(true);
+
+            var down = false;
+            var point = Vector2.zero;
+            if (XRRig.HeadsetActive)
             {
-                if (local.InTask) Engine.SetInTask(false);
-                taskStation = -1;
-                taskProgress = 0;
+                if ((rightTrigger.IsPressed() || rightGrip.IsPressed()) && panel.Touch(rig.Right.position, out point)) down = true;
+                else if ((leftTrigger.IsPressed() || leftGrip.IsPressed()) && panel.Touch(rig.Left.position, out point)) down = true;
             }
+            else if (Mouse.current != null)
+                down = panel.Aim(rig.Head.ScreenPointToRay(Mouse.current.position.ReadValue()), out point) && Mouse.current.leftButton.isPressed;
+
+            if (panel.Tick(down, point, Time.deltaTime))
+            {
+                CloseTask();
+                return;
+            }
+            var game = panel.Game;
+            if (game.Held && !wasHeld) Haptic(0.35f, 0.04f);
+            wasHeld = game.Held;
+            // A click for every wire or bag that is in.
+            if (game.Progress - lastProgress > 0.2f && !game.Done) { sound.Play("click"); Haptic(0.5f, 0.08f); }
+            lastProgress = game.Progress;
+            if (!game.Done) return;
+            Engine.CompleteTask(local, panelStation);
+            Level.SetDone(panelStation);
+            CloseTask();
         }
 
         // ---- Events ----------------------------------------------------------------------------------
@@ -356,6 +473,7 @@ namespace ZombieTag.Run
                     }
                     if (stones.TryGetValue(e.PlayerId, out var old)) Destroy(old);
                     stones[e.PlayerId] = art.Spawn("stone", null, Level.World(e.X, e.Y), UnityEngine.Random.Range(0, 360));
+                    if (e.PlayerId == me && thrownFrom is Vector3 hand) StartCoroutine(Fly(stones[me].transform, hand, Level.World(e.X, e.Y)));
                     break;
                 case "released":
                     Haptic(0.5f, 0.3f);
@@ -374,6 +492,8 @@ namespace ZombieTag.Run
         void Finish(EnginePlayer local)
         {
             over = true;
+            CloseTask();
+            if (heldStone != null) Destroy(heldStone);
             sound.StopMusic();
             var won = (Engine.Winner == "zombie") == (local.Role == Core.Role.Zombie);
             sound.Play(won ? "win" : "lose");
@@ -549,21 +669,24 @@ namespace ZombieTag.Run
                 center = $"<size=44>{T(zombie ? "Getting ready to hunt... {1}" : "Run! Zombies released in {1}", (int)Math.Ceiling((Engine.ReleaseAt - now) / 1000))}</size>";
             hud.Center.text = center;
 
-            var station = now >= Engine.StartTime && !Engine.IsFrozen(local) ? Engine.UsableStation() : null;
+            var station = panel == null && now >= Engine.StartTime && !Engine.IsFrozen(local) ? Engine.UsableStation() : null;
             hud.Prompt.text = station == null ? ""
-                : $"{(XRRig.HeadsetActive ? "Hold trigger" : "Hold F")}: {T((string)data.Tasks["tasks"][station.Type]["title"])}";
-            hud.SetProgress((float)taskProgress);
+                : $"{(XRRig.HeadsetActive ? "Trigger" : "F")}: {T((string)data.Tasks["tasks"][station.Type]["title"])}";
+            hud.SetProgress(0); // the panel shows its own progress
 
             var loadout = AbilityManager.Available(local);
-            var buttons = XRRig.HeadsetActive ? new[] { "A", "B", "Grip" } : new[] { "1", "2", "3" };
-            hud.Abilities.text = string.Join("     ", loadout.Take(3).Select((id, i) =>
+            var buttons = XRRig.HeadsetActive ? new[] { "A", "B", "X" } : new[] { "1", "2", "3" };
+            for (int i = 0; i < 3; i++)
             {
-                var left = (int)Math.Ceiling(AbilityManager.RemainingMs(local, id, Engine.Now) / 1000);
-                var name = $"[{buttons[i]}] {T(rules.Abilities[id].Name)}";
-                return left > 0 ? $"<color=#808080>{name} {left}s</color>" : name;
-            }));
-            hud.Stone.text = zombie ? "" : local.StoneUsed ? $"<color=#808080>{T("Thrown")}</color>" : $"[{(XRRig.HeadsetActive ? "X" : "G")}] {T("Stone")}";
-            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task · Esc menu";
+                if (i >= loadout.Count || panel != null) { hud.Ability(i, "", "", 0, 0); continue; }
+                var id = loadout[i];
+                var left = AbilityManager.RemainingMs(local, id, Engine.Now);
+                var cooling = left > 0 ? (float)(left / AbilityManager.CooldownMs(Engine, local, id)) : 0;
+                hud.Ability(i, buttons[i], T(rules.Abilities[id].Name), cooling, (int)Math.Ceiling(left / 1000));
+            }
+            hud.Stone.text = zombie ? "" : local.StoneUsed ? $"<color=#808080>{T("Thrown")}</color>" : $"[{(XRRig.HeadsetActive ? "Grip" : "G")}] {T("Stone")}";
+            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task (mouse) · G stone · 1 2 3 abilities · Esc menu";
+            if (panel != null) hud.Stone.text = hud.Controls.text = ""; // keep the panel clear
         }
 
         // ---- Helpers ---------------------------------------------------------------------------------

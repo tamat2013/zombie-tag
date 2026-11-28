@@ -101,6 +101,42 @@ namespace ZombieTag.Run
                     yield return FaceShot(survivor.Name, "7b-survivor-face");
                 }
 
+                // Every task panel, and the wires really played with the mouse.
+                local.Role = Role.Survivor;
+                var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+                InputSystem.EnableDevice(mouse);
+                foreach (var group in engine.Stations.GroupBy(s => s.Type))
+                {
+                    var s = group.First();
+                    Stand(s.X, s.Y, 0.9f);
+                    local.X = s.X;
+                    local.Y = s.Y + engine.R.TASK_USE_RANGE * 0.6;
+                    FaceFront(match.Level.World(s.X, s.Y), 1.4f);
+                    local.CompletedStations.Remove(s.Index);
+                    match.OpenTask(s);
+                    yield return Frames(15);
+                    yield return Shot("task-" + s.Type);
+                    if (match.Panel?.Game is ZombieTag.Play.WiresGame wires)
+                    {
+                        for (int c = 0; c < 4 && match.Panel != null; c++)
+                        {
+                            yield return Drag(mouse, wires.Plug(c), wires.Socket(c));
+                            if (c == 1) yield return Shot("task-wires-half");
+                        }
+                        Debug.Log($"[ScreenshotTour] Wires played with the mouse, completed: {local.CompletedStations.Contains(s.Index)}");
+                    }
+                    match.CloseTask();
+                }
+
+                match.Frozen = false; // the keys only act in a running match
+                yield return Frames(3);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
+                yield return Frames(8);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return Shot("stone-flying");
+                match.Frozen = true;
+                Debug.Log($"[ScreenshotTour] Stone thrown with G: {local.StoneUsed}");
+
                 // Long view down a hall.
                 Stand(engine.Grid.TileCenter(30, 34).X, engine.Grid.TileCenter(30, 34).Y, 5f);
                 yield return Frames(20);
@@ -195,6 +231,20 @@ namespace ZombieTag.Run
                 camera.transform.rotation = Quaternion.LookRotation(bone.position + Vector3.up * 0.08f - camera.transform.position);
                 yield return Shot(name);
                 camera.fieldOfView = fov;
+            }
+
+            IEnumerator Drag(Mouse mouse, Vector2 from, Vector2 to)
+            {
+                for (int i = -1; i <= 7; i++)
+                {
+                    if (match.Panel == null) yield break;
+                    var point = Vector2.Lerp(from, to, Mathf.Clamp01(i / 6f));
+                    var screen = (Vector2)origin.Camera.WorldToScreenPoint(match.Panel.WorldPoint(point));
+                    var state = new MouseState { position = screen };
+                    if (i >= 0 && i <= 6) state = state.WithButton(MouseButton.Left);
+                    InputSystem.QueueStateEvent(mouse, state);
+                    yield return Frames(3);
+                }
             }
 
             static IEnumerator Frames(int n)
