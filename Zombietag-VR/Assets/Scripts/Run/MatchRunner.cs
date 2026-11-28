@@ -33,11 +33,10 @@ namespace ZombieTag.Run
         MatchAudio sound;
         Light flashlight;
         readonly List<CharacterView> views = new List<CharacterView>();
-        readonly List<Transform> rings = new List<Transform>();
         readonly Dictionary<string, Transform> beams = new Dictionary<string, Transform>();
-        readonly Dictionary<string, GameObject> stones = new Dictionary<string, GameObject>();
-        Material markerMat, ringBlue, ringGold, beamMat;
-        Mesh ringMesh;
+        readonly Dictionary<string, Vector3> waded = new Dictionary<string, Vector3>();
+        Material markerMat, beamMat, limestone, dust;
+        SoundWaves waves;
         InputAction move, turn, back, use, stone, again, rightGrip, rightTrigger, leftGrip, leftTrigger;
         InputAction[] abilityKeys;
 
@@ -56,6 +55,7 @@ namespace ZombieTag.Run
         GameObject heldStone;
         ThrowDetector swing;
         Vector3? thrownFrom;
+        readonly List<Vector3> flying = new List<Vector3>(); // where stones still in the air will land
         /** The task panel that is open, if any (the screenshot tour plays it). */
         public TaskPanel Panel => panel;
 
@@ -103,10 +103,10 @@ namespace ZombieTag.Run
 
             var xray = Resources.Load<Shader>("Art/XRay");
             markerMat = Overlay(xray, new Color(1f, 0.25f, 0.2f, 0.35f));
-            ringBlue = Overlay(xray, new Color(0.3f, 0.65f, 1f, 0.55f));
-            ringGold = Overlay(xray, new Color(1f, 0.78f, 0.2f, 0.6f));
             beamMat = Overlay(xray, new Color(0.3f, 0.7f, 1f, 0.3f));
-            ringMesh = RingMesh(0.75f, 1f, 40);
+            waves = new SoundWaves(Resources.Load<Shader>("Art/SoundWave"));
+            limestone = art.Mat("Limestone");
+            dust = new Material(Resources.Load<Shader>("Art/Puff"));
 
             var actors = new GameObject("Players").transform;
             foreach (var p in Engine.Players)
@@ -298,17 +298,25 @@ namespace ZombieTag.Run
             if (Engine.ThrowStone(local, angle)) Haptic(0.5f, 0.08f);
         }
 
-        /** The stone flies in an arc from the hand to where the engine says it lands. */
-        System.Collections.IEnumerator Fly(Transform rock, Vector3 from, Vector3 to)
+        /** The stone flies in an arc to where the engine says it lands, and there the limestone bursts apart. */
+        System.Collections.IEnumerator Fly(Vector3 from, Vector3 to, double volume)
         {
-            for (float t = 0; t < 0.55f && rock != null; t += Time.deltaTime)
+            var rock = art.Spawn("stone", null, from, 0).transform;
+            flying.Add(to);
+            const float time = 0.45f;
+            for (float t = 0; t < time; t += Time.deltaTime)
             {
-                var k = t / 0.55f;
+                var k = t / time;
                 rock.position = Vector3.Lerp(from, to, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * 0.5f);
                 rock.Rotate(500 * Time.deltaTime, 300 * Time.deltaTime, 0);
                 yield return null;
             }
-            if (rock != null) rock.position = to;
+            Destroy(rock.gameObject);
+            flying.Remove(to);
+            sound.At("stoneHit", to, volume);
+            sound.At("crumble", to, volume);
+            var burst = new GameObject("Stone Burst").transform;
+            StoneBurst.At(burst, to, Flat(to - from), limestone, dust, rig.Head.transform, Level.Solid);
         }
 
         // ---- Tasks -----------------------------------------------------------------------------------
@@ -455,25 +463,24 @@ namespace ZombieTag.Run
                     var dist = Distance(local, e.X, e.Y);
                     var range = data.Num("NOISE_HEAR_RADIUS");
                     var hears = local.Role == Core.Role.Zombie && dist <= range;
-                    var at = Level.World(e.X, e.Y, 0.1f);
+                    double volume;
                     if (e.PlayerId == me)
                     {
                         sound.Play("throw");
-                        sound.PlayLater("stoneHit", 0.6, 0.38f);
+                        volume = 0.6;
                         hud.Push(T("You threw a stone! Zombies will hear a noise there"), Gold);
                     }
                     else
                     {
-                        sound.At("stoneHit", at, hears ? Math.Max(0.45, SoundSettings.DistanceVolume(dist, range)) : SoundSettings.DistanceVolume(dist, 600));
+                        volume = hears ? Math.Max(0.45, SoundSettings.DistanceVolume(dist, range)) : SoundSettings.DistanceVolume(dist, 600);
                         if (hears)
                         {
                             Haptic(0.3f, 0.1f);
                             hud.Push(T("You heard a noise!"), Gold);
                         }
                     }
-                    if (stones.TryGetValue(e.PlayerId, out var old)) Destroy(old);
-                    stones[e.PlayerId] = art.Spawn("stone", null, Level.World(e.X, e.Y), UnityEngine.Random.Range(0, 360));
-                    if (e.PlayerId == me && thrownFrom is Vector3 hand) StartCoroutine(Fly(stones[me].transform, hand, Level.World(e.X, e.Y)));
+                    var from = e.PlayerId == me && thrownFrom is Vector3 hand ? hand : PositionOf(Engine.GetPlayer(e.PlayerId));
+                    StartCoroutine(Fly(from, Level.World(e.X, e.Y, 0.08f), volume));
                     break;
                 case "released":
                     Haptic(0.5f, 0.3f);
@@ -510,7 +517,14 @@ namespace ZombieTag.Run
             {
                 walked = 0;
                 foot = !foot;
-                sound.Play(zombie ? "zstep" : foot ? "step1" : "step2", zombie ? 0.55 : 0.4);
+                var feet = Level.World(local.X, local.Y);
+                if (Level.Wading(feet))
+                {
+                    sound.Play("squelch", 0.8);
+                    Level.Splash(feet);
+                    Haptic(0.2f, 0.06f);
+                }
+                else sound.Play(zombie ? "zstep" : foot ? "step1" : "step2", zombie ? 0.55 : 0.4);
             }
 
             var left = (int)Math.Ceiling((Engine.ReleaseAt - now) / 1000);
@@ -585,36 +599,31 @@ namespace ZombieTag.Run
             if (Engine.IsFrozen(local)) tint = new Color(0.2f, 0.45f, 0.8f, 0.25f);
             else if (local.IsActive(Effect.Blinded, Engine.Now)) tint = new Color(1, 1, 1, 0.35f);
             hud.Update(XRRig.HeadsetActive, tint);
-            sound.Update();
         }
 
         void Markers(EnginePlayer local, double now)
         {
-            var used = 0;
-            void Ring(Vector3 at, float radius, Material m)
-            {
-                if (used == rings.Count)
-                {
-                    var go = new GameObject("Ring");
-                    go.AddComponent<MeshFilter>().sharedMesh = ringMesh;
-                    go.AddComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-                    rings.Add(go.transform);
-                }
-                var t = rings[used++];
-                t.gameObject.SetActive(true);
-                t.position = at;
-                t.localScale = new Vector3(radius, 1, radius);
-                t.GetComponent<Renderer>().sharedMaterial = m;
-            }
-
-            var pulse = Mathf.Repeat(Time.time, 1f);
+            // What can be heard shows as shells of sound in the air, bigger when far so they still read.
+            var head = rig.Head.transform.position;
+            float Reach(Vector3 at, float near) => near * (1 + Vector3.Distance(head, at) * 0.05f);
+            waves.Begin();
             if (local.Role == Core.Role.Zombie)
                 foreach (var p in Engine.HeardSurvivors(local))
-                    Ring(Level.World(p.X, p.Y, 0.05f), 0.35f + pulse * 0.8f, ringBlue);
+                {
+                    var at = Level.World(p.X, p.Y, 1.15f);
+                    waves.Add(at, Reach(at, 0.75f), new Color(0.3f, 0.65f, 1f, 0.8f), Time.time);
+                }
             foreach (var n in Engine.ActiveNoises())
                 if (local.Role == Core.Role.Survivor || Distance(local, n.X, n.Y) <= data.Num("NOISE_HEAR_RADIUS"))
-                    Ring(Level.World(n.X, n.Y, 0.06f), 0.3f + pulse * 1.3f, ringGold);
-            for (int i = used; i < rings.Count; i++) rings[i].gameObject.SetActive(false);
+                {
+                    // Nothing to hear until the stone lands.
+                    var ground = Level.World(n.X, n.Y);
+                    if (flying.Any(f => Mathf.Abs(f.x - ground.x) + Mathf.Abs(f.z - ground.z) < 0.1f)) continue;
+                    var at = Level.World(n.X, n.Y, 0.55f);
+                    waves.Add(at, Reach(at, 0.75f), new Color(1f, 0.75f, 0.2f, 0.6f), Time.time);
+                }
+            waves.End();
+            Wade(head);
 
             // A blue pillar over bitten players, so survivors can find them.
             foreach (var p in Engine.Players)
@@ -634,13 +643,20 @@ namespace ZombieTag.Run
                 beam.gameObject.SetActive(show);
                 if (show) beam.position = Level.World(p.X, p.Y, 1.5f);
             }
+        }
 
-            foreach (var s in stones.ToList())
-                if (Engine.GetPlayer(s.Key)?.Noise is Noise noise && noise.Until < Engine.Now)
-                {
-                    Destroy(s.Value);
-                    stones.Remove(s.Key);
-                }
+        /** Others splash too when they walk through the spill near you. */
+        void Wade(Vector3 head)
+        {
+            foreach (var view in views)
+            {
+                var p = Engine.GetPlayer(view.Id);
+                var feet = Level.World(p.X, p.Y);
+                if (!Level.Wading(feet) || (feet - head).sqrMagnitude > 144) continue;
+                if (waded.TryGetValue(view.Id, out var last) && (feet - last).sqrMagnitude < 0.8f) continue;
+                waded[view.Id] = feet;
+                Level.Splash(feet);
+            }
         }
 
         void Texts(EnginePlayer local, double now)
@@ -722,24 +738,6 @@ namespace ZombieTag.Run
             var m = new Material(shader) { enableInstancing = true };
             m.SetColor("_BaseColor", color);
             return m;
-        }
-
-        static Mesh RingMesh(float inner, float outer, int sides)
-        {
-            var v = new Vector3[sides * 2];
-            var tri = new int[sides * 6];
-            for (int i = 0; i < sides; i++)
-            {
-                var a = i * Mathf.PI * 2 / sides;
-                var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                v[i * 2] = dir * inner;
-                v[i * 2 + 1] = dir * outer;
-                int a0 = i * 2, a1 = i * 2 + 1, b0 = (i + 1) % sides * 2, b1 = b0 + 1;
-                Array.Copy(new[] { a0, b0, b1, a0, b1, a1 }, 0, tri, i * 6, 6);
-            }
-            var mesh = new Mesh { vertices = v, triangles = tri };
-            mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }

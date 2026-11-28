@@ -336,6 +336,25 @@ def grime(folder):
     save(folder, "grime_normal", normal_from_height(weave * 0.15 + wear * 0.6 + mud * 0.4, 2.2))
 
 
+def sludge(folder):
+    """The chemical spill: dark ooze with sickly yellow-green swirls, oily black patches and pale froth."""
+    s = 512
+    yy, xx = np.mgrid[0:s, 0:s]
+    # Bend the noise by other noise, so it looks stirred instead of blotchy.
+    wx = (xx + ((fbm(s, s, 4, 201) - 0.5) * 190).astype(int)) % s
+    wy = (yy + ((fbm(s, s, 4, 202) - 0.5) * 190).astype(int)) % s
+    swirl = fbm(s, s, 5, 203)[wy, wx]
+    oil = fbm(s, s, 7, 204)[wy, wx]
+    froth = smooth(0.62, 0.72, fbm(s, s, 6, 205)) * smooth(0.55, 0.75, fbm(s, s, 48, 206))
+    rgb = flat(s, s, (0.16, 0.24, 0.03))
+    rgb = mix(rgb, (0.55, 0.72, 0.05), smooth(0.46, 0.66, swirl))
+    rgb = mix(rgb, (0.80, 0.86, 0.18), smooth(0.64, 0.74, swirl))
+    rgb = mix(rgb, (0.03, 0.05, 0.01), smooth(0.52, 0.64, oil) * 0.9)
+    rgb = mix(rgb, (0.74, 0.78, 0.45), froth * 0.85)
+    save(folder, "sludge_color", rgb)
+    save(folder, "sludge_normal", normal_from_height(swirl * 2.4 + froth * 0.5 + fbm(s, s, 9, 207) * 0.7, 3.0))
+
+
 def blood(folder):
     for i in range(3):
         s = 512
@@ -368,5 +387,5 @@ def screen(folder):
 
 def make_all(folder):
     os.makedirs(folder, exist_ok=True)
-    for paint in (wall, floor, ceiling, metal, wood, fabric, skin, grime, iris, hair, blood, screen):
+    for paint in (wall, floor, ceiling, metal, wood, fabric, skin, grime, iris, hair, sludge, blood, screen):
         paint(folder)

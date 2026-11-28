@@ -1,4 +1,4 @@
-// Flat glowing overlay drawn through walls: scan / zombie vision markers, noise rings and cure beacons.
+// Flat glowing overlay drawn through walls: scan / zombie vision markers, and cure beacons.
 Shader "ZombieTag/XRay"
 {
     Properties { _BaseColor ("Color", Color) = (0.3, 0.6, 1, 0.5) }

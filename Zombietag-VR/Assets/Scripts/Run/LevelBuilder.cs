@@ -32,6 +32,7 @@ namespace ZombieTag.Run
         readonly List<Lamp> lamps = new List<Lamp>();
         readonly Dictionary<int, Renderer> screens = new Dictionary<int, Renderer>();
         Transform props;
+        Sludge sludge;
 
         sealed class MeshData
         {
@@ -71,6 +72,15 @@ namespace ZombieTag.Run
 
         bool Wall(int tx, int ty) => grid.TileAt(tx, ty) == T.WALL;
 
+        /** Whether a point on the floor is inside something that blocks movement. */
+        public bool Solid(Vector3 p) =>
+            Grid.IsSolid(grid.TileAt(Mathf.FloorToInt(p.x / MetersPerTile), Mathf.FloorToInt(p.z / MetersPerTile)));
+
+        /** Whether a point is in the slow spill. */
+        public bool Wading(Vector3 p) => sludge.Covers(p);
+
+        public void Splash(Vector3 feet) => sludge.Splash(feet);
+
         public void Build()
         {
             Root = new GameObject("Level").transform;
@@ -81,6 +91,7 @@ namespace ZombieTag.Run
 
             Surfaces();
             Objects();
+            sludge = new Sludge(art, grid, map, Root, props);
             Decorations();
             WallDamage();
             Lamps();
@@ -141,7 +152,6 @@ namespace ZombieTag.Run
                 {
                     var code = grid.TileAt(x, y);
                     if (code == T.CRATE) art.Spawn("crate", props, Center(x, y), 90 * rng.Next(4));
-                    else if (code == T.MUD) Flat("Puddle", Center(x, y, 0.004f), MetersPerTile, 0, "Puddle");
                 }
 
             foreach (var station in grid.TaskStations())
@@ -316,6 +326,7 @@ namespace ZombieTag.Run
         /** Flickering, and only the lamps near the player stay lit (the fog hides the rest anyway). */
         public void Tick(Vector3 viewer, float time)
         {
+            sludge.Tick(viewer, time);
             foreach (var lamp in lamps)
             {
                 if (lamp.Light == null) continue;

@@ -21,6 +21,7 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 
 - OpenXR for PC VR (Oculus Touch, Quest Touch Plus, Valve Index, HTC Vive, simple controller) and Meta Quest standalone (Meta Quest feature, Android, IL2CPP, ARM64, Vulkan, ASTC, min API 32). Set by `Assets/Scripts/Editor/ProjectSetup.cs`.
 - F5 in VS Code (`scripts/vr-run.js`): "VR - בדיקה ב-Unity" plays in the editor (in a Quest 3 over Link / Air Link, otherwise desktop test mode: click or Space to start, W A S D walk, mouse drag to look, Q/E turn, Esc back); "VR - בנייה והתקנה על Meta Quest 3" builds the APK and installs it over USB.
+- VR only by the owner's decision, in the match: a thrown stone is limestone that bursts into chips and dust which stay for the rest of the match, with thin dust still lifting off; what can be heard shows as shells of sound in the air (blue: survivors a zombie hears, gold: noises) instead of rings on the floor; the slow tiles are a thick chemical spill that leaked from burst ceiling pipes, with bubbles, drips, splashes and a wet step sound. Rules and numbers are the engine's. Not tried on a headset.
 - VR only by the owner's decision: a character editor (clothes, height, body width, skin tone, hair, face; editor labels English only for now), a 3D bite mark on the bitten body part that a doctor's heal turns into a scar (at most 3 marks), and small 3D wall damage (cracks, holes, broken tiles). Checked with the screenshot tour on PC and the Unity EditMode tests, not on a headset.
 
 ## Parity checklist

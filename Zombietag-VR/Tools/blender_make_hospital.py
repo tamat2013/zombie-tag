@@ -33,6 +33,7 @@ COLORS = {
     "Bite": (0.05, 0.0, 0.0), "Bruise": (0.2, 0.02, 0.05),
     "CrackDark": (0.02, 0.017, 0.013), "Plaster": (0.55, 0.58, 0.5), "Brick": (0.35, 0.12, 0.07),
     "TileShard": (0.5, 0.64, 0.6),
+    "Limestone": (0.62, 0.57, 0.44), "Sludge": (0.1, 0.16, 0.015),
 }
 
 
@@ -339,8 +340,39 @@ def debris():
 
 
 def stone():
-    o = ball(0.09, (0, 0, 0.07), "DarkMetal", (1.2, 1.0, 0.75), sides=8)
+    """A lump of limestone: pale, rough, with flat broken faces."""
+    import random
+    r = random.Random(11)
+    o = ball(0.09, (0, 0, 0.07), "Limestone", (1.2, 1.0, 0.8), sides=9)
+    for v in o.data.vertices:
+        v.co *= r.uniform(0.76, 1.18)
+    for face in o.data.polygons:
+        face.use_smooth = False
     prop("stone", [o])
+
+
+def broken_pipe():
+    """A burst pipe hanging out of the ceiling: what the spill on the floor leaked out of. Origin on the ceiling."""
+    import random
+    r = random.Random(6)
+    p = [cyl(0.17, 0.04, (0, 0, -0.02), "DarkMetal", sides=14),
+         cyl(0.085, 0.4, (0, 0, -0.22), "Metal", sides=14),
+         cyl(0.112, 0.05, (0, 0, -0.26), "DarkMetal", sides=14)]
+    for k in range(6):
+        a = k / 6 * math.tau
+        p.append(cyl(0.012, 0.07, (math.cos(a) * 0.098, math.sin(a) * 0.098, -0.26), "DarkMetal", sides=6))
+    # The torn end: jagged teeth of different lengths.
+    for k in range(11):
+        a = k / 11 * math.tau
+        length = r.uniform(0.025, 0.11)
+        p.append(cyl(0.026, length, (math.cos(a) * 0.075, math.sin(a) * 0.075, -0.42 - length / 2), "Metal", sides=4,
+                     radius2=0.001))
+        p[-1].rotation_euler = (math.pi, 0, 0)
+    p.append(ball(0.072, (0, 0, -0.43), "Sludge", (1, 1, 0.55)))
+    for x, y, length in ((0.05, 0.02, 0.13), (-0.045, -0.04, 0.08), (0.0, 0.065, 0.05)):
+        p.append(cyl(0.011, length, (x, y, -0.44 - length / 2), "Sludge", sides=6))
+        p.append(ball(0.017, (x, y, -0.445 - length), "Sludge", sides=8))
+    prop("broken_pipe", p)
 
 
 # ---- Character ---------------------------------------------------------------------------------------
@@ -1069,7 +1101,7 @@ def main():
     make_textures.make_all(os.path.join(SOURCES, "textures"))
     make_textures.face(os.path.join(SOURCES, "textures"), HEAD_ROWS)
     for make in (bed, gurney, iv_stand, cabinet, locker, wheelchair, crate, console, ceiling_lamp, pipes, bench,
-                 bin_, debris, stone):
+                 bin_, debris, stone, broken_pipe):
         make()
     wall_details.make(sys.modules[__name__])
     save("hospital_props.blend")

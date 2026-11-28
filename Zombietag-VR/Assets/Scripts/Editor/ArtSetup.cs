@@ -36,7 +36,13 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("Wall", Color.white, 0.18f, 0, "wall"));
             lib.materials.Add(Lit("Floor", Color.white, 0.45f, 0, "floor"));
             lib.materials.Add(Lit("Ceiling", new Color(0.8f, 0.8f, 0.8f), 0.05f, 0, "ceiling"));
-            lib.materials.Add(Lit("Puddle", new Color(0.05f, 0.035f, 0.02f), 0.92f, 0, null));
+            // The slow spill, thick and wet, with a faint sick glow so it reads in the dark.
+            var ooze = Wet("Sludge", new Color(0.62f, 0.66f, 0.5f), new Color(0.09f, 0.12f, 0.02f), 0.66f, "sludge");
+            ooze.SetTexture("_BaseMap", Tex("sludge_color"));
+            ooze.SetTexture("_EmissionMap", Tex("sludge_color")); // the bright swirls glow
+            lib.materials.Add(ooze);
+            lib.materials.Add(Wet("SludgeBubble", new Color(0.25f, 0.36f, 0.05f), new Color(0.03f, 0.075f, 0.005f), 0.93f, null));
+            lib.materials.Add(Lit("Limestone", new Color(0.57f, 0.54f, 0.45f), 0.05f, 0, null));
             for (int i = 0; i < 3; i++) lib.materials.Add(Decal("Blood" + i, "blood" + i));
 
             // Names used by the Blender models.
@@ -218,6 +224,21 @@ namespace ZombieTag.EditorTools
             m.EnableKeyword("_EMISSION");
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             m.SetColor("_EmissionColor", emission);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /** Glossy and slightly glowing, with an optional bumpy surface. */
+        static Material Wet(string name, Color color, Color emission, float smoothness, string bumps)
+        {
+            var m = Glow(name, color, emission, null);
+            m.SetFloat("_Smoothness", smoothness);
+            if (bumps != null)
+            {
+                m.SetTexture("_BumpMap", Tex(bumps + "_normal"));
+                m.SetFloat("_BumpScale", 0.9f);
+                m.EnableKeyword("_NORMALMAP");
+            }
             EditorUtility.SetDirty(m);
             return m;
         }

@@ -189,14 +189,52 @@ namespace ZombieTag.Run
                     match.CloseTask();
                 }
 
+                var open = engine.Grid.TileCenter(30, 34);
+                Stand(open.X, open.Y, 5f);
                 match.Frozen = false; // the keys only act in a running match
                 yield return Frames(3);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
-                yield return Frames(8);
+                yield return Frames(3);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return new WaitForSeconds(0.15f);
                 yield return Shot("stone-flying");
                 match.Frozen = true;
                 Debug.Log($"[ScreenshotTour] Stone thrown with G: {local.StoneUsed}");
+                if (local.Noise != null)
+                {
+                    var hit = match.Level.World(local.Noise.X, local.Noise.Y);
+                    var back = match.Level.World(local.X, local.Y) - hit;
+                    back = new Vector3(back.x, 0, back.z).normalized;
+                    yield return new WaitForSeconds(0.45f);
+                    yield return CloseUp(hit + Vector3.up * 0.15f, hit + back * 1.8f + Vector3.up * 1.2f, 50, "stone-burst");
+                    // Long after: the noise is over, the chips and powder are still there and dust still lifts off.
+                    engine.Now += engine.R.NOISE_MS;
+                    yield return new WaitForSeconds(6f);
+                    yield return CloseUp(hit + Vector3.up * 0.2f, hit + back * 1.4f + Vector3.up * 1.1f, 50, "stone-chips-later");
+                }
+
+                // The slow spill.
+                var spill = engine.Grid.TileCenter(30, 14);
+                Stand(spill.X, spill.Y, 4.5f);
+                yield return new WaitForSeconds(1f);
+                yield return Shot("sludge");
+                var pool = match.Level.World(spill.X, spill.Y);
+                yield return CloseUp(pool, pool + new Vector3(0.2f, 1.1f, -1.5f), 55, "sludge-close");
+
+                // As a zombie: survivors it hears give off waves in the air.
+                var heard = engine.Players.FirstOrDefault(p => p != local && p.Role == Role.Survivor);
+                if (heard != null)
+                {
+                    local.Role = Role.Zombie;
+                    var spot = engine.Grid.TileCenter(30, 34);
+                    heard.X = spot.X;
+                    heard.Y = spot.Y;
+                    Stand(heard.X, heard.Y, 4f);
+                    yield return new WaitForSeconds(0.5f);
+                    Debug.Log($"[ScreenshotTour] Survivors the zombie hears: {engine.HeardSurvivors(local).Count()}");
+                    yield return Shot("noise-waves");
+                    local.Role = Role.Survivor;
+                }
 
                 // Long view down a hall.
                 Stand(engine.Grid.TileCenter(30, 34).X, engine.Grid.TileCenter(30, 34).Y, 5f);
