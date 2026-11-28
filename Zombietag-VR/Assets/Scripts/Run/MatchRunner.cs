@@ -41,12 +41,18 @@ namespace ZombieTag.Run
         readonly JumpDetector hops = new JumpDetector();
         bool jumpedForReal;
         float groundY;
+        VrPrefs vr;
+        ComfortVignette vignette;
+        float seatLift;
+        bool seatMeasured;
         InputAction[] abilityKeys;
 
         public GameEngine Engine { get; private set; }
         public LevelBuilder Level { get; private set; }
         /** The screenshot tour sets this to hold the camera still. */
         public bool Frozen { get; set; }
+        /** The screenshot tour shows the comfort vignette, which otherwise only appears in a headset. */
+        public bool PreviewVignette { get; set; }
 
         double clockBase;
         bool turnReady = true, over;
@@ -105,7 +111,9 @@ namespace ZombieTag.Run
             lastStep = new Vec(local.X, local.Y);
 
             PostProcessing();
-            flashlight = Flashlight(XRRig.HeadsetActive ? rig.Right : rig.Head.transform);
+            vr = Settings.Vr;
+            flashlight = Flashlight(!XRRig.HeadsetActive ? rig.Head.transform : vr.LeftFlashlight ? rig.Left : rig.Right);
+            vignette = new ComfortVignette(rig.Head.transform, (float)Settings.Data.Vr["vignetteStrength"]);
 
             var xray = Resources.Load<Shader>("Art/XRay");
             markerMat = Overlay(xray, new Color(1f, 0.25f, 0.2f, 0.35f));
@@ -119,7 +127,7 @@ namespace ZombieTag.Run
                 if (p != local) views.Add(new CharacterView(art, actors, data, p, markerMat));
 
             hud = new Hud(rig.Head);
-            sound = new MatchAudio();
+            sound = new MatchAudio(rig.Head.transform, Level.SoundReach);
             Bind();
         }
 
@@ -166,7 +174,10 @@ namespace ZombieTag.Run
             if (back.WasPressedThisFrame()) { SceneManager.LoadScene("Menu"); return; }
             var local = Engine.Local;
             var now = NowMs;
+            Sit();
             Turn();
+            sound.Tick();
+            Comfort();
 
             if (!Frozen && now >= Engine.StartTime)
             {
@@ -196,19 +207,45 @@ namespace ZombieTag.Run
         void Turn()
         {
             var t = turn.ReadValue<Vector2>().x;
+            if (vr.SmoothTurn)
+            {
+                if (Mathf.Abs(t) < 0.2f) return;
+                rig.Origin.RotateAroundCameraUsingOriginUp(vr.TurnSpeed * t * Time.deltaTime);
+                lastHead = rig.Head.transform.position;
+                return;
+            }
             if (turnReady && Mathf.Abs(t) > 0.7f)
             {
-                rig.Origin.RotateAroundCameraUsingOriginUp(45f * Mathf.Sign(t));
+                rig.Origin.RotateAroundCameraUsingOriginUp(vr.SnapAngle * Mathf.Sign(t));
                 lastHead = rig.Head.transform.position;
                 turnReady = false;
             }
             else if (Mathf.Abs(t) < 0.3f) turnReady = true;
         }
 
+        /** Playing seated: the view is raised to a standing player's height, measured once the headset is tracking. */
+        void Sit()
+        {
+            if (seatMeasured || !vr.Seated || !XRRig.HeadsetActive) return;
+            var height = rig.Head.transform.localPosition.y;
+            if (height < 0.3f) return;
+            seatMeasured = true;
+            seatLift = Mathf.Max(0, (float)Settings.Data.Vr["standingEyeM"] - height);
+            rig.Origin.transform.position += Vector3.up * seatLift;
+        }
+
+        /** Darkens the edges of the view while the stick moves or smoothly turns the player. */
+        void Comfort()
+        {
+            var moving = XRRig.HeadsetActive && !Engine.Ended
+                && (move.ReadValue<Vector2>().magnitude > 0.15f || (vr.SmoothTurn && Mathf.Abs(turn.ReadValue<Vector2>().x) > 0.2f));
+            vignette.Show((vr.Vignette && moving) || PreviewVignette, Time.deltaTime);
+        }
+
         /** A real hop in the headset, or the button: either one carries the player over low furniture. */
         void Jumping(EnginePlayer local)
         {
-            var real = XRRig.HeadsetActive && hops.Add(Time.time, rig.Head.transform.localPosition.y);
+            var real = XRRig.HeadsetActive && vr.RealJump && !vr.Seated && hops.Add(Time.time, rig.Head.transform.localPosition.y);
             if (!real && !jump.WasPressedThisFrame()) return;
             if (!Engine.Jump(local)) return;
             jumpedForReal = real;
@@ -234,7 +271,7 @@ namespace ZombieTag.Run
             }
             var stick = move.ReadValue<Vector2>();
             if (stick.sqrMagnitude < 0.02f) return new Vec(0, 0);
-            var fwd = Flat(head.forward);
+            var fwd = Flat(vr.WalkByHand && XRRig.HeadsetActive ? rig.Left.forward : head.forward);
             var dir = Vector3.ClampMagnitude(fwd * stick.y + new Vector3(fwd.z, 0, -fwd.x) * stick.x, 1f);
             return new Vec(dir.x, dir.z);
         }
@@ -257,7 +294,7 @@ namespace ZombieTag.Run
             origin.position += delta;
             // A button jump lifts the view a little; a real jump already moves the head.
             var up = origin.position;
-            up.y = groundY + (jumpedForReal ? 0 : 0.35f * Hop(local));
+            up.y = groundY + seatLift + (jumpedForReal ? 0 : 0.35f * Hop(local));
             origin.position = up;
             lastHead = head.position;
         }
@@ -524,6 +561,7 @@ namespace ZombieTag.Run
 
         void Haptic(float amplitude, float seconds)
         {
+            if (!Settings.Sound.Vibration) return;
             foreach (var device in InputSystem.devices)
                 if (device is XRControllerWithRumble rumble) rumble.SendImpulse(amplitude, seconds);
         }
@@ -552,11 +590,11 @@ namespace ZombieTag.Run
                 var feet = Level.World(local.X, local.Y);
                 if (Level.Wading(feet))
                 {
-                    sound.Play("squelch", 0.8);
+                    if (Settings.Sound.Footsteps) sound.Play("squelch", 0.8);
                     Level.Splash(feet);
                     Haptic(0.2f, 0.06f);
                 }
-                else sound.Play(zombie ? "zstep" : foot ? "step1" : "step2", zombie ? 0.55 : 0.4);
+                else if (Settings.Sound.Footsteps) sound.Play(zombie ? "zstep" : foot ? "step1" : "step2", zombie ? 0.55 : 0.4);
             }
 
             var left = (int)Math.Ceiling((Engine.ReleaseAt - now) / 1000);

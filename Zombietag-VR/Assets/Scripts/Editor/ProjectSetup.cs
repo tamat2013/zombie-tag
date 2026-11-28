@@ -2,6 +2,7 @@
 // art, scenes and build list. Run from the menu "Zombie Tag > Setup Project" or in batch mode:
 //   Unity -batchmode -quit -projectPath Zombietag-VR -executeMethod ZombieTag.EditorTools.ProjectSetup.Run
 using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Build;
@@ -12,6 +13,7 @@ using UnityEditor.XR.OpenXR.Features;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 using UnityEngine.XR.Management;
 using UnityEngine.XR.OpenXR;
 using UnityEngine.XR.OpenXR.Features.Interactions;
@@ -37,15 +39,50 @@ namespace ZombieTag.EditorTools
             if (BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android)) XR(BuildTargetGroup.Android);
             else Debug.LogWarning("[Setup] Android Build Support is not installed: Quest builds are not set up yet.");
             ArtSetup.Run();
+            MenuPanelAsset();
             SharedDataPostprocessor.Refresh();
             Scenes();
             AssetDatabase.SaveAssets();
             Debug.Log("[Setup] Zombie Tag VR project setup done.");
         }
 
+        const string MenuPanelPath = "Assets/Resources/Menu/MenuPanel.asset";
+
+        /** The UI Toolkit panel the menus are drawn with, and the default theme it needs. */
+        static void MenuPanelAsset()
+        {
+            const string themePath = "Assets/Resources/Menu/MenuTheme.tss";
+            if (!File.Exists(themePath))
+            {
+                File.WriteAllText(themePath, "@import url(\"unity-theme://default\");\n");
+                AssetDatabase.ImportAsset(themePath);
+            }
+            var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(MenuPanelPath);
+            if (panel == null)
+            {
+                panel = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(panel, MenuPanelPath);
+            }
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(themePath);
+            // Blend see-through colors as a web page does, so the menus match the regular game (MenuPanel decodes it).
+            panel.forceGammaRendering = true;
+            EditorUtility.SetDirty(panel);
+            AdvancedText();
+        }
+
+        /** Hebrew, Arabic and Hindi are only shaped right by the advanced text generator, which is off by default. */
+        static void AdvancedText()
+        {
+            var settings = System.Type.GetType("UnityEditor.UIElements.UIToolkitProjectSettings, UnityEditor.UIElementsModule")
+                ?? throw new System.InvalidOperationException("UIToolkitProjectSettings not found");
+            var enabled = settings.GetProperty("enableAdvancedText", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                ?? throw new System.InvalidOperationException("enableAdvancedText not found");
+            enabled.SetValue(null, true);
+        }
+
         /** True once Run() has produced everything the scenes need. */
         public static bool IsSetUp => File.Exists(MenuScene) && File.Exists(RunScene) && File.Exists("Assets/Resources/SharedDataBundle.asset")
-            && File.Exists(ArtSetup.LibraryPath);
+            && File.Exists(ArtSetup.LibraryPath) && File.Exists(MenuPanelPath);
 
         /** The VR version number always equals `version` in ../app.json. */
         static void Version()

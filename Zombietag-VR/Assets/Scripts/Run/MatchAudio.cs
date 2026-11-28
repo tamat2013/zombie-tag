@@ -1,30 +1,49 @@
-// The regular game's sound effects, played in 3D. How loud each one is follows the same rules as the regular game;
-// the position only adds the direction it comes from.
+// The regular game's sound effects, played in 3D. How loud each one is follows the same rules as the regular game,
+// including the player's sound settings; the position adds the direction it comes from. With spatial audio on, a sound
+// from behind the head or from the other side of a wall is also muffled.
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using ZombieTag.Services;
 
 namespace ZombieTag.Run
 {
     public sealed class MatchAudio
     {
-        // Default volumes of the regular game's sound settings (the settings screen is not ported yet).
-        const float Sfx = 0.8f, Music = 0.5f;
+        const float Open = 22000;
 
+        readonly Transform head;
+        readonly Func<Vector3, Vector3, float, float> reach;
+        readonly bool spatial;
+        readonly float sfx, behindHz, wallHz;
         readonly Transform root;
         readonly AudioSource flat, music;
         readonly List<AudioSource> pool = new List<AudioSource>();
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         int next;
 
-        public MatchAudio()
+        /** `reach` says how far a sound gets from a point toward a direction (LevelBuilder.SoundReach). */
+        public MatchAudio(Transform head, Func<Vector3, Vector3, float, float> reach)
         {
+            this.head = head;
+            this.reach = reach;
+            var prefs = Settings.Sound;
+            sfx = prefs.Muted ? 0 : (float)prefs.Sfx;
+            spatial = Settings.Vr.SpatialAudio;
+            behindHz = (float)Settings.Data.Vr["spatial"]["behindHz"];
+            wallHz = (float)Settings.Data.Vr["spatial"]["wallHz"];
             root = new GameObject("Audio").transform;
             flat = Source("Flat", 0);
             music = Source("Music", 0);
-            for (int i = 0; i < 12; i++) pool.Add(Source("3D", 1));
+            for (int i = 0; i < 12; i++)
+            {
+                var source = Source("3D", spatial ? 1 : 0);
+                if (spatial) source.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = Open;
+                pool.Add(source);
+            }
             music.clip = Clip("music-game");
             music.loop = true;
-            music.volume = Music * 0.5f;
+            music.volume = prefs.Muted ? 0 : (float)(prefs.Music * (double)Settings.Data.Ui["musicGains"]["game"]);
             music.Play();
         }
 
@@ -110,19 +129,45 @@ namespace ZombieTag.Run
         public void Play(string id, double volume = 1)
         {
             var c = Clip(id);
-            if (c != null && volume > 0.01) flat.PlayOneShot(c, (float)volume * Sfx);
+            if (c != null && volume > 0.01 && sfx > 0) flat.PlayOneShot(c, Mathf.Min(1, (float)volume * sfx));
         }
 
         /** A sound coming from a place in the level. */
         public void At(string id, Vector3 position, double volume)
         {
             var c = Clip(id);
-            if (c == null || volume <= 0.01) return;
+            if (c == null || volume <= 0.01 || sfx <= 0) return;
             var s = pool[next++ % pool.Count];
             s.transform.position = position;
             s.clip = c;
-            s.volume = (float)volume * Sfx;
+            s.volume = Mathf.Min(1, (float)volume * sfx);
+            Muffle(s);
             s.Play();
+        }
+
+        /** The head turns while a sound is playing, so what muffles it is looked at again every frame. */
+        public void Tick()
+        {
+            if (!spatial) return;
+            foreach (var s in pool)
+                if (s.isPlaying) Muffle(s);
+        }
+
+        void Muffle(AudioSource s)
+        {
+            if (!spatial) return;
+            var from = head.position;
+            var to = s.transform.position;
+            to.y = Mathf.Max(to.y, 0.15f); // a sound on the floor is not "behind" the floor
+            var way = to - from;
+            var far = way.magnitude;
+            var cutoff = Open;
+            if (far > 0.3f)
+            {
+                if (Vector3.Dot(head.forward, way / far) < 0) cutoff = behindHz;
+                if (reach(from, way / far, far) < far - 0.3f) cutoff = wallHz;
+            }
+            s.GetComponent<AudioLowPassFilter>().cutoffFrequency = cutoff;
         }
 
         public void StopMusic() => music.Stop();

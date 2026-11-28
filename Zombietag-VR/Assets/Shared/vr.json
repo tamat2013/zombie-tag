@@ -1,0 +1,38 @@
+{
+  "defaults": {
+    "spatialAudio": true,
+    "turn": "snap",
+    "snapAngle": 45,
+    "turnSpeed": 90,
+    "moveBy": "head",
+    "vignette": true,
+    "seated": false,
+    "realJump": true,
+    "flashlightHand": "right"
+  },
+  "snapAngles": [
+    30,
+    45,
+    90
+  ],
+  "turnSpeeds": [
+    {
+      "value": 60,
+      "label": "Slow"
+    },
+    {
+      "value": 90,
+      "label": "Medium"
+    },
+    {
+      "value": 150,
+      "label": "Fast"
+    }
+  ],
+  "standingEyeM": 1.65,
+  "vignetteStrength": 0.65,
+  "spatial": {
+    "behindHz": 6000,
+    "wallHz": 1200
+  }
+}

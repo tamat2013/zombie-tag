@@ -10,6 +10,9 @@ import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_
 import { STORIES } from '../src/data/stories.ts';
 import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
 import { VR_JUMP } from '../src/data/vrJump.ts';
+import { VR_SETTINGS } from '../src/data/vrSettings.ts';
+import { VR_ROWS } from '../src/data/vrStrings.ts';
+import { buildVrUi } from './vr-ui.ts';
 import { DAILY_POOL, WEEKLY_POOL } from '../src/logic/missions.ts';
 import { TASK_INFO } from '../src/tasks/taskInfo.ts';
 import { ACHIEVEMENTS, CURE_COINS, CURE_XP, MAX_LEVEL, TASK_COINS, createDefaultProfile, xpToNext } from '../src/logic/progression.ts';
@@ -53,6 +56,8 @@ function strings(): Record<string, string> {
   LANGUAGES.forEach((lang, i) => {
     const table: Record<string, string> = {};
     for (const row of ROWS) if (row[i]) table[row[0]] = row[i];
+    // VR-only words never replace a translation the regular game already has.
+    for (const row of VR_ROWS) if (row[i] && !(row[0] in table)) table[row[0]] = row[i];
     files[`strings/${lang.code}.json`] = json(table);
   });
   return files;
@@ -122,6 +127,8 @@ export function buildVrData(): Record<string, string> {
     'stories.json': json({ stories: STORIES }),
     'character.json': json(VR_CHARACTER),
     'jump.json': json(VR_JUMP),
+    'vr.json': json(VR_SETTINGS),
+    'ui.json': json(buildVrUi()),
     // A fresh account. uid, name, email, creation time and the mission period are filled in by the game.
     'profile.json': json({
       ...createDefaultProfile('', '', '', 0),

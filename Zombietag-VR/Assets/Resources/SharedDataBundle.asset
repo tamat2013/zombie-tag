@@ -81,5 +81,9 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: 9f47ca4d47981334a908c55715bc929e, type: 3}
   - path: tournaments.json
     asset: {fileID: 4900000, guid: a090b1ac00b47834db2884f4d84455c3, type: 3}
+  - path: ui.json
+    asset: {fileID: 4900000, guid: 0cb9b97ed7063e9429555c27df00ded3, type: 3}
   - path: upgrades.json
     asset: {fileID: 4900000, guid: 256e5b53f79779247917c66f83b043a0, type: 3}
+  - path: vr.json
+    asset: {fileID: 4900000, guid: aeb142885f1c4be4787ee8f64b005fee, type: 3}

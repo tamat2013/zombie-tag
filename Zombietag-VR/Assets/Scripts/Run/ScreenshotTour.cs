@@ -10,6 +10,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using ZombieTag.Core;
+using ZombieTag.Services;
+using ZombieTag.UI;
 using Grid = ZombieTag.Core.Grid;
 
 namespace ZombieTag.Run
@@ -29,6 +31,25 @@ namespace ZombieTag.Run
 
         sealed class Runner : MonoBehaviour
         {
+            /** The settings pages and one right-to-left language; the saved language is put back. */
+            IEnumerator MenuPages(MenuBootstrap menu)
+            {
+                var language = Settings.Language;
+                var steps = new (string Press, string Shot)[]
+                {
+                    ("Settings", "1f-settings"), ("VR", "1g-settings-vr"), ("General", null), ("lang-he", "1h-settings-he"),
+                    ("VR", "1i-settings-vr-he"), ("Home", "1j-home-he"), ("Skins", "1k-character-he"), ("Back", null),
+                    ("Settings", null), ("General", null), ("lang-ja", "1l-settings-ja"), ("lang-hi", "1m-settings-hi"),
+                    ("lang-ar", "1n-settings-ar"), ("lang-" + language, null), ("Home", null),
+                };
+                foreach (var (press, shot) in steps)
+                {
+                    menu.PressByName(press);
+                    yield return Frames(15);
+                    if (shot != null) yield return Shot(shot);
+                }
+            }
+
             public string dir;
             MatchRunner match;
             XROrigin origin;
@@ -37,7 +58,9 @@ namespace ZombieTag.Run
             {
                 Directory.CreateDirectory(dir);
                 yield return Frames(60);
-                yield return Shot("1-menu");
+                yield return Shot("1-home");
+                var menu = FindAnyObjectByType<MenuBootstrap>();
+                yield return MenuPages(menu);
 
                 // Enter the match the way a player on a PC does, so the input path is checked too.
                 InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -48,7 +71,7 @@ namespace ZombieTag.Run
                 // The character editor, used with the keys: open it, change a few things, try a bite, close it.
                 var chosen = PlayerPrefs.GetString(AvatarLook.SaveKey, "");
                 PlayerPrefs.DeleteKey(AvatarLook.SaveKey);
-                yield return Keys(keyboard, Key.RightArrow, Key.Space);
+                menu.PressByName("Skins");
                 yield return Frames(20);
                 yield return Shot("1b-character");
                 // Heavier, long blond hair, a beard, a coat and glasses.
@@ -59,7 +82,7 @@ namespace ZombieTag.Run
                 yield return Frames(20);
                 yield return Shot("1c-character-changed");
                 Debug.Log($"[ScreenshotTour] Saved look: {PlayerPrefs.GetString(AvatarLook.SaveKey)}");
-                yield return Keys(keyboard, Key.DownArrow, Key.Space); // preview a bite
+                menu.PressByName("Bite"); // preview a bite
                 yield return Frames(20);
                 yield return Shot("1d-bitten");
                 yield return PreviewClose("Bite_Neck_L", "1d-bite-close");
@@ -87,6 +110,10 @@ namespace ZombieTag.Run
                 yield return Shot("3-match-start");
                 yield return new WaitForSeconds(9f);
                 yield return Shot("4-match-running");
+                match.PreviewVignette = true;
+                yield return new WaitForSeconds(0.5f);
+                yield return Shot("4b-vignette");
+                match.PreviewVignette = false;
                 var engine = match.Engine;
                 var local = engine.Local;
                 Debug.Log($"[ScreenshotTour] survivors {engine.SurvivorCount} zombies {engine.ZombieCount} time left {engine.TimeLeftMs}");
