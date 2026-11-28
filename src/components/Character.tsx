@@ -14,6 +14,7 @@ interface Props {
   facing?: number; // radians, eyes look this way
   shielded?: boolean;
   ghosted?: boolean;
+  emblem?: boolean; // the game's symbol: always the original clean drawing, without dirt, hair or face details
 }
 
 function mix(hex: string, other: string, t: number): string {
@@ -54,7 +55,7 @@ const LOCKS: [number, number, number, number, number][] = [
   [0.83, 0.12, 0.11, 0.26, -18],
 ];
 
-function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shielded, ghosted }: Props) {
+function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shielded, ghosted, emblem }: Props) {
   const zombie = role === 'zombie';
   const body = zombie ? mix(skin.body, '#6b8f3a', 0.55) : skin.body;
   const accent = zombie ? mix(skin.accent, '#2d3b16', 0.5) : skin.accent;
@@ -64,7 +65,7 @@ function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shie
   const eyeSize = size * 0.2;
   const eyeColor = zombie ? '#d4ff3a' : '#ffffff';
   const pupil = zombie ? '#ff2a2a' : '#111';
-  const iris = zombie ? 'transparent' : '#7a5220';
+  const iris = zombie || emblem ? 'transparent' : '#7a5220';
   const hair = zombie ? mix(hairColor(skin.id), '#4c5046', 0.55) : hairColor(skin.id);
   const strand = mix(hair, '#ffffff', 0.16);
 
@@ -73,10 +74,10 @@ function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shie
     return (
       <View key={left} style={[styles.eye, style, { backgroundColor: eyeColor, borderRadius: eyeSize / 2 }]}>
         <View style={[styles.iris, { width: eyeSize * 0.64, height: eyeSize * 0.64, borderRadius: eyeSize, backgroundColor: iris, transform: [{ translateX: lookX }, { translateY: lookY }] }]}>
-          <View style={{ width: eyeSize * 0.38, height: eyeSize * 0.38, borderRadius: eyeSize, backgroundColor: pupil }} />
-          {zombie ? null : <View style={[styles.abs, { left: eyeSize * 0.14, top: eyeSize * 0.1, width: eyeSize * 0.16, height: eyeSize * 0.16, borderRadius: eyeSize, backgroundColor: '#fff' }]} />}
+          <View style={{ width: eyeSize * (emblem ? 0.45 : 0.38), height: eyeSize * (emblem ? 0.45 : 0.38), borderRadius: eyeSize, backgroundColor: pupil }} />
+          {zombie || emblem ? null : <View style={[styles.abs, { left: eyeSize * 0.14, top: eyeSize * 0.1, width: eyeSize * 0.16, height: eyeSize * 0.16, borderRadius: eyeSize, backgroundColor: '#fff' }]} />}
         </View>
-        <View style={[styles.abs, { top: -size * 0.012, left: -size * 0.008, right: -size * 0.008, height: size * 0.03, borderRadius: size, backgroundColor: 'rgba(30, 16, 12, 0.8)' }]} />
+        {emblem ? null : <View style={[styles.abs, { top: -size * 0.012, left: -size * 0.008, right: -size * 0.008, height: size * 0.03, borderRadius: size, backgroundColor: 'rgba(30, 16, 12, 0.8)' }]} />}
         {skin.eyes === 'angry' ? (
           <View style={[styles.brow, { width: eyeSize * 1.1, height: size * 0.05, top: -size * 0.04, backgroundColor: accent, transform: [{ rotate: left < r ? '20deg' : '-20deg' }] }]} />
         ) : null}
@@ -105,18 +106,22 @@ function CharacterImpl({ skin, size, role = 'survivor', outfit, facing = 0, shie
         {skin.pattern === 'ring' ? (
           <View style={[styles.abs, { top: size * 0.1, left: size * 0.1, right: size * 0.1, bottom: size * 0.1, borderRadius: size, borderWidth: size * 0.05, borderColor: accent, opacity: 0.7 }]} />
         ) : null}
-        <View style={[styles.abs, { left: -size * 0.08, top: -size * 0.16, width: size * 1.16, height: size * 0.34, borderBottomLeftRadius: size * 0.2, borderBottomRightRadius: size * 0.42, backgroundColor: hair }]} />
-        {LOCKS.map(([left, top, width, height, turn], i) => (
-          <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: hair, transform: [{ rotate: `${turn}deg` }] }]} />
-        ))}
-        {[0.16, 0.34, 0.52, 0.72].map((left, i) => (
-          <View key={left} style={[styles.abs, { left: size * left, top: size * (0.07 + 0.015 * (i % 2)), width: size * 0.17, height: Math.max(0.8, size * 0.022), borderRadius: size, backgroundColor: strand, transform: [{ rotate: '-24deg' }] }]} />
-        ))}
-        <View style={[styles.abs, { top: size * 0.52, left: size * 0.46, width: size * 0.08, height: size * 0.05, borderRadius: size, backgroundColor: 'rgba(40, 15, 8, 0.3)' }]} />
-        {zombie ? null : <View style={[styles.abs, { top: size * 0.64, left: size * 0.39, width: size * 0.22, height: size * 0.055, borderRadius: size, backgroundColor: 'rgba(94, 28, 28, 0.85)' }]} />}
-        {(zombie ? [...GRIME, ...BLOOD] : GRIME).map(([left, top, width, height, color], i) => (
-          <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: color, transform: [{ rotate: `${i * 37}deg` }] }]} />
-        ))}
+        {emblem ? null : (
+          <>
+            <View style={[styles.abs, { left: -size * 0.08, top: -size * 0.16, width: size * 1.16, height: size * 0.34, borderBottomLeftRadius: size * 0.2, borderBottomRightRadius: size * 0.42, backgroundColor: hair }]} />
+            {LOCKS.map(([left, top, width, height, turn], i) => (
+              <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: hair, transform: [{ rotate: `${turn}deg` }] }]} />
+            ))}
+            {[0.16, 0.34, 0.52, 0.72].map((left, i) => (
+              <View key={left} style={[styles.abs, { left: size * left, top: size * (0.07 + 0.015 * (i % 2)), width: size * 0.17, height: Math.max(0.8, size * 0.022), borderRadius: size, backgroundColor: strand, transform: [{ rotate: '-24deg' }] }]} />
+            ))}
+            <View style={[styles.abs, { top: size * 0.52, left: size * 0.46, width: size * 0.08, height: size * 0.05, borderRadius: size, backgroundColor: 'rgba(40, 15, 8, 0.3)' }]} />
+            {zombie ? null : <View style={[styles.abs, { top: size * 0.64, left: size * 0.39, width: size * 0.22, height: size * 0.055, borderRadius: size, backgroundColor: 'rgba(94, 28, 28, 0.85)' }]} />}
+            {(zombie ? [...GRIME, ...BLOOD] : GRIME).map(([left, top, width, height, color], i) => (
+              <View key={i} style={[styles.abs, { left: size * left, top: size * top, width: size * width, height: size * height, borderRadius: size, backgroundColor: color, transform: [{ rotate: `${i * 37}deg` }] }]} />
+            ))}
+          </>
+        )}
         {zombie ? (
           <View style={[styles.abs, { top: size * 0.62, left: size * 0.28, width: size * 0.44, height: size * 0.06, backgroundColor: '#3a1010' }]}>
             {[0, 1, 2, 3].map((i) => (

@@ -82,9 +82,9 @@ export function AuthScreen() {
   const hero = (
     <View style={styles.hero}>
       <View style={styles.heroChars}>
-        <Character skin={BUILT_IN_SKINS[0]} size={compact ? 30 : 64} />
-        <Character skin={BUILT_IN_SKINS[9]} size={compact ? 38 : 78} role="zombie" />
-        <Character skin={BUILT_IN_SKINS[1]} size={compact ? 30 : 64} />
+        <Character skin={BUILT_IN_SKINS[0]} size={compact ? 30 : 64} emblem />
+        <Character skin={BUILT_IN_SKINS[9]} size={compact ? 38 : 78} role="zombie" emblem />
+        <Character skin={BUILT_IN_SKINS[1]} size={compact ? 30 : 64} emblem />
       </View>
       <Text style={[styles.title, compact && styles.titlePhone]}>Zombie Outbreak</Text>
       {compact ? null : <Text style={styles.tagline}>Survive 10 minutes... or become one of them</Text>}
