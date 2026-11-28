@@ -277,13 +277,15 @@ export interface AchievementDef {
   badge: string;
   coins: number;
   medals: number;
+  /** What `progress` counts: a lifetime stat, the player level or the number of skins. */
+  stat: StatKey | 'level' | 'skins';
   check: (p: Profile) => boolean;
   progress: (p: Profile) => [number, number];
 }
 
 function statAch(id: string, title: string, badge: string, stat: StatKey, target: number, coins: number, medals: number, description: string): AchievementDef {
   return {
-    id, title, badge, coins, medals, description,
+    id, title, badge, coins, medals, description, stat,
     check: (p) => p.stats[stat] >= target,
     progress: (p) => [Math.min(p.stats[stat], target), target],
   };
@@ -305,12 +307,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   statAch('designer', 'Fashion Designer', '🎨', 'skinsCreated', 1, 100, 0, 'Create your own skin'),
   statAch('architect', 'Architect', '🗺️', 'mapsCreated', 1, 150, 1, 'Create your own map'),
   {
-    id: 'level_10', title: 'Veteran', badge: '🔟', coins: 500, medals: 3, description: 'Reach level 10',
+    id: 'level_10', title: 'Veteran', badge: '🔟', coins: 500, medals: 3, stat: 'level', description: 'Reach level 10',
     check: (p) => levelInfo(p.xp).level >= 10,
     progress: (p) => [Math.min(levelInfo(p.xp).level, 10), 10],
   },
   {
-    id: 'collector', title: 'Collector', badge: '👕', coins: 400, medals: 2, description: 'Own 6 skins',
+    id: 'collector', title: 'Collector', badge: '👕', coins: 400, medals: 2, stat: 'skins', description: 'Own 6 skins',
     check: (p) => p.ownedSkins.length + p.customSkins.length >= 6,
     progress: (p) => [Math.min(p.ownedSkins.length + p.customSkins.length, 6), 6],
   },

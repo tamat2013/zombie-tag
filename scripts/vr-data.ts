@@ -4,7 +4,7 @@
 import * as C from '../src/engine/constants.ts';
 import { ABILITIES, DEFAULT_LOADOUT, FREE_ABILITIES, LEAP_DISTANCE, LUNGE_DISTANCE, MAX_LOADOUT } from '../src/engine/abilities.ts';
 import { BOT_LEVELS, BOT_NAMES, TASK_DURATION_SEC } from '../src/engine/bots.ts';
-import { ABILITY_PRICES, MEDAL_TO_COINS, OUTFITS, UPGRADES, ZOMBIE_FILTERS } from '../src/data/catalog.ts';
+import { ABILITY_PRICES, MEDAL_TO_COINS, OUTFITS, UPGRADES, ZOMBIE_FILTERS, upgradeMinLevel, upgradePrice } from '../src/data/catalog.ts';
 import { ASCII_TO_TILE, BUILT_IN_MAPS, mapToAscii } from '../src/data/maps.ts';
 import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_COLOR_PALETTE, SKIN_POWERS, STARTER_SKINS } from '../src/data/skins.ts';
 import { STORIES } from '../src/data/stories.ts';
@@ -12,10 +12,10 @@ import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
 import { DAILY_POOL, WEEKLY_POOL } from '../src/logic/missions.ts';
 import { TASK_INFO } from '../src/tasks/taskInfo.ts';
 import { ACHIEVEMENTS, CURE_COINS, CURE_XP, MAX_LEVEL, TASK_COINS, createDefaultProfile, xpToNext } from '../src/logic/progression.ts';
-import { CHAMPION_POINTS, GROUP_JOIN_MS, PRIZE_LABELS, TOURNAMENT_GROUPS, getTournaments } from '../src/logic/tournaments.ts';
+import { CHAMPION_POINTS, GROUP_JOIN_MS, PRIZE_LABELS, RIVALS, TOURNAMENT_GROUPS, getTournaments } from '../src/logic/tournaments.ts';
 import { RATING_FIRST_ASK_MS, RATING_REPEAT_MS, REVIEW_MAX } from '../src/logic/rating.ts';
 import { DEFAULT_SOUND_SETTINGS, VOLUME_STEPS } from '../src/logic/soundSettings.ts';
-import { BOARD_METRICS, BOARD_SIZE } from '../src/logic/leaderboard.ts';
+import { BOARD_METRICS, BOARD_SIZE, NAME_MAX, simulatedPlayers } from '../src/logic/leaderboard.ts';
 import { LANGUAGES } from '../src/i18n/languages.ts';
 import { isRtl } from '../src/i18n/direction.ts';
 import { ROWS } from '../src/i18n/strings.ts';
@@ -42,8 +42,8 @@ function tournamentKinds() {
 
 function achievements() {
   const empty = createDefaultProfile('x', 'x', '', 0);
-  return ACHIEVEMENTS.map(({ id, title, description, badge, coins, medals, progress }) => ({
-    id, title, description, badge, coins, medals, target: progress(empty)[1],
+  return ACHIEVEMENTS.map(({ id, title, description, badge, coins, medals, stat, progress }) => ({
+    id, title, description, badge, coins, medals, stat, target: progress(empty)[1],
   }));
 }
 
@@ -70,7 +70,14 @@ export function buildVrData(): Record<string, string> {
     }),
     'tasks.json': json({ tasks: TASK_INFO }),
     'bots.json': json({ levels: BOT_LEVELS, taskDurationSec: TASK_DURATION_SEC, names: BOT_NAMES }),
-    'upgrades.json': json({ upgrades: UPGRADES }),
+    'upgrades.json': json({
+      // prices[n] and minLevels[n]: what buying level n+1 costs and the player level it needs.
+      upgrades: UPGRADES.map((u) => ({
+        ...u,
+        prices: Array.from({ length: u.maxLevel }, (_, i) => upgradePrice(u, i)),
+        minLevels: Array.from({ length: u.maxLevel }, (_, i) => upgradeMinLevel(i)),
+      })),
+    }),
     'skins.json': json({
       skins: BUILT_IN_SKINS,
       powers: SKIN_POWERS,
@@ -94,6 +101,7 @@ export function buildVrData(): Record<string, string> {
       championPoints: CHAMPION_POINTS,
       prizeLabels: PRIZE_LABELS,
       kinds: tournamentKinds(),
+      rivals: RIVALS,
     }),
     'rewards.json': json({
       maxLevel: MAX_LEVEL,
@@ -107,11 +115,16 @@ export function buildVrData(): Record<string, string> {
       defaultSound: DEFAULT_SOUND_SETTINGS,
       volumeSteps: VOLUME_STEPS,
       rating: { firstAskMs: RATING_FIRST_ASK_MS, repeatMs: RATING_REPEAT_MS, reviewMax: REVIEW_MAX },
-      leaderboard: { size: BOARD_SIZE, metrics: BOARD_METRICS },
+      leaderboard: { size: BOARD_SIZE, metrics: BOARD_METRICS, nameMax: NAME_MAX, simulated: simulatedPlayers() },
     }),
     'languages.json': json({ languages: LANGUAGES.map((l) => ({ ...l, rtl: isRtl(l.code) })) }),
     'stories.json': json({ stories: STORIES }),
     'character.json': json(VR_CHARACTER),
+    // A fresh account. uid, name, email, creation time and the mission period are filled in by the game.
+    'profile.json': json({
+      ...createDefaultProfile('', '', '', 0),
+      missions: { ...createDefaultProfile('', '', '', 0).missions, dailyKey: '', weeklyKey: '' },
+    }),
     ...strings(),
   };
 }

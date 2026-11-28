@@ -1,0 +1,122 @@
+{
+  "uid": "",
+  "displayName": "",
+  "email": "",
+  "xp": 0,
+  "coins": 300,
+  "medals": 0,
+  "ownedSkins": [
+    "rookie",
+    "camper"
+  ],
+  "selectedSkinId": "rookie",
+  "customSkins": [],
+  "ownedOutfits": [],
+  "equippedOutfit": null,
+  "ownedAbilities": [
+    "sprint",
+    "scan",
+    "medic",
+    "dash",
+    "zombieVision"
+  ],
+  "loadout": {
+    "survivor": [
+      "sprint",
+      "scan",
+      "medic"
+    ],
+    "zombie": [
+      "dash",
+      "zombieVision"
+    ]
+  },
+  "upgrades": {
+    "speed": 0,
+    "cooldown": 0,
+    "vision": 0,
+    "taskSpeed": 0,
+    "reach": 0,
+    "stealth": 0,
+    "firstAid": 0,
+    "rotLegs": 0,
+    "deadEyes": 0,
+    "keenEars": 0,
+    "bloodPump": 0
+  },
+  "ownedFilters": [
+    "classic"
+  ],
+  "equippedFilter": "classic",
+  "stats": {
+    "matchesPlayed": 0,
+    "wins": 0,
+    "survivorWins": 0,
+    "zombieWins": 0,
+    "tasksCompleted": 0,
+    "infections": 0,
+    "secondsSurvived": 0,
+    "abilitiesUsed": 0,
+    "obstacleRuns": 0,
+    "obstacleGolds": 0,
+    "tournamentMatches": 0,
+    "skinsCreated": 0,
+    "mapsCreated": 0,
+    "wiresTasks": 0,
+    "machineTasks": 0,
+    "downloadTasks": 0,
+    "trashTasks": 0,
+    "temperatureTasks": 0
+  },
+  "missions": {
+    "dailyKey": "",
+    "dailyBaseline": {
+      "matchesPlayed": 0,
+      "wins": 0,
+      "survivorWins": 0,
+      "zombieWins": 0,
+      "tasksCompleted": 0,
+      "infections": 0,
+      "secondsSurvived": 0,
+      "abilitiesUsed": 0,
+      "obstacleRuns": 0,
+      "obstacleGolds": 0,
+      "tournamentMatches": 0,
+      "skinsCreated": 0,
+      "mapsCreated": 0,
+      "wiresTasks": 0,
+      "machineTasks": 0,
+      "downloadTasks": 0,
+      "trashTasks": 0,
+      "temperatureTasks": 0
+    },
+    "dailyClaimed": [],
+    "weeklyKey": "",
+    "weeklyBaseline": {
+      "matchesPlayed": 0,
+      "wins": 0,
+      "survivorWins": 0,
+      "zombieWins": 0,
+      "tasksCompleted": 0,
+      "infections": 0,
+      "secondsSurvived": 0,
+      "abilitiesUsed": 0,
+      "obstacleRuns": 0,
+      "obstacleGolds": 0,
+      "tournamentMatches": 0,
+      "skinsCreated": 0,
+      "mapsCreated": 0,
+      "wiresTasks": 0,
+      "machineTasks": 0,
+      "downloadTasks": 0,
+      "trashTasks": 0,
+      "temperatureTasks": 0
+    },
+    "weeklyClaimed": []
+  },
+  "achievements": [],
+  "bestObstacleTimes": {},
+  "obstacleMedals": {},
+  "tournaments": {},
+  "createdAt": 0
+}

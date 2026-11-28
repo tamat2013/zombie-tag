@@ -208,7 +208,7 @@ function seeded(seed: number) {
   };
 }
 
-const RIVALS = ['ZombieKing', 'NightNinja', 'Survivor99', 'DrDeath', 'BrainEater', 'TheShadow', 'Rex_IL', 'ZombieQueen', 'Speedy', 'SuperHero'];
+export const RIVALS = ['ZombieKing', 'NightNinja', 'Survivor99', 'DrDeath', 'BrainEater', 'TheShadow', 'Rex_IL', 'ZombieQueen', 'Speedy', 'SuperHero'];
 
 /** Offline-mode rivals whose scores grow over the tournament window. */
 export function simulatedRivals(t: Tournament, now: number): LeaderboardEntry[] {

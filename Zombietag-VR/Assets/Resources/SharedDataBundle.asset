@@ -19,6 +19,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: e053ebe96f67f1e46ad452b08c79569c, type: 3}
   - path: bots.json
     asset: {fileID: 4900000, guid: 252c083a4374aea4682f515400e8b1db, type: 3}
+  - path: character.json
+    asset: {fileID: 4900000, guid: 29c74a0212b3b6847a10cf6a70ea4b0b, type: 3}
   - path: constants.json
     asset: {fileID: 4900000, guid: 51cc6c6f8a26026498b4ae1ed6630645, type: 3}
   - path: filters.json
@@ -31,6 +33,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: 0a924fb9839a0d44e8f22f6418911b0f, type: 3}
   - path: outfits.json
     asset: {fileID: 4900000, guid: 779a0185da284524986f0c4412e32d26, type: 3}
+  - path: profile.json
+    asset: {fileID: 4900000, guid: cfc79fb7cf2ed41449f52ac76a534980, type: 3}
   - path: rewards.json
     asset: {fileID: 4900000, guid: 6005cfedba967c546bd66ce3571252cb, type: 3}
   - path: settings.json

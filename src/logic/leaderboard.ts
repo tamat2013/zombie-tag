@@ -19,7 +19,7 @@ export interface PlayerBoardEntry {
 }
 
 export const BOARD_SIZE = 50;
-const NAME_MAX = 30;
+export const NAME_MAX = 30;
 
 export function boardEntryOf(p: Profile): PlayerBoardEntry {
   const whole = (n: number) => Math.max(0, Math.floor(Number.isFinite(n) ? n : 0));

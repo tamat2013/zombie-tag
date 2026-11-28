@@ -19,6 +19,117 @@
       "wins",
       "infections",
       "tasks"
+    ],
+    "nameMax": 30,
+    "simulated": [
+      {
+        "uid": "rival-0",
+        "name": "ZombieKing",
+        "xp": 9000,
+        "wins": 164,
+        "infections": 409,
+        "tasks": 563,
+        "isBot": true
+      },
+      {
+        "uid": "rival-1",
+        "name": "NightNinja",
+        "xp": 5866,
+        "wins": 109,
+        "infections": 269,
+        "tasks": 373,
+        "isBot": true
+      },
+      {
+        "uid": "rival-2",
+        "name": "Survivor99",
+        "xp": 4406,
+        "wins": 84,
+        "infections": 204,
+        "tasks": 280,
+        "isBot": true
+      },
+      {
+        "uid": "rival-3",
+        "name": "DrDeath",
+        "xp": 3411,
+        "wins": 63,
+        "infections": 161,
+        "tasks": 217,
+        "isBot": true
+      },
+      {
+        "uid": "rival-4",
+        "name": "BrainEater",
+        "xp": 2888,
+        "wins": 56,
+        "infections": 139,
+        "tasks": 184,
+        "isBot": true
+      },
+      {
+        "uid": "rival-5",
+        "name": "TheShadow",
+        "xp": 2535,
+        "wins": 46,
+        "infections": 116,
+        "tasks": 160,
+        "isBot": true
+      },
+      {
+        "uid": "rival-6",
+        "name": "Rex_IL",
+        "xp": 2123,
+        "wins": 41,
+        "infections": 100,
+        "tasks": 134,
+        "isBot": true
+      },
+      {
+        "uid": "rival-7",
+        "name": "ZombieQueen",
+        "xp": 1946,
+        "wins": 39,
+        "infections": 93,
+        "tasks": 122,
+        "isBot": true
+      },
+      {
+        "uid": "rival-8",
+        "name": "Speedy",
+        "xp": 1817,
+        "wins": 34,
+        "infections": 90,
+        "tasks": 120,
+        "isBot": true
+      },
+      {
+        "uid": "rival-9",
+        "name": "SuperHero",
+        "xp": 1558,
+        "wins": 31,
+        "infections": 71,
+        "tasks": 102,
+        "isBot": true
+      },
+      {
+        "uid": "rival-10",
+        "name": "Mike_Z",
+        "xp": 1490,
+        "wins": 27,
+        "infections": 70,
+        "tasks": 97,
+        "isBot": true
+      },
+      {
+        "uid": "rival-11",
+        "name": "LastOneLeft",
+        "xp": 1277,
+        "wins": 25,
+        "infections": 62,
+        "tasks": 83,
+        "isBot": true
+      }
     ]
   }
 }
