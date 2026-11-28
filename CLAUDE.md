@@ -5,16 +5,15 @@ This repository has **two versions of the same game**:
 - **Regular** (phone, web, Windows): Expo / React Native, code in `src/`. See `README.md`.
 - **VR** (Meta Quest, PC VR): Unity + Blender, everything in `Zombietag-VR/`. See `Zombietag-VR/CLAUDE.md` and `Zombietag-VR/PROMPT.md`.
 
-## The parity rule: every change goes into both versions
+## The parity rule: outside the match both versions, inside the match each on its own
 
-This rule has no exceptions.
-
-- Every feature, fix, balance change, new content (skin, outfit, ability, upgrade, filter, map, mission, achievement, tournament, string, sound event, setting, screen) and every removal is made in **both** the regular version and the VR version in the same task. A task is not done while only one version has the change.
-- If the request names only one version ("fix this on the phone", "add this in VR"), still make it in both, and say so in the reply. The one exception is code that only makes sense on one platform (touch joystick, keyboard keys, Android update APK, Electron, VR comfort settings, XR input, headset performance). Say in the reply which part was platform-only and why.
-- Game rules and numbers must stay identical. Data comes from one place: the regular game's TypeScript (`src/engine/constants.ts`, `src/data/`, `src/engine/abilities.ts`, `src/logic/`, `src/i18n/`). After changing any of it, run `npm run export:vr` (writes JSON into `Zombietag-VR/Assets/Shared/`) and, when engine behavior changed, regenerate the golden tests (`scripts/export-vr-golden.ts`) and update the C# port in `Zombietag-VR/Assets/Scripts/Core` or `Logic` until the Unity tests pass.
-- The menus of both versions look the same (same layout, colors, fonts, icons, texts, all 16 languages). A screen change in `src/screens/` or `src/components/` needs the same change in `Zombietag-VR/Assets/Scripts/UI/` and a new reference screenshot.
-- Gameplay presentation is different by design: the regular game is 2D top-down, the VR game is first-person 3D horror. A new gameplay element needs its 2D look in the regular game and its full 3D look (Blender model, animation, effects, spatial sound, haptics) in VR.
-- Before finishing, run the checks of both versions: `npm test` and `npm run typecheck` for the regular game, and the Unity EditMode tests for VR. Update `Zombietag-VR/PARITY.md` when a feature is added or changed.
+- **Outside the match** (menus and screens, accounts, profiles, shop, skins and outfits you can get, missions, achievements, tournaments, leaderboard, settings, strings and languages): every change and removal is made in **both** versions in the same task, even if the request names only one. The menus of both versions look the same. A screen change in `src/screens/` or `src/components/` needs the same change in `Zombietag-VR/Assets/Scripts/UI/` and a new reference screenshot.
+- **Inside the match** (what happens in the run: how characters, maps and effects look, sounds, controls, in-match HUD, tasks, feel): each version is changed **only on its own**. Change only the version the request is about and never carry it over to the other. If it is not clear which version is meant, ask. While the work is on VR, the 2D version must not change.
+- **Match rules and numbers** (speeds, cooldowns, abilities, win conditions): ask whether the change is for one version or both before making it. Do not change the other version through shared data (`npm run export:vr`) or the C# port without that answer.
+- The one other exception is code that only makes sense on one platform (touch joystick, keyboard keys, Android update APK, Electron, VR comfort settings, XR input, headset performance).
+- Say in the reply what changed in each version.
+- VR gets data from the regular game's TypeScript (`src/engine/constants.ts`, `src/data/`, `src/engine/abilities.ts`, `src/logic/`, `src/i18n/`) through `npm run export:vr`. After changing any of it, run the export and, when engine behavior changed, regenerate the golden tests (`scripts/export-vr-golden.ts`) and update the C# port until the Unity tests pass.
+- Before finishing, run the checks of the changed versions: `npm test` and `npm run typecheck` for the regular game, and the Unity EditMode tests for VR. Update `Zombietag-VR/PARITY.md` when a feature is added or changed.
 
 ## Accounts and multiplayer
 

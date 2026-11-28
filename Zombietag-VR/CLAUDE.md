@@ -2,17 +2,18 @@
 
 First-person 3D horror VR version of Zombie Tag. Unity 6 LTS (URP, OpenXR, XR Interaction Toolkit) for Meta Quest and PC VR; all models and animations made in Blender. The full brief is `PROMPT.md`; progress against it is tracked in `PARITY.md`.
 
-## The parity rule: every change goes into both versions
+## The parity rule: outside the match both versions, inside the match each on its own
 
-This rule has no exceptions.
-
-- This is the same game as the regular Zombie Tag in `../src/` (Expo / React Native) with 100% of its features. Every change made here is also made in the regular version in the same task, and every change to the regular version is also made here. A task is not done while only one version has it. Say in the reply what was changed in each version.
-- The only exception is code that only makes sense on one platform (XR input, comfort settings, headset performance, touch joystick, keyboard keys, Electron, Android APK update). Say in the reply what was platform-only and why.
+- This is the same game as the regular Zombie Tag in `../src/` (Expo / React Native) with 100% of its features. The full rule is in `../CLAUDE.md`.
+- **Outside the match** (menus, accounts, shop, skins, missions, tournaments, settings, texts): every change is made in both versions in the same task.
+- **Inside the match** (looks, sounds, controls, HUD, tasks, feel): change only the version the request is about. VR work in a match never changes the 2D version. If unclear, ask.
+- **Match rules and numbers:** ask whether a change is for one version or both before making it.
+- Say in the reply what was changed in each version.
 - Never type game numbers or texts into C# by hand. They come from the regular game through `npm run export:vr` (run in the repository root) into `Assets/Shared/`, which is generated: never edit it by hand. A new number or text goes into the regular game's TypeScript first, then gets exported.
 - `Assets/Scripts/Core` (engine) and `Assets/Scripts/Logic` are a line-by-line port of `../src/engine/` and `../src/logic/`, in plain C# without Unity types. When the TypeScript changes, change the port and regenerate the golden tests (`../scripts/export-vr-golden.ts`) until the EditMode tests pass.
 - Menus (everything outside a match) must look exactly like the regular game: same layout, colors (`../src/theme.ts`), fonts, icons, texts, 16 languages, RTL. Check with the reference screenshots in `Tests/Reference/`.
-- Inside a match everything is first-person 3D horror: real models, animations, lighting, fog, spatial audio and haptics. Game rules and balance never change for VR. If VR seems to need a rule change, ask the user, and make it in both versions.
-- Before finishing: Unity EditMode tests here, plus `npm test` and `npm run typecheck` in the repository root. Update `PARITY.md`.
+- Inside a match everything is first-person 3D horror: real models, animations, lighting, fog, spatial audio and haptics.
+- Before finishing: Unity EditMode tests here, plus `npm test` and `npm run typecheck` in the repository root if anything outside this folder changed. Update `PARITY.md`.
 
 ## Accounts and multiplayer
 
