@@ -60,6 +60,16 @@ namespace ZombieTag.Core
         }
     }
 
+    /** VR only: furniture standing on a floor tile, as a rectangle in engine pixels. Low ones can be jumped over. */
+    public struct Obstacle
+    {
+        public double MinX, MinY, MaxX, MaxY;
+        public bool Low;
+
+        public double Gap(double x, double y) =>
+            JsMath.Hypot(x - Math.Max(MinX, Math.Min(x, MaxX)), y - Math.Max(MinY, Math.Min(y, MaxY)));
+    }
+
     public sealed class Grid
     {
         public static readonly string[] TASK_TYPES = { "wires", "machine", "download", "trash", "temperature" };
@@ -173,17 +183,79 @@ namespace ZombieTag.Core
                 }
         }
 
-        /** Moves a circle with axis-separated collision so it slides along walls. */
-        public void MoveWithCollision(ref double x, ref double y, double dx, double dy)
+        // ---- Scenery (VR only: the regular game has none, and without any everything works as there) -------
+
+        readonly List<Obstacle> obstacles = new List<Obstacle>();
+
+        public IReadOnlyList<Obstacle> Obstacles => obstacles;
+
+        public void AddObstacle(Obstacle o) => obstacles.Add(o);
+
+        /**
+         * Pushes a circle out of the scenery. Low things are passed over while in the air, and a player who is already
+         * over one (landed on it) may walk off it.
+         */
+        void PushOut(ref double x, ref double y, double radius, bool airborne, double startX, double startY)
         {
+            foreach (var o in obstacles)
+            {
+                if (o.Low && (airborne || o.Gap(startX, startY) < radius - 0.5)) continue;
+                double cx = Math.Max(o.MinX, Math.Min(x, o.MaxX)), cy = Math.Max(o.MinY, Math.Min(y, o.MaxY));
+                double dx = x - cx, dy = y - cy, d = JsMath.Hypot(dx, dy);
+                if (d >= radius) continue;
+                if (d > 0)
+                {
+                    x = cx + dx / d * radius;
+                    y = cy + dy / d * radius;
+                    continue;
+                }
+                // The middle is inside: leave by the nearest side that is not into a wall.
+                var best = double.PositiveInfinity;
+                double bx = x, by = y;
+                foreach (var (px, py) in new[] { (o.MinX - radius, y), (o.MaxX + radius, y), (x, o.MinY - radius), (x, o.MaxY + radius) })
+                {
+                    var far = Math.Abs(px - x) + Math.Abs(py - y);
+                    if (far >= best || IsSolid(TileAt(ToTile(px), ToTile(py)))) continue;
+                    best = far;
+                    bx = px;
+                    by = py;
+                }
+                x = bx;
+                y = by;
+            }
+        }
+
+        /** The nearest place to a point where a player standing there does not touch the scenery. */
+        public Vec Reachable(Vec at)
+        {
+            double x = at.X, y = at.Y;
+            PushOut(ref x, ref y, R.PLAYER_RADIUS, false, double.MaxValue, double.MaxValue);
+            return new Vec(x, y);
+        }
+
+        /** Whether something low enough to jump over is right in front of a player heading (dirX, dirY). */
+        public bool LowAhead(double x, double y, double dirX, double dirY)
+        {
+            var r = R.PLAYER_RADIUS;
+            foreach (var o in obstacles)
+                if (o.Low && o.Gap(x + dirX * r * 0.5, y + dirY * r * 0.5) < r) return true;
+            return false;
+        }
+
+        /** Moves a circle with axis-separated collision so it slides along walls. */
+        public void MoveWithCollision(ref double x, ref double y, double dx, double dy, bool airborne = false)
+        {
+            double startX = x, startY = y;
             var radius = R.PLAYER_RADIUS;
             var steps = Math.Max(1, (int)Math.Ceiling(Math.Max(Math.Abs(dx), Math.Abs(dy)) / (radius * 0.5)));
             for (int i = 0; i < steps; i++)
             {
                 x += dx / steps;
                 ResolveCollision(ref x, ref y, radius);
+                PushOut(ref x, ref y, radius, airborne, startX, startY);
                 y += dy / steps;
                 ResolveCollision(ref x, ref y, radius);
+                PushOut(ref x, ref y, radius, airborne, startX, startY);
             }
         }
 

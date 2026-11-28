@@ -37,7 +37,10 @@ namespace ZombieTag.Run
         readonly Dictionary<string, Vector3> waded = new Dictionary<string, Vector3>();
         Material markerMat, beamMat, limestone, dust;
         SoundWaves waves;
-        InputAction move, turn, back, use, stone, again, rightGrip, rightTrigger, leftGrip, leftTrigger;
+        InputAction move, turn, back, use, stone, jump, again, rightGrip, rightTrigger, leftGrip, leftTrigger;
+        readonly JumpDetector hops = new JumpDetector();
+        bool jumpedForReal;
+        float groundY;
         InputAction[] abilityKeys;
 
         public GameEngine Engine { get; private set; }
@@ -53,6 +56,8 @@ namespace ZombieTag.Run
         bool wasHeld;
         float lastProgress;
         GameObject heldStone;
+        Transform stoneHand;
+        InputAction stoneGrip;
         ThrowDetector swing;
         Vector3? thrownFrom;
         readonly List<Vector3> flying = new List<Vector3>(); // where stones still in the air will land
@@ -96,6 +101,7 @@ namespace ZombieTag.Run
             // Look toward the middle of the map, not into the wall behind the spawn.
             var toMiddle = new Vector3(Level.WorldSize.x / 2, 0, Level.WorldSize.y / 2) - start;
             rig.Origin.transform.rotation = Quaternion.Euler(0, Mathf.Round(Quaternion.LookRotation(toMiddle).eulerAngles.y / 90) * 90, 0);
+            groundY = rig.Origin.transform.position.y;
             lastStep = new Vec(local.X, local.Y);
 
             PostProcessing();
@@ -138,6 +144,7 @@ namespace ZombieTag.Run
             rightTrigger = XRRig.Input("rightTrigger", InputActionType.Button, right + "{TriggerButton}");
             leftGrip = XRRig.Input("leftGrip", InputActionType.Button, left + "{GripButton}");
             leftTrigger = XRRig.Input("leftTrigger", InputActionType.Button, left + "{TriggerButton}");
+            jump = XRRig.Input("jump", InputActionType.Button, left + "{SecondaryButton}", "<Keyboard>/space", "<Gamepad>/leftShoulder");
             again = XRRig.Input("again", InputActionType.Button, right + "{TriggerButton}", "<Keyboard>/enter", "<Keyboard>/space", "<Gamepad>/buttonSouth");
             abilityKeys = new[]
             {
@@ -149,7 +156,7 @@ namespace ZombieTag.Run
 
         void OnDestroy()
         {
-            foreach (var a in new[] { move, turn, back, use, stone, again, rightGrip, rightTrigger, leftGrip, leftTrigger }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
+            foreach (var a in new[] { move, turn, back, use, stone, jump, again, rightGrip, rightTrigger, leftGrip, leftTrigger }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
         }
 
         // ---- Frame -----------------------------------------------------------------------------------
@@ -163,6 +170,7 @@ namespace ZombieTag.Run
 
             if (!Frozen && now >= Engine.StartTime)
             {
+                Jumping(local);
                 var input = RoomScale(local);
                 var before = new Vec(local.X, local.Y);
                 Engine.Update(now, input);
@@ -197,6 +205,23 @@ namespace ZombieTag.Run
             else if (Mathf.Abs(t) < 0.3f) turnReady = true;
         }
 
+        /** A real hop in the headset, or the button: either one carries the player over low furniture. */
+        void Jumping(EnginePlayer local)
+        {
+            var real = XRRig.HeadsetActive && hops.Add(Time.time, rig.Head.transform.localPosition.y);
+            if (!real && !jump.WasPressedThisFrame()) return;
+            if (!Engine.Jump(local)) return;
+            jumpedForReal = real;
+            Haptic(0.25f, 0.05f);
+        }
+
+        /** How high the arc of a jump is right now, 0 to 1. */
+        float Hop(EnginePlayer p)
+        {
+            if (Engine.Ended || !Engine.IsJumping(p)) return 0;
+            return Mathf.Sin(Mathf.PI * Mathf.Clamp01(1 - (float)((p.JumpUntil - Engine.Now) / rules.JUMP_MS)));
+        }
+
         /** Applies real steps to the engine position and returns the stick as a map direction. */
         Vec RoomScale(EnginePlayer local)
         {
@@ -205,7 +230,7 @@ namespace ZombieTag.Run
             {
                 var real = head.position - lastHead;
                 var px = rules.TILE / LevelBuilder.MetersPerTile;
-                if (real.sqrMagnitude < 0.25f) Engine.Grid.MoveWithCollision(ref local.X, ref local.Y, real.x * px, real.z * px);
+                if (real.sqrMagnitude < 0.25f) Engine.Grid.MoveWithCollision(ref local.X, ref local.Y, real.x * px, real.z * px, Engine.IsJumping(local));
             }
             var stick = move.ReadValue<Vector2>();
             if (stick.sqrMagnitude < 0.02f) return new Vec(0, 0);
@@ -230,6 +255,10 @@ namespace ZombieTag.Run
             else delta = Level.World(local.X, local.Y) - Level.World(before.X, before.Y);
             delta.y = 0;
             origin.position += delta;
+            // A button jump lifts the view a little; a real jump already moves the head.
+            var up = origin.position;
+            up.y = groundY + (jumpedForReal ? 0 : 0.35f * Hop(local));
+            origin.position = up;
             lastHead = head.position;
         }
 
@@ -261,7 +290,7 @@ namespace ZombieTag.Run
 
         // ---- Stone -----------------------------------------------------------------------------------
 
-        /** In a headset: hold the right grip, swing, let go. On a PC the G key throws where you look. */
+        /** In a headset: hold the grip of either hand, swing, let go. On a PC the G key throws where you look. */
         void Stone(EnginePlayer local)
         {
             var head = rig.Head.transform;
@@ -271,18 +300,21 @@ namespace ZombieTag.Run
             if (!XRRig.HeadsetActive) return;
             if (heldStone == null)
             {
-                if (!rightGrip.WasPressedThisFrame() || !Engine.CanThrowStone(local)) return;
-                heldStone = art.Spawn("stone", null, rig.Right.position, 0);
+                var right = rightGrip.WasPressedThisFrame();
+                if (!(right || leftGrip.WasPressedThisFrame()) || !Engine.CanThrowStone(local)) return;
+                stoneHand = right ? rig.Right : rig.Left;
+                stoneGrip = right ? rightGrip : leftGrip;
+                heldStone = art.Spawn("stone", null, stoneHand.position, 0);
                 heldStone.transform.localScale = Vector3.one * 0.5f; // fits in a fist
-                heldStone.transform.SetParent(rig.Right, true);
+                heldStone.transform.SetParent(stoneHand, true);
                 heldStone.transform.localPosition = new Vector3(0, -0.02f, 0.05f);
                 swing = new ThrowDetector();
                 Haptic(0.3f, 0.05f);
             }
             var play = rig.Origin.transform;
-            swing.Add(Time.time, play.InverseTransformPoint(rig.Right.position));
+            swing.Add(Time.time, play.InverseTransformPoint(stoneHand.position));
             var can = Engine.CanThrowStone(local);
-            if (rightGrip.IsPressed() && can) return;
+            if (stoneGrip.IsPressed() && can) return;
             if (can && swing.TryRelease(out var direction))
             {
                 var way = play.TransformDirection(direction);
@@ -581,7 +613,7 @@ namespace ZombieTag.Run
             foreach (var view in views)
             {
                 var p = Engine.GetPlayer(view.Id);
-                view.Update(Engine, p, local, Level.World(p.X, p.Y), head, Time.deltaTime);
+                view.Update(Engine, p, local, Level.World(p.X, p.Y, 0.9f * Hop(p)), head, Time.deltaTime);
             }
 
             var zombie = local.Role == Core.Role.Zombie;
@@ -702,7 +734,7 @@ namespace ZombieTag.Run
                 hud.Ability(i, buttons[i], T(rules.Abilities[id].Name), cooling, (int)Math.Ceiling(left / 1000));
             }
             hud.Stone.text = zombie ? "" : local.StoneUsed ? $"<color=#808080>{T("Thrown")}</color>" : $"[{(XRRig.HeadsetActive ? "Grip" : "G")}] {T("Stone")}";
-            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task (mouse) · G stone · 1 2 3 abilities · Esc menu";
+            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task (mouse) · G stone · Space jump · 1 2 3 abilities · Esc menu";
             if (panel != null) hud.Stone.text = hud.Controls.text = ""; // keep the panel clear
         }
 

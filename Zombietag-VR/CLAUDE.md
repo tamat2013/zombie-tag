@@ -26,7 +26,7 @@ First-person 3D horror VR version of Zombie Tag. Unity 6 LTS (URP, OpenXR, XR In
 - Every model and animation is made in Blender, with the source `.blend` kept in `Art/Blender/`. Exported files in `Assets/Art/` are produced only by `Tools/blender_export.py` (`blender --background --python Tools/blender_export.py`); never edit an exported file by hand.
 - Quality bar is high: hand-built detailed models, clean rigs, hand-keyed animations, LODs, lightmap UVs. No placeholder art in a finished feature.
 - Quest budgets: characters ≤ 15k triangles at LOD0, ≤ 150 draw calls and ≤ 400k triangles per frame, ASTC textures, baked lighting with at most 1–2 real-time shadowed lights. 72 fps on Quest 2, 90 fps on Quest 3.
-- Scale: 1 engine tile = 1.5 m (`VR_METERS_PER_TILE`), Y up, map x → world X, map y → world Z. Collision is always the tile grid, never the decoration.
+- Scale: 1 engine tile = 1.5 m (`VR_METERS_PER_TILE`), Y up, map x → world X, map y → world Z. Match rules collide with the tile grid; in VR the hospital furniture is solid too (`Grid.AddObstacle`), and pieces up to `maxHeightM` in `jump.json` can be jumped over.
 
 ## Project hygiene
 

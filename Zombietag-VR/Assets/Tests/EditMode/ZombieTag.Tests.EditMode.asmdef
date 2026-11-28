@@ -1,7 +1,7 @@
 {
   "name": "ZombieTag.Tests.EditMode",
   "rootNamespace": "ZombieTag.Tests",
-  "references": ["ZombieTag.Core", "ZombieTag.Logic", "ZombieTag.Play", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["ZombieTag.Core", "ZombieTag.Logic", "ZombieTag.Play", "ZombieTag.App", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

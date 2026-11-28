@@ -25,6 +25,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: 51cc6c6f8a26026498b4ae1ed6630645, type: 3}
   - path: filters.json
     asset: {fileID: 4900000, guid: ea84f859dee9ace4bab8288f44ae49d5, type: 3}
+  - path: jump.json
+    asset: {fileID: 4900000, guid: ea1245e861ea7bf488fdbbc683deb20a, type: 3}
   - path: languages.json
     asset: {fileID: 4900000, guid: e8ba006315a879d4781a2169779eb93f, type: 3}
   - path: maps.json

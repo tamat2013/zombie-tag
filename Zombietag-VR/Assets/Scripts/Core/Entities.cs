@@ -100,6 +100,8 @@ namespace ZombieTag.Core
         public Control Control;
         public Role Role, StartRole;
         public double X, Y, Vx, Vy, Facing, LastNetUpdate, RespawnUntil;
+        /** VR only: in the air over low scenery until this time. */
+        public double JumpUntil;
         public List<string> SurvivorLoadout, ZombieLoadout;
         public readonly Dictionary<string, double> Cooldowns = new Dictionary<string, double>();
         public double[] Effects = new double[9];

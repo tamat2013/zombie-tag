@@ -10,11 +10,18 @@ namespace ZombieTag.Core
         /** Survivor bots notice a zombie this close even without line of sight. */
         const double SURVIVOR_HEAR_RADIUS = 140;
 
-        static Vec Steer(EnginePlayer p, BotBrain brain)
+        public static Vec Steer(Grid g, EnginePlayer p, BotBrain brain)
         {
-            while (brain.Path.Count > 0 && JsMath.Hypot(brain.Path[0].X - p.X, brain.Path[0].Y - p.Y) < 10) brain.Path.RemoveAt(0);
+            // VR: a waypoint covered by furniture is taken from beside it.
+            while (brain.Path.Count > 0)
+            {
+                var first = g.Reachable(brain.Path[0]);
+                if (JsMath.Hypot(first.X - p.X, first.Y - p.Y) >= 10) break;
+                brain.Path.RemoveAt(0);
+            }
             var next = brain.Path.Count > 0 ? brain.Path[0] : brain.Goal;
             if (next == null) return new Vec(0, 0);
+            next = g.Reachable(next.Value);
             double dx = next.Value.X - p.X, dy = next.Value.Y - p.Y, d = JsMath.Hypot(dx, dy);
             return d < 4 ? new Vec(0, 0) : new Vec(dx / d, dy / d);
         }
@@ -182,7 +189,7 @@ namespace ZombieTag.Core
                     var side = w.Rng() < 0.5 ? 1 : -1;
                     w.ThrowStone(p, Math.Atan2(t.Y - p.Y, t.X - p.X) + (side * Math.PI) / 2);
                 }
-                return Steer(p, brain);
+                return Steer(w.Grid, p, brain);
             }
 
             if (brain.Mode == "flee") brain.Mode = "idle";
@@ -205,7 +212,7 @@ namespace ZombieTag.Core
                         PathTo(w, p, brain, new Vec(target.X, target.Y));
                         brain.RepathAt = now + 500;
                     }
-                    return Steer(p, brain);
+                    return Steer(w.Grid, p, brain);
                 }
                 if (brain.Mode == "chase") brain.Mode = "idle";
             }
@@ -222,7 +229,7 @@ namespace ZombieTag.Core
                     return none;
                 }
                 if (brain.Path.Count == 0 && now >= brain.RepathAt) brain.Mode = "idle";
-                return Steer(p, brain);
+                return Steer(w.Grid, p, brain);
             }
 
             if (brain.Mode == "idle" || (brain.Mode == "wander" && brain.Path.Count == 0))
@@ -249,7 +256,7 @@ namespace ZombieTag.Core
                 }
             }
             if (w.Rng() < 0.05) MaybeUseAbility(w, p, level, now);
-            return Steer(p, brain);
+            return Steer(w.Grid, p, brain);
         }
 
         static Vec ThinkZombie(GameEngine w, EnginePlayer p, BotBrain brain, BotLevel level, double now)
@@ -280,14 +287,14 @@ namespace ZombieTag.Core
                 {
                     brain.Path = new List<Vec>();
                     brain.Goal = new Vec(target.X, target.Y);
-                    return Steer(p, brain);
+                    return Steer(w.Grid, p, brain);
                 }
                 if (now >= brain.RepathAt || brain.Path.Count == 0)
                 {
                     PathTo(w, p, brain, new Vec(target.X, target.Y));
                     brain.RepathAt = now + 500 * level.Think + 150;
                 }
-                return Steer(p, brain);
+                return Steer(w.Grid, p, brain);
             }
             if (brain.LastSeen != null && now - brain.LastSeen.Value.At < 5000)
             {
@@ -298,7 +305,7 @@ namespace ZombieTag.Core
                     PathTo(w, p, brain, new Vec(seen.X, seen.Y));
                 }
                 if (brain.Path.Count == 0 && JsMath.Hypot(seen.X - p.X, seen.Y - p.Y) < 20) brain.LastSeen = null;
-                return Steer(p, brain);
+                return Steer(w.Grid, p, brain);
             }
             if (w.Rng() < 0.04) MaybeUseAbility(w, p, level, now);
             if (brain.Mode != "wander" || brain.Path.Count == 0)
@@ -309,7 +316,7 @@ namespace ZombieTag.Core
                 var goal = s != null ? StationApproach(w, s, p) ?? RandomFloor(w) : RandomFloor(w);
                 PathTo(w, p, brain, goal);
             }
-            return Steer(p, brain);
+            return Steer(w.Grid, p, brain);
         }
 
         public static Vec Update(GameEngine w, EnginePlayer p, double now)

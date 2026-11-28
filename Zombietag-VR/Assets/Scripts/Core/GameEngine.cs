@@ -200,15 +200,26 @@ namespace ZombieTag.Core
             return !(Mode == "obstacle" && p.FinishedAt != null);
         }
 
+        /** VR only: in the air over low scenery. */
+        public bool IsJumping(EnginePlayer p) => p.JumpUntil > Now;
+
+        /** VR only: a hop over low scenery. False when the player cannot jump right now. */
+        public bool Jump(EnginePlayer p)
+        {
+            if (!CanMove(p) || (p.JumpUntil > 0 && Now < p.JumpUntil + R.JUMP_COOLDOWN_MS)) return false;
+            p.JumpUntil = Now + R.JUMP_MS;
+            return true;
+        }
+
         void Move(EnginePlayer p, double x, double y)
         {
             double nx = p.X, ny = p.Y;
-            Grid.MoveWithCollision(ref nx, ref ny, x, y);
+            Grid.MoveWithCollision(ref nx, ref ny, x, y, IsJumping(p));
             p.X = nx;
             p.Y = ny;
         }
 
-        void MovePlayer(EnginePlayer p, Vec input, double dt)
+        public void MovePlayer(EnginePlayer p, Vec input, double dt)
         {
             double ix = input.X, iy = input.Y;
             var mag = JsMath.Hypot(ix, iy);
@@ -223,7 +234,11 @@ namespace ZombieTag.Core
             p.Vx = ix * speed;
             p.Vy = iy * speed;
             p.Facing = Math.Atan2(iy, ix);
+            double fromX = p.X, fromY = p.Y;
             Move(p, p.Vx * dt, p.Vy * dt);
+            // VR: bots jump when something low holds them up.
+            if (p.Control == Control.Ai && JsMath.Hypot(p.X - fromX, p.Y - fromY) < speed * dt * 0.5
+                && Grid.LowAhead(p.X, p.Y, ix, iy)) Jump(p);
         }
 
         // ---- Abilities, tasks -------------------------------------------------------------------

@@ -91,8 +91,14 @@ namespace ZombieTag.Core
         public readonly List<string> BotNames;
         public readonly GameData Data;
 
+        /** VR only (jump.json). */
+        public readonly double JUMP_MS, JUMP_COOLDOWN_MS, JUMP_MAX_HEIGHT_M;
+
         public Rules(GameData d)
         {
+            JUMP_MS = (double)d.Jump["durationMs"];
+            JUMP_COOLDOWN_MS = (double)d.Jump["cooldownMs"];
+            JUMP_MAX_HEIGHT_M = (double)d.Jump["maxHeightM"];
             Data = d;
             TILE = d.Num("TILE");
             PLAYER_RADIUS = d.Num("PLAYER_RADIUS");

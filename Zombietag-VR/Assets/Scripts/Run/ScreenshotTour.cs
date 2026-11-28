@@ -278,6 +278,21 @@ namespace ZombieTag.Run
                     local.Role = Role.Survivor;
                 }
 
+                // Furniture is solid; a survivor in mid jump over a low piece.
+                var low = engine.Grid.Obstacles.Where(o => o.Low)
+                    .OrderByDescending(o => (o.MaxX - o.MinX) * (o.MaxY - o.MinY)).First();
+                double lx = (low.MinX + low.MaxX) / 2, ly = (low.MinY + low.MaxY) / 2;
+                Stand(lx, ly, 2.8f);
+                var jumper = engine.Players.First(p => p != local && p.Role == Role.Survivor);
+                jumper.X = lx;
+                jumper.Y = ly;
+                jumper.RespawnUntil = 0;
+                jumper.ClearEffects();
+                yield return Frames(20);
+                jumper.JumpUntil = engine.Now + engine.R.JUMP_MS * 0.6;
+                yield return Frames(2);
+                yield return Shot("jump-over");
+
                 // Long view down a hall.
                 Stand(engine.Grid.TileCenter(30, 34).X, engine.Grid.TileCenter(30, 34).Y, 5f);
                 yield return Frames(20);

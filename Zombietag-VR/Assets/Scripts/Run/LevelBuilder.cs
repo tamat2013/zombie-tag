@@ -1,5 +1,5 @@
 // Builds the 3D level of a map from its tiles: textured walls, floor and ceiling, crates, task consoles, the
-// hospital decorations and the ceiling lamps. Decorations never change collision: that is always the tile grid.
+// hospital decorations and the ceiling lamps. The furniture is solid too (Grid.AddObstacle).
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -322,7 +322,7 @@ namespace ZombieTag.Run
                         if (!narrow && !keepClear.Contains((x, y)) && rng.NextDouble() < 0.28)
                         {
                             var (model, depth) = WallProps[rng.Next(WallProps.Length)];
-                            art.Spawn(model, props, onWall + away * depth, yaw);
+                            Block(art.Spawn(model, props, onWall + away * depth, yaw));
                         }
                         if ((dy != 0 ? y % 7 == 1 || y % 7 == 5 : x % 7 == 1) || rng.NextDouble() < 0.12)
                             art.Spawn("pipes", props, onWall, yaw);
@@ -336,6 +336,21 @@ namespace ZombieTag.Run
                             0.7f + (float)rng.NextDouble() * 1.3f, rng.Next(360), "Blood" + rng.Next(3));
                     }
                 }
+        }
+
+        /** Furniture takes up the room it looks like it takes; what is low enough can be jumped over. */
+        void Block(GameObject piece)
+        {
+            var renderers = piece.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) return;
+            var box = renderers[0].bounds;
+            foreach (var r in renderers) box.Encapsulate(r.bounds);
+            double px = grid.R.TILE / MetersPerTile;
+            grid.AddObstacle(new Obstacle
+            {
+                MinX = box.min.x * px, MinY = box.min.z * px, MaxX = box.max.x * px, MaxY = box.max.z * px,
+                Low = box.max.y <= grid.R.JUMP_MAX_HEIGHT_M,
+            });
         }
 
         /** Cracks, fallen plaster, peeling paint and smashed tiles: small real shapes on the walls. */
