@@ -256,8 +256,20 @@ namespace ZombieTag.Run
                 Stand(open.X, open.Y, 5f);
                 match.Frozen = false; // the keys only act in a running match
                 yield return Frames(3);
+                // The player's own body and hands.
+                var eyes = Camera.main.transform;
+                var lookAhead = eyes.localRotation;
+                match.PreviewClench = 1;
+                yield return new WaitForSeconds(0.4f);
+                yield return Shot("hands-fists");
+                match.PreviewClench = 0;
+                eyes.localRotation = Quaternion.Euler(68, 0, 0);
+                yield return new WaitForSeconds(0.4f);
+                yield return Shot("body-look-down");
+                eyes.localRotation = lookAhead;
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.G));
-                yield return Frames(3);
+                yield return new WaitForSeconds(0.3f);
+                yield return Shot("stone-in-hand");
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                 yield return new WaitForSeconds(0.15f);
                 yield return Shot("stone-flying");

@@ -66,6 +66,12 @@ namespace ZombieTag.Run
         GameObject heldStone;
         Transform stoneHand;
         InputAction stoneGrip;
+        bool stoneRight;
+        float swung; // PC test mode: time left of the throwing arm movement
+        PlayerBody body;
+        InputAction rightPull, leftPull, fistKey;
+        /** The screenshot tour closes the fists without a controller. */
+        public float PreviewClench { get; set; }
         ThrowDetector swing;
         Vector3? thrownFrom;
         readonly List<Vector3> flying = new List<Vector3>(); // where stones still in the air will land
@@ -135,6 +141,7 @@ namespace ZombieTag.Run
             foreach (var p in Engine.Players)
                 if (p != local) views.Add(new CharacterView(art, actors, data, p, markerMat));
 
+            body = new PlayerBody(art, data, actors, local, rig, markerMat);
             hud = new Hud(rig.Head);
             sound = new MatchAudio(rig.Head.transform, Level.SoundReach);
             Bind();
@@ -163,6 +170,9 @@ namespace ZombieTag.Run
             leftTrigger = XRRig.Input("leftTrigger", InputActionType.Button, left + "{TriggerButton}");
             jump = XRRig.Input("jump", InputActionType.Button, left + "{SecondaryButton}", "<Keyboard>/space", "<Gamepad>/leftShoulder");
             again = XRRig.Input("again", InputActionType.Button, right + "{TriggerButton}", "<Keyboard>/enter", "<Keyboard>/space", "<Gamepad>/buttonSouth");
+            rightPull = XRRig.Input("rightPull", InputActionType.Value, right + "trigger");
+            leftPull = XRRig.Input("leftPull", InputActionType.Value, left + "trigger");
+            fistKey = XRRig.Input("fist", InputActionType.Button, "<Keyboard>/c");
             abilityKeys = new[]
             {
                 XRRig.Input("ability1", InputActionType.Button, right + "{PrimaryButton}", "<Keyboard>/1", "<Gamepad>/buttonSouth"),
@@ -173,7 +183,7 @@ namespace ZombieTag.Run
 
         void OnDestroy()
         {
-            foreach (var a in new[] { move, turn, back, use, stone, jump, again, rightGrip, rightTrigger, leftGrip, leftTrigger }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
+            foreach (var a in new[] { move, turn, back, use, stone, jump, again, rightGrip, rightTrigger, leftGrip, leftTrigger, rightPull, leftPull, fistKey }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
         }
 
         // ---- Frame -----------------------------------------------------------------------------------
@@ -212,6 +222,9 @@ namespace ZombieTag.Run
 
             Show(local, now);
         }
+
+        /** Bones are posed after the animation has run. */
+        void LateUpdate() => body?.LateUpdate();
 
         void Turn()
         {
@@ -358,43 +371,94 @@ namespace ZombieTag.Run
             Stone(local);
 
             if (panel != null) TaskStep(local);
-            else if (use.WasPressedThisFrame() && !Engine.IsFrozen(local) && Engine.UsableStation() is TaskStation station) OpenTask(station);
+            else if (heldStone == null && use.WasPressedThisFrame() && !Engine.IsFrozen(local) && Engine.UsableStation() is TaskStation station) OpenTask(station);
         }
 
         // ---- Stone -----------------------------------------------------------------------------------
 
-        /** In a headset: hold the grip of either hand, swing, let go. On a PC the G key throws where you look. */
+        /**
+         * In a headset: bring a hand up over its shoulder and pull the trigger to take the stone, swing, let go of the
+         * trigger. On a PC: hold G to hold the stone, release it to throw where you look.
+         */
         void Stone(EnginePlayer local)
         {
-            var head = rig.Head.transform;
-            if (stone.WasPressedThisFrame() && Engine.CanThrowStone(local))
-                Throw(local, HeadFacing(), head.position + head.forward * 0.4f - head.up * 0.2f);
-
-            if (!XRRig.HeadsetActive) return;
             if (heldStone == null)
             {
-                var right = rightGrip.WasPressedThisFrame();
-                if (!(right || leftGrip.WasPressedThisFrame()) || !Engine.CanThrowStone(local)) return;
+                bool right;
+                if (XRRig.HeadsetActive)
+                {
+                    if (panel != null) return;
+                    if (rightTrigger.WasPressedThisFrame() && OverShoulder(rig.Right)) right = true;
+                    else if (leftTrigger.WasPressedThisFrame() && OverShoulder(rig.Left)) right = false;
+                    else return;
+                }
+                else if (stone.WasPressedThisFrame()) right = true;
+                else return;
+                if (!Engine.CanThrowStone(local)) return;
+                stoneRight = right;
                 stoneHand = right ? rig.Right : rig.Left;
-                stoneGrip = right ? rightGrip : leftGrip;
-                heldStone = art.Spawn("stone", null, stoneHand.position, 0);
-                heldStone.transform.localScale = Vector3.one * 0.5f; // fits in a fist
-                heldStone.transform.SetParent(stoneHand, true);
-                heldStone.transform.localPosition = new Vector3(0, -0.02f, 0.05f);
+                stoneGrip = XRRig.HeadsetActive ? (right ? rightTrigger : leftTrigger) : stone;
+                heldStone = art.Spawn("stone", null, Vector3.zero, 0);
+                heldStone.transform.localScale = Vector3.one * StoneInHand; // fits in a fist
+                heldStone.transform.SetParent(body.Palm(right), false);
+                // The model stands on its origin: bring its middle into the palm.
+                heldStone.transform.localPosition = PlayerBody.InPalm(right) + Vector3.down * 0.07f * StoneInHand;
+                body.DesktopRightHand(new Vector3(0.06f, 0.2f, -0.02f), Quaternion.Euler(-30, 0, 0));
+                swung = 0;
                 swing = new ThrowDetector();
                 Haptic(0.3f, 0.05f);
             }
             var play = rig.Origin.transform;
-            swing.Add(Time.time, play.InverseTransformPoint(stoneHand.position));
+            if (XRRig.HeadsetActive) swing.Add(Time.time, play.InverseTransformPoint(stoneHand.position));
             var can = Engine.CanThrowStone(local);
             if (stoneGrip.IsPressed() && can) return;
-            if (can && swing.TryRelease(out var direction))
+            var thrown = false;
+            if (can && !XRRig.HeadsetActive)
+            {
+                thrown = true;
+                Throw(local, HeadFacing(), heldStone.transform.position);
+            }
+            else if (can && swing.TryRelease(out var direction))
             {
                 var way = play.TransformDirection(direction);
                 Throw(local, Math.Atan2(way.z, way.x), heldStone.transform.position);
             }
             Destroy(heldStone); // not swung: it goes back on the belt
             heldStone = null;
+            if (thrown) swung = SwingS;
+            else body.RestDesktopHand();
+        }
+
+        const float SwingS = 0.25f, StoneInHand = 0.36f;
+
+        /** The hand is up by the shoulder or behind it, not out in front. */
+        bool OverShoulder(Transform hand)
+        {
+            var head = rig.Head.transform;
+            var from = hand.position - head.position;
+            if (from.y < -0.22f) return false;
+            var flat = new Vector3(from.x, 0, from.z);
+            var ahead = new Vector3(head.forward.x, 0, head.forward.z).normalized;
+            return flat.magnitude < 0.5f && Vector3.Dot(flat, ahead) < 0.2f;
+        }
+
+        /** Triggers close the fists; a hand with the stone stays wrapped around it. */
+        void Hands()
+        {
+            for (var i = 0; i < 2; i++)
+            {
+                var right = i == 0;
+                var pull = (right ? rightPull : leftPull).ReadValue<float>();
+                if (fistKey.IsPressed()) pull = 1;
+                pull = Mathf.Max(pull, PreviewClench);
+                if (heldStone != null && stoneRight == right) pull = 0.5f;
+                body.Clench(right, pull);
+            }
+            if (swung <= 0) return;
+            swung -= Time.deltaTime;
+            var k = 1 - Mathf.Max(0, swung) / SwingS;
+            body.DesktopRightHand(new Vector3(0.02f, 0.2f - 0.25f * k, 0.25f * Mathf.Sin(k * Mathf.PI)), Quaternion.Euler(-30 + 70 * k, 0, 0));
+            if (swung <= 0) body.RestDesktopHand();
         }
 
         void Throw(EnginePlayer local, double angle, Vector3 from)
@@ -685,6 +749,8 @@ namespace ZombieTag.Run
             var head = rig.Head.transform;
             Level.SoftLight = local.Role == Core.Role.Zombie;
             Level.Tick(head.position, Time.time);
+            body.Update(Engine, Engine.Local, Level.World(Engine.Local.X, Engine.Local.Y, 0.9f * Hop(Engine.Local)), Time.deltaTime);
+            Hands();
             foreach (var view in views)
             {
                 var p = Engine.GetPlayer(view.Id);
@@ -811,8 +877,8 @@ namespace ZombieTag.Run
                 var cooling = left > 0 ? (float)(left / AbilityManager.CooldownMs(Engine, local, id)) : 0;
                 hud.Ability(i, buttons[i], T(rules.Abilities[id].Name), cooling, (int)Math.Ceiling(left / 1000));
             }
-            hud.Stone.text = zombie ? "" : local.StoneUsed ? $"<color=#808080>{T("Thrown")}</color>" : $"[{(XRRig.HeadsetActive ? "Grip" : "G")}] {T("Stone")}";
-            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task (mouse) · G stone · Space jump · 1 2 3 abilities · Esc menu";
+            hud.Stone.text = zombie ? "" : local.StoneUsed ? $"<color=#808080>{T("Thrown")}</color>" : $"[{(XRRig.HeadsetActive ? "Trigger over shoulder" : "G")}] {T("Stone")}";
+            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task (mouse) · hold G stone · C fists · Space jump · 1 2 3 abilities · Esc menu";
             if (panel != null) hud.Stone.text = hud.Controls.text = ""; // keep the panel clear
         }
 
@@ -842,7 +908,8 @@ namespace ZombieTag.Run
         {
             var l = new GameObject("Flashlight").AddComponent<Light>();
             l.transform.SetParent(parent, false);
-            l.transform.localPosition = new Vector3(0.12f, -0.15f, 0);
+            // The beam starts past the player's own hands, so it does not burn them white.
+            l.transform.localPosition = XRRig.HeadsetActive ? new Vector3(0.02f, 0, 0.12f) : new Vector3(0.12f, -0.15f, 0.5f);
             l.type = LightType.Spot;
             l.color = new Color(1f, 0.95f, 0.82f);
             l.range = 17f;

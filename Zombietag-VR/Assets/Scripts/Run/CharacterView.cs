@@ -24,10 +24,18 @@ namespace ZombieTag.Run
         float yaw, speed;
         Role? shownRole;
         bool first = true;
+        readonly bool own;
+        /** The player's own body turns with the headset, not with where the engine last walked. */
+        public float? Yaw;
 
-        public CharacterView(ArtLibrary art, Transform parent, GameData data, EnginePlayer p, Material markerMaterial)
+        public Transform Root => root.transform;
+        public Transform Body => body.transform;
+        public Animation Animation => anim;
+
+        public CharacterView(ArtLibrary art, Transform parent, GameData data, EnginePlayer p, Material markerMaterial, Avatar chosen = null)
         {
             Id = p.Id;
+            own = chosen != null;
             root = new GameObject("Player " + p.Name);
             root.transform.SetParent(parent, false);
             body = art.Spawn("character", root.transform, Vector3.zero);
@@ -37,7 +45,7 @@ namespace ZombieTag.Run
             var def = data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == p.SkinId) ?? data.Skins["skins"][0];
             // Bots each get their own look, the same one every match. The shirt stays the skin's color.
             look = new AvatarLook(art, data, body);
-            look.Apply(Avatar.Random(p.Id + p.Name, AvatarLook.Rows(data)), Hex((string)def["body"]), Hex((string)def["accent"]));
+            look.Apply(chosen ?? Avatar.Random(p.Id + p.Name, AvatarLook.Rows(data)), Hex((string)def["body"]), Hex((string)def["accent"]));
 
             tag = new GameObject("Name").AddComponent<Canvas>();
             tag.transform.SetParent(root.transform, false);
@@ -114,17 +122,17 @@ namespace ZombieTag.Run
             lastPos = position;
 
             // Engine facing is atan2(map y, map x); world yaw is measured from +Z.
-            var target = 90 - (float)p.Facing * Mathf.Rad2Deg;
-            yaw = first ? target : Mathf.LerpAngle(yaw, target, 1 - Mathf.Exp(-dt * 10));
+            var target = Yaw ?? 90 - (float)p.Facing * Mathf.Rad2Deg;
+            yaw = first || own ? target : Mathf.LerpAngle(yaw, target, 1 - Mathf.Exp(-dt * 10));
             first = false;
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
 
-            var visible = engine.CanSee(local, p, engine.Now);
+            var visible = own || engine.CanSee(local, p, engine.Now);
             var inSight = visible && engine.Grid.HasLineOfSight(local.X, local.Y, p.X, p.Y);
             body.SetActive(visible);
-            tag.gameObject.SetActive(inSight);
+            tag.gameObject.SetActive(inSight && !own);
             // Visible without a line of sight (scan, zombie vision, wall sight, team mates): show them through the wall.
-            marker.SetActive(visible && !inSight && p.Role != local.Role);
+            marker.SetActive(!own && visible && !inSight && p.Role != local.Role);
 
             var zombie = p.Role == Role.Zombie;
             if (engine.IsFrozen(p)) Play("Frozen");

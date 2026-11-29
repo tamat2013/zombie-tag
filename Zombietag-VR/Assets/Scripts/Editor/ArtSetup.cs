@@ -231,19 +231,21 @@ namespace ZombieTag.EditorTools
                 AssetDatabase.ImportAsset(path);
                 var imp = (ModelImporter)AssetImporter.GetAtPath(path);
                 var character = path.EndsWith("/character.fbx");
-                imp.isReadable = !character; // static batching at runtime
+                var hand = Path.GetFileName(path).StartsWith("hand_");
+                var animated = character || hand;
+                imp.isReadable = !animated; // static batching at runtime
                 imp.importCameras = false;
                 imp.importLights = false;
-                imp.importAnimation = character;
-                imp.animationType = character ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
-                if (character)
+                imp.importAnimation = animated;
+                imp.animationType = animated ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
+                if (animated)
                 {
                     var clips = imp.defaultClipAnimations;
                     foreach (var c in clips)
                     {
                         c.name = c.takeName.Substring(c.takeName.LastIndexOf('|') + 1);
-                        c.loopTime = true;
-                        c.wrapMode = WrapMode.Loop;
+                        c.loopTime = !hand; // a hand is posed between open and fist, it never loops
+                        c.wrapMode = hand ? WrapMode.ClampForever : WrapMode.Loop;
                     }
                     imp.clipAnimations = clips;
                 }
