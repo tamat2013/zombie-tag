@@ -36,7 +36,7 @@ namespace ZombieTag.Run
         readonly Dictionary<string, Vector3> waded = new Dictionary<string, Vector3>();
         Material markerMat, beamMat, limestone, dust;
         SoundWaves waves;
-        InputAction move, turn, back, use, stone, jump, again, rightGrip, rightTrigger, leftGrip, leftTrigger;
+        InputAction move, turn, back, use, stone, jump, rightGrip, rightTrigger, leftGrip, leftTrigger;
         readonly JumpDetector hops = new JumpDetector();
         bool jumpedForReal;
         float groundY;
@@ -59,6 +59,8 @@ namespace ZombieTag.Run
 
         double clockBase;
         bool turnReady = true, over;
+        const float ResultsDelay = 1.8f; // as long as the regular game waits
+        float resultsAt;
         Vector3 lastHead;
         TaskPanel panel;
         int panelStation;
@@ -171,7 +173,6 @@ namespace ZombieTag.Run
             leftGrip = XRRig.Input("leftGrip", InputActionType.Button, left + "{GripButton}");
             leftTrigger = XRRig.Input("leftTrigger", InputActionType.Button, left + "{TriggerButton}");
             jump = XRRig.Input("jump", InputActionType.Button, left + "{SecondaryButton}", "<Keyboard>/space", "<Gamepad>/leftShoulder");
-            again = XRRig.Input("again", InputActionType.Button, right + "{TriggerButton}", "<Keyboard>/enter", "<Keyboard>/space", "<Gamepad>/buttonSouth");
             rightPull = XRRig.Input("rightPull", InputActionType.Value, right + "trigger");
             leftPull = XRRig.Input("leftPull", InputActionType.Value, left + "trigger");
             fistKey = XRRig.Input("fist", InputActionType.Button, "<Keyboard>/c");
@@ -185,7 +186,7 @@ namespace ZombieTag.Run
 
         void OnDestroy()
         {
-            foreach (var a in new[] { move, turn, back, use, stone, jump, again, rightGrip, rightTrigger, leftGrip, leftTrigger, rightPull, leftPull, fistKey }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
+            foreach (var a in new[] { move, turn, back, use, stone, jump, rightGrip, rightTrigger, leftGrip, leftTrigger, rightPull, leftPull, fistKey }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
         }
 
         // ---- Frame -----------------------------------------------------------------------------------
@@ -214,7 +215,7 @@ namespace ZombieTag.Run
                     Ambient(local, now);
                 }
                 else if (!over) Finish(local);
-                else if (again.WasPressedThisFrame()) { SceneManager.LoadScene("Run"); return; }
+                else if (Time.time >= resultsAt) { SceneManager.LoadScene("Menu"); return; }
             }
             else if (Frozen)
             {
@@ -296,7 +297,7 @@ namespace ZombieTag.Run
         {
             var profile = ProfileStore.Current;
             var skin = ProfileStore.Shop.FindSkin(profile, (string)profile["selectedSkinId"]);
-            var me = MatchSetup.Entry(rules, "me", "You", false, Core.Role.Survivor, (string)skin["id"]);
+            var me = MatchSetup.Entry(rules, "me", ProfileStore.Name, false, Core.Role.Survivor, (string)skin["id"]);
             me.SkinPower = (string)skin["power"];
             me.SurvivorLoadout = profile["loadout"]["survivor"].Values<string>().ToList();
             me.ZombieLoadout = profile["loadout"]["zombie"].Values<string>().ToList();
@@ -707,8 +708,41 @@ namespace ZombieTag.Run
             CloseTask();
             if (heldStone != null) Destroy(heldStone);
             sound.StopMusic();
-            var won = (Engine.Winner == "zombie") == (local.Role == Core.Role.Zombie);
-            sound.Play(won ? "win" : "lose");
+            Reward(local);
+            resultsAt = Time.time + ResultsDelay;
+        }
+
+        /**
+         * Pays the match into the profile and hands it to the results screen. Done the moment the match ends, so leaving
+         * during the last words loses nothing.
+         */
+        void Reward(EnginePlayer local)
+        {
+            var result = Engine.Result();
+            var applied = ProfileStore.Rewards.Apply(ProfileStore.Current, result, ProfileStore.Now);
+            ProfileStore.Save(applied.Profile);
+            MatchChoice.Finished = new FinishedMatch
+            {
+                Result = result,
+                Applied = applied,
+                Players = Engine.Players.Select(p => new FinishedPlayer
+                {
+                    Name = p.Name,
+                    SkinId = p.SkinId,
+                    Role = p.Role,
+                    IsBot = p.IsBot,
+                    IsLocal = p == local,
+                    Infections = p.Infections,
+                    Tasks = p.CompletedStations.Count,
+                }).ToList(),
+            };
+        }
+
+        /** The screenshot tour: the match clock runs out now. */
+        public void PreviewEnd()
+        {
+            Frozen = false;
+            clockBase += Engine.EndsAt - NowMs + 1000;
         }
 
         /** Footsteps, heartbeat, zombie groans, the release countdown and the frozen player's beep. */
@@ -891,8 +925,7 @@ namespace ZombieTag.Run
             else if (Engine.Ended)
             {
                 center = (Engine.Winner == "zombie" ? $"<color=#99ff59>{T("Zombies win!")}</color>" : $"<color=#73bfff>{T("Survivors win!")}</color>")
-                    + $"\n<size=36>Tasks {local.CompletedStations.Count} · Infections {local.Infections} · Cures {local.Cures}\n\n"
-                    + (XRRig.HeadsetActive ? "Trigger: play again · Menu button: exit" : "Enter: play again · Esc: exit") + "</size>";
+                    + $"\n<size=36>Tasks {local.CompletedStations.Count} · Infections {local.Infections} · Cures {local.Cures}</size>";
             }
             else if (Engine.IsFrozen(local))
                 center = T("Frozen! A doctor can still cure you: {1}s", (int)Math.Ceiling(Engine.FrozenLeftMs(local) / 1000));

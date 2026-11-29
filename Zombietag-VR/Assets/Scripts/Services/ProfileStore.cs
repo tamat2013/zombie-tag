@@ -15,6 +15,9 @@ namespace ZombieTag.Services
         const string DeviceKey = "zt.profile";
 
         static ShopLogic shop;
+        static Missions missions;
+        static Tournaments tournaments;
+        static MatchRewards rewards;
         static JObject current;
         // The profile in memory is the player's real one (read from the server or from the copy of it).
         static bool trusted = true;
@@ -37,7 +40,19 @@ namespace ZombieTag.Services
         public static ShopLogic Shop => shop ??= new ShopLogic(Settings.Data.Skins, Settings.Data.Outfits, Settings.Data.Filters,
             Settings.Data.Upgrades, Settings.Data.Abilities, Settings.Data.Rewards);
 
-        public static JObject Current => current ??= Cached() ?? Fresh();
+        public static Missions Missions => missions ??= new Missions(Settings.Data.Missions);
+
+        public static Tournaments Tournaments => tournaments ??= new Tournaments(Settings.Data.Tournaments);
+
+        public static MatchRewards Rewards => rewards ??= new MatchRewards(Settings.Data.Rewards, Settings.Data.Achievements,
+            Settings.Data.Maps, Shop, Tournaments);
+
+        public static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        public static JObject Current => current ??= Renewed(Cached() ?? Fresh());
+
+        /** Daily and weekly missions start over when their day or week has passed, as in the regular game. */
+        static JObject Renewed(JObject profile) => Missions.Ensure(profile, Now);
 
         public static string Name
         {
@@ -50,7 +65,7 @@ namespace ZombieTag.Services
 
         public static void Save(JObject next)
         {
-            current = next;
+            current = next = Renewed(next);
             if (trusted) Keep(next);
             if (Account.Current?.IsCloud != true) return;
             if (trusted) _ = Send();
@@ -79,14 +94,14 @@ namespace ZombieTag.Services
             }
             if (reply.Ok)
             {
-                current = Complete(CloudData.Read(reply.Body), user);
+                current = Renewed(Complete(CloudData.Read(reply.Body), user));
                 trusted = true;
                 Keep(current);
                 _ = SendBoard(token);
             }
             else if (reply.Status == 404)
             {
-                current = Cached() ?? Fresh();
+                current = Renewed(Cached() ?? Fresh());
                 trusted = true;
                 Keep(current);
                 await Send();
@@ -94,7 +109,7 @@ namespace ZombieTag.Services
             else
             {
                 var cached = Cached();
-                current = cached ?? Current;
+                current = cached != null ? Renewed(cached) : Current;
                 trusted = cached != null;
                 Debug.LogWarning("[Profile] Profile load failed, using the copy on this device");
             }

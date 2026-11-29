@@ -55,5 +55,47 @@
   "taskCoins": 15,
   "cureCoins": 25,
   "cureXp": 40,
-  "medalToCoins": 50
+  "medalToCoins": 50,
+  "match": {
+    "participation": {
+      "xp": 20,
+      "coins": 10
+    },
+    "taskXp": 25,
+    "infectionXp": 30,
+    "infectionCoins": 10,
+    "survivedSecondsPerXp": 6,
+    "survivedMaxXp": 100,
+    "survivedSecondsPerCoin": 20,
+    "victory": {
+      "xp": 100,
+      "coins": 50
+    },
+    "training": {
+      "xp": 0.5,
+      "coins": 0.3
+    },
+    "obstacle": {
+      "participationXp": 10,
+      "finished": {
+        "xp": 60,
+        "coins": 20
+      },
+      "xpPerMedal": 40,
+      "personalBest": {
+        "xp": 30,
+        "coins": 30
+      }
+    },
+    "defaultMedalTimes": [
+      40,
+      60,
+      90
+    ]
+  },
+  "medalValue": {
+    "gold": 3,
+    "silver": 2,
+    "bronze": 1
+  }
 }

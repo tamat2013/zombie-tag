@@ -29,6 +29,18 @@ namespace ZombieTag.Core
         public int? RulesReleaseDelaySec;
     }
 
+    /** How the match went for one player: what progression pays and counts (MatchResult of src/types.ts). */
+    public sealed class MatchResult
+    {
+        public string Mode, MapId, Winner, TournamentId;
+        public bool Won;
+        public Role FinalRole, StartRole;
+        public int Tasks, Infections, Cures, SecondsSurvived, AbilitiesUsed, DurationSec;
+        public Dictionary<string, int> TasksByType = new Dictionary<string, int>();
+        public double? ObstacleTimeMs;
+        public int? RoundSize, Advancing;
+    }
+
     public sealed class GameEngine
     {
         /** Extra infection distance (px) so near-touches count. */
@@ -537,6 +549,43 @@ namespace ZombieTag.Core
             if (survivors == 0) ForceEnd("zombie");
             else if (TimeLeftMs <= 0) ForceEnd("survivor");
             else if (zombies == 0 && ZombiesReleased) ForceEnd("survivor");
+        }
+
+        /** The result of the local player, or of `playerId`. */
+        public MatchResult Result(string tournamentId = null, string playerId = null)
+        {
+            var p = GetPlayer(playerId ?? LocalId);
+            var winner = Winner ?? "none";
+            var end = Ended ? EndedAt : Now;
+            // Math.round of JavaScript: halves go up.
+            int Seconds(double ms) => (int)Math.Floor(ms / 1000 + 0.5);
+            string Side(Role role) => role == Role.Zombie ? "zombie" : "survivor";
+            var won = false;
+            if (winner == "finish") won = true;
+            // Knockout tournament: you advance with the team you started on, even if you got infected.
+            else if (Mode == "tournament") won = winner == Side(p.StartRole);
+            else if (winner == "survivor") won = p.Role == Role.Survivor;
+            else if (winner == "zombie") won = p.Role == Role.Zombie;
+            return new MatchResult
+            {
+                Mode = Mode,
+                MapId = Map.Id,
+                Won = won,
+                Winner = winner,
+                FinalRole = p.Role,
+                StartRole = p.StartRole,
+                Tasks = p.CompletedStations.Count(i => i >= 0),
+                TasksByType = new Dictionary<string, int>(p.TasksByType),
+                Infections = p.Infections,
+                Cures = p.Cures,
+                SecondsSurvived = p.StartRole == Role.Survivor ? Math.Max(0, Seconds((p.InfectedAt ?? end) - StartTime)) : 0,
+                AbilitiesUsed = p.AbilitiesUsed,
+                DurationSec = Seconds(end - StartTime),
+                ObstacleTimeMs = p.FinishedAt - StartTime,
+                TournamentId = tournamentId,
+                RoundSize = Mode == "tournament" ? Players.Count : (int?)null,
+                Advancing = Mode == "tournament" ? Players.Count(o => Side(o.StartRole) == winner) : (int?)null,
+            };
         }
 
         public List<EngineEvent> DrainEvents()

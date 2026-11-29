@@ -15,10 +15,10 @@ import { VR_JUMP } from '../src/data/vrJump.ts';
 import { VR_SETTINGS } from '../src/data/vrSettings.ts';
 import { VR_ROWS } from '../src/data/vrStrings.ts';
 import { buildVrUi } from './vr-ui.ts';
-import { DAILY_POOL, WEEKLY_POOL } from '../src/logic/missions.ts';
+import { DAILY_POOL, MISSIONS_PER_PERIOD, WEEKLY_POOL } from '../src/logic/missions.ts';
 import { TASK_INFO } from '../src/tasks/taskInfo.ts';
-import { ACHIEVEMENTS, CURE_COINS, CURE_XP, MAX_LEVEL, TASK_COINS, createDefaultProfile, xpToNext } from '../src/logic/progression.ts';
-import { CHAMPION_POINTS, GROUP_JOIN_MS, PRIZE_LABELS, RIVALS, TOURNAMENT_GROUPS, getTournaments } from '../src/logic/tournaments.ts';
+import { ACHIEVEMENTS, CURE_COINS, CURE_XP, MATCH_REWARDS, MAX_LEVEL, MEDAL_VALUE, TASK_COINS, createDefaultProfile, xpToNext } from '../src/logic/progression.ts';
+import { CHAMPION_POINTS, GROUP_JOIN_MS, MATCH_POINTS, SCHEDULE, PRIZE_LABELS, RIVALS, TOURNAMENT_GROUPS, getTournaments } from '../src/logic/tournaments.ts';
 import { RATING_FIRST_ASK_MS, RATING_REPEAT_MS, REVIEW_MAX } from '../src/logic/rating.ts';
 import { DEFAULT_SOUND_SETTINGS, VOLUME_STEPS } from '../src/logic/soundSettings.ts';
 import { BOARD_METRICS, BOARD_SIZE, NAME_MAX, simulatedPlayers } from '../src/logic/leaderboard.ts';
@@ -101,12 +101,14 @@ export function buildVrData(): Record<string, string> {
       asciiToTile: ASCII_TO_TILE,
       maps: BUILT_IN_MAPS.map(({ tiles: _tiles, ...m }) => ({ ...m, rows: mapToAscii({ ...m, tiles: _tiles }) })),
     }),
-    'missions.json': json({ daily: DAILY_POOL, weekly: WEEKLY_POOL }),
+    'missions.json': json({ perPeriod: MISSIONS_PER_PERIOD, daily: DAILY_POOL, weekly: WEEKLY_POOL }),
     'achievements.json': json({ achievements: achievements() }),
     'tournaments.json': json({
       groups: TOURNAMENT_GROUPS,
       groupJoinMs: GROUP_JOIN_MS,
       championPoints: CHAMPION_POINTS,
+      matchPoints: MATCH_POINTS,
+      schedule: SCHEDULE,
       prizeLabels: PRIZE_LABELS,
       kinds: tournamentKinds(),
       rivals: RIVALS,
@@ -118,6 +120,8 @@ export function buildVrData(): Record<string, string> {
       cureCoins: CURE_COINS,
       cureXp: CURE_XP,
       medalToCoins: MEDAL_TO_COINS,
+      match: MATCH_REWARDS,
+      medalValue: MEDAL_VALUE,
     }),
     'settings.json': json({
       defaultSound: DEFAULT_SOUND_SETTINGS,

@@ -93,7 +93,12 @@ function record(index: number, mapId: string, mode: string, players: number, dif
       });
     }
   }
-  return { name: `${mapId}-${mode}-${difficulty}`, mapId, mode, difficulty, seed, rules: rules ?? null, specs, inputs, steps, events, frames };
+  // The result screen's numbers, as every player would get them.
+  const results = (obstacle ? ['bot-0'] : ids).map((id) => {
+    engine.localId = id;
+    return { id, ...engine.result(mode === 'tournament' ? 'night-20260101' : undefined) };
+  });
+  return { name: `${mapId}-${mode}-${difficulty}`, mapId, mode, difficulty, seed, rules: rules ?? null, specs, inputs, steps, events, frames, results };
 }
 
 const arenas = BUILT_IN_MAPS.filter((m) => m.kind !== 'obstacle');

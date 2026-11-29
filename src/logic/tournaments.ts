@@ -65,31 +65,41 @@ function cup(start: Date): Tournament {
   };
 }
 
+/** When each kind of tournament runs, in local time. The VR version reads this through `npm run export:vr`. */
+export const SCHEDULE = {
+  /** One run every `everyHours` hours on the hour (00, 03, 06, ...). */
+  rush: { everyHours: 3, from: -2, to: 4 },
+  /** Every day at `hour`. */
+  night: { hour: 20, from: -1, to: 2 },
+  /** Every week on `weekday` (0 = Sunday) at `hour`. */
+  cup: { weekday: 5, hour: 18, from: -1, to: 1 },
+  listPastHours: 24,
+  listAheadHours: 50,
+};
+
 /** Tournaments that ended in the last day, are running, or start in the next ~2 days. */
 export function getTournaments(now: number): Tournament[] {
   const list: Tournament[] = [];
   const d = new Date(now);
-  // Rush: every 3 hours on the hour (00, 03, 06, ...), one hour long.
+  const { everyHours } = SCHEDULE.rush;
   const r = new Date(d);
   r.setMinutes(0, 0, 0);
-  r.setHours(r.getHours() - (r.getHours() % 3));
-  for (let i = -2; i <= 4; i++) list.push(rush(new Date(r.getTime() + i * 3 * HOUR)));
-  // Night: 20:00 daily.
-  for (let i = -1; i <= 2; i++) {
+  r.setHours(r.getHours() - (r.getHours() % everyHours));
+  for (let i = SCHEDULE.rush.from; i <= SCHEDULE.rush.to; i++) list.push(rush(new Date(r.getTime() + i * everyHours * HOUR)));
+  for (let i = SCHEDULE.night.from; i <= SCHEDULE.night.to; i++) {
     const n = new Date(d);
     n.setDate(n.getDate() + i);
-    n.setHours(20, 0, 0, 0);
+    n.setHours(SCHEDULE.night.hour, 0, 0, 0);
     list.push(night(n));
   }
-  // Cup: Friday 18:00 -> Saturday 22:00.
-  for (let i = -1; i <= 1; i++) {
+  for (let i = SCHEDULE.cup.from; i <= SCHEDULE.cup.to; i++) {
     const c = new Date(d);
-    c.setHours(18, 0, 0, 0);
-    c.setDate(c.getDate() - ((c.getDay() + 2) % 7) + i * 7); // back to Friday
+    c.setHours(SCHEDULE.cup.hour, 0, 0, 0);
+    c.setDate(c.getDate() - ((c.getDay() + 7 - SCHEDULE.cup.weekday) % 7) + i * 7); // back to the cup's weekday
     list.push(cup(c));
   }
   return list
-    .filter((t) => t.endsAt > now - 24 * HOUR && t.startsAt < now + 50 * HOUR)
+    .filter((t) => t.endsAt > now - SCHEDULE.listPastHours * HOUR && t.startsAt < now + SCHEDULE.listAheadHours * HOUR)
     .sort((a, b) => a.startsAt - b.startsAt);
 }
 
@@ -149,9 +159,11 @@ export function nextGroup(t: Tournament, now: number): TournamentGroup | null {
 /** Bonus leaderboard points for winning a whole knockout run. */
 export const CHAMPION_POINTS = 300;
 
+export const MATCH_POINTS = { win: 100, task: 10, infection: 15, survivedSecondsPerPoint: 10 };
+
 export function tournamentPoints(r: MatchResult): number {
   const champion = knockoutOutcome(r)?.kind === 'champion' ? CHAMPION_POINTS : 0;
-  return (r.won ? 100 : 0) + r.tasks * 10 + r.infections * 15 + Math.floor(r.secondsSurvived / 10) + champion;
+  return (r.won ? MATCH_POINTS.win : 0) + r.tasks * MATCH_POINTS.task + r.infections * MATCH_POINTS.infection + Math.floor(r.secondsSurvived / MATCH_POINTS.survivedSecondsPerPoint) + champion;
 }
 
 // ---- Knockout -------------------------------------------------------------------------------

@@ -24,6 +24,7 @@ namespace ZombieTag.UI
         ProfileScreen profile;
         MapSelectScreen maps;
         AuthScreen auth;
+        ResultsScreen results;
         // Play flow: the mode being started, and the one to return to after a visit to the shop.
         string flow, resume;
         Scroller scroller;
@@ -67,7 +68,9 @@ namespace ZombieTag.UI
             if (Keyboard.current != null) Keyboard.current.onTextInput += TypedOnKeyboard;
             ProfileStore.Loaded += ProfileArrived;
             if (Account.Current == null) page = Page.Auth;
+            else if (MatchChoice.Finished != null) page = Page.Results;
             Show(null);
+            Announce();
             Connect();
         }
 
@@ -84,6 +87,15 @@ namespace ZombieTag.UI
             if (fetched || Account.Current == null) return;
             fetched = true;
             await ProfileStore.Load();
+        }
+
+        /** The win or lose sound, once, when the results of a match come up. */
+        void Announce()
+        {
+            var finished = MatchChoice.Finished;
+            if (page != Page.Results || finished == null || finished.Heard) return;
+            finished.Heard = true;
+            sound.Play(finished.Result.Won ? "win" : "lose");
         }
 
         void ProfileArrived()
@@ -124,6 +136,8 @@ namespace ZombieTag.UI
             profile = null;
             maps = null;
             auth = null;
+            results = null;
+            if (next != Page.Results) MatchChoice.Finished = null;
             flow = null;
             resume = null;
             CloseKeys();
@@ -172,6 +186,7 @@ namespace ZombieTag.UI
         void StartMatch(string mapId)
         {
             MatchChoice.MapId = mapId;
+            MatchChoice.Finished = null;
             SceneManager.LoadScene("Run");
         }
 
@@ -195,13 +210,20 @@ namespace ZombieTag.UI
             panel.Select(null);
             panel.Page.Clear();
             var inFlow = page == Page.MapSelect || (page == Page.Skins && flow != null && !editingCharacter);
-            var content = inFlow || page == Page.Auth ? Shell.Plain(panel.Page) : Shell.Build(panel.Page, page, Open);
+            var plain = inFlow || page == Page.Auth || page == Page.Results;
+            var content = plain ? Shell.Plain(panel.Page) : Shell.Build(panel.Page, page, Open);
             var first = "Back";
             if (page == Page.Auth)
             {
                 auth ??= new AuthScreen(this);
                 auth.Build(content);
                 first = "submit";
+            }
+            else if (page == Page.Results)
+            {
+                results ??= new ResultsScreen(this, MatchChoice.Finished);
+                results.Build(content, () => StartMatch(MatchChoice.Finished.Result.MapId), Home);
+                first = "again";
             }
             else if (page == Page.Settings)
             {

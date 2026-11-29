@@ -104,10 +104,10 @@ export interface Rewards {
 }
 
 export type MedalTier = 'gold' | 'silver' | 'bronze';
-const MEDAL_VALUE: Record<MedalTier, number> = { gold: 3, silver: 2, bronze: 1 };
+export const MEDAL_VALUE: Record<MedalTier, number> = { gold: 3, silver: 2, bronze: 1 };
 
 export function obstacleMedal(mapId: string, timeMs: number, medalTimes?: [number, number, number]): MedalTier | null {
-  const times = medalTimes ?? findBuiltInMap(mapId)?.medalTimes ?? [40, 60, 90];
+  const times = medalTimes ?? findBuiltInMap(mapId)?.medalTimes ?? MATCH_REWARDS.defaultMedalTimes;
   const s = timeMs / 1000;
   if (s <= times[0]) return 'gold';
   if (s <= times[1]) return 'silver';
@@ -120,6 +120,22 @@ export const TASK_COINS = 15;
 export const CURE_COINS = 25;
 export const CURE_XP = 40;
 
+/** What a match pays. The VR version reads these through `npm run export:vr`. */
+export const MATCH_REWARDS = {
+  participation: { xp: 20, coins: 10 },
+  taskXp: 25,
+  infectionXp: 30,
+  infectionCoins: 10,
+  survivedSecondsPerXp: 6,
+  survivedMaxXp: 100,
+  survivedSecondsPerCoin: 20,
+  victory: { xp: 100, coins: 50 },
+  training: { xp: 0.5, coins: 0.3 },
+  obstacle: { participationXp: 10, finished: { xp: 60, coins: 20 }, xpPerMedal: 40, personalBest: { xp: 30, coins: 30 } },
+  /** Medal times in seconds for a course that has none of its own. */
+  defaultMedalTimes: [40, 60, 90] as [number, number, number],
+};
+
 /** Started as a survivor, got infected, and the zombies won: the win only counts half. */
 function turnedAndWon(r: MatchResult): boolean {
   return r.mode !== 'obstacle' && r.won && r.winner === 'zombie' && r.startRole === 'survivor' && r.finalRole === 'zombie';
@@ -129,31 +145,31 @@ export function computeRewards(result: MatchResult, profile: Profile, medalTimes
   const lines: RewardLine[] = [];
   if (result.mode === 'obstacle') {
     if (result.obstacleTimeMs === undefined) {
-      lines.push({ label: 'Participation', xp: 10, coins: 0 });
+      lines.push({ label: 'Participation', xp: MATCH_REWARDS.obstacle.participationXp, coins: 0 });
     } else {
-      lines.push({ label: 'Course finished', xp: 60, coins: 20 });
+      lines.push({ label: 'Course finished', ...MATCH_REWARDS.obstacle.finished });
       const medal = obstacleMedal(result.mapId, result.obstacleTimeMs, medalTimes);
       const prev = profile.obstacleMedals[result.mapId];
       if (medal) {
         const gained = MEDAL_VALUE[medal] - (prev ? MEDAL_VALUE[prev] : 0);
-        if (gained > 0) lines.push({ label: `New medal (${medalName(medal)})`, xp: 40 * gained, coins: 0, medals: gained });
+        if (gained > 0) lines.push({ label: `New medal (${medalName(medal)})`, xp: MATCH_REWARDS.obstacle.xpPerMedal * gained, coins: 0, medals: gained });
       }
       const best = profile.bestObstacleTimes[result.mapId];
-      if (best !== undefined && result.obstacleTimeMs < best) lines.push({ label: 'Personal best!', xp: 30, coins: 30 });
+      if (best !== undefined && result.obstacleTimeMs < best) lines.push({ label: 'Personal best!', ...MATCH_REWARDS.obstacle.personalBest });
     }
   } else {
-    lines.push({ label: 'Participation', xp: 20, coins: 10 });
-    if (result.tasks) lines.push({ label: `${result.tasks} tasks`, xp: result.tasks * 25, coins: result.tasks * TASK_COINS });
+    lines.push({ label: 'Participation', ...MATCH_REWARDS.participation });
+    if (result.tasks) lines.push({ label: `${result.tasks} tasks`, xp: result.tasks * MATCH_REWARDS.taskXp, coins: result.tasks * TASK_COINS });
     if (result.cures) lines.push({ label: `${result.cures} cures`, icons: ['🩺'], xp: result.cures * CURE_XP, coins: result.cures * CURE_COINS });
-    if (result.infections) lines.push({ label: `${result.infections} infections`, xp: result.infections * 30, coins: result.infections * 10 });
+    if (result.infections) lines.push({ label: `${result.infections} infections`, xp: result.infections * MATCH_REWARDS.infectionXp, coins: result.infections * MATCH_REWARDS.infectionCoins });
     if (result.secondsSurvived) {
       lines.push({
         label: `Survived ${formatSeconds(result.secondsSurvived)}`,
-        xp: Math.min(100, Math.floor(result.secondsSurvived / 6)),
-        coins: Math.floor(result.secondsSurvived / 20),
+        xp: Math.min(MATCH_REWARDS.survivedMaxXp, Math.floor(result.secondsSurvived / MATCH_REWARDS.survivedSecondsPerXp)),
+        coins: Math.floor(result.secondsSurvived / MATCH_REWARDS.survivedSecondsPerCoin),
       });
     }
-    if (result.won) lines.push({ label: 'Victory!', xp: 100, coins: 50 });
+    if (result.won) lines.push({ label: 'Victory!', ...MATCH_REWARDS.victory });
   }
   let xp = lines.reduce((s, l) => s + l.xp, 0);
   let coins = lines.reduce((s, l) => s + l.coins, 0);
@@ -164,8 +180,8 @@ export function computeRewards(result: MatchResult, profile: Profile, medalTimes
     lines.push({ label: 'Infected and the zombies won: half reward', xp: 0, coins: 0 });
   }
   if (result.mode === 'training') {
-    xp = Math.round(xp * 0.5);
-    coins = Math.round(coins * 0.3);
+    xp = Math.round(xp * MATCH_REWARDS.training.xp);
+    coins = Math.round(coins * MATCH_REWARDS.training.coins);
     lines.push({ label: 'Training: 50% XP, 30% coins', xp: 0, coins: 0 });
   }
   return { xp, coins, medals, lines };

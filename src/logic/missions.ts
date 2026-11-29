@@ -80,8 +80,10 @@ export function nextWeeklyReset(now: number): number {
   return d.getTime();
 }
 
+export const MISSIONS_PER_PERIOD = 3;
+
 export function currentMissions(now: number): { daily: MissionDef[]; weekly: MissionDef[] } {
-  return { daily: pickMissions(DAILY_POOL, dayKey(now), 3), weekly: pickMissions(WEEKLY_POOL, weekKey(now), 3) };
+  return { daily: pickMissions(DAILY_POOL, dayKey(now), MISSIONS_PER_PERIOD), weekly: pickMissions(WEEKLY_POOL, weekKey(now), MISSIONS_PER_PERIOD) };
 }
 
 /** Starts a new mission period (fresh baseline) when the day or week has changed. */

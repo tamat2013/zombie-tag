@@ -76,6 +76,37 @@ namespace ZombieTag.Run
                 menu.PressByName("Home");
             }
 
+            /** A match played to its end: the results screen, also right to left. The profile is put back. */
+            IEnumerator Results()
+            {
+                var language = Settings.Language;
+                var saved = PlayerPrefs.GetString(ProfileStore.Key, "");
+                SceneManager.LoadScene("Run");
+                yield return new WaitForSeconds(1.2f);
+                match = FindAnyObjectByType<MatchRunner>();
+                var engine = match.Engine;
+                // Something to show: tasks done and an infection, enough for first achievements.
+                engine.Local.Role = engine.Local.StartRole = Role.Survivor;
+                for (var i = 0; i < 3 && i < engine.Stations.Count; i++) engine.Local.CompletedStations.Add(i);
+                yield return new WaitForSeconds(5f);
+                match.PreviewEnd();
+                yield return new WaitForSeconds(3f);
+                var menu = FindAnyObjectByType<MenuBootstrap>();
+                Debug.Log($"[ScreenshotTour] After the match the page is {menu?.Current}, coins {ProfileStore.Current["coins"]}, xp {ProfileStore.Current["xp"]}");
+                yield return Shot("11-results");
+                Settings.Language = "he";
+                menu.Redraw();
+                yield return Frames(15);
+                yield return Shot("11b-results-he");
+                Settings.Language = language;
+                menu.PressByName("Menu");
+                yield return Frames(15);
+
+                if (saved.Length > 0) PlayerPrefs.SetString(ProfileStore.Key, saved);
+                else PlayerPrefs.DeleteKey(ProfileStore.Key);
+                ProfileStore.Reload();
+            }
+
             static void BuyFirstOutfit(MenuBootstrap menu)
             {
                 var id = (string)Settings.Data.Outfits["outfits"].First(o => ((int?)o["price"] ?? 0) > 0)["id"];
@@ -483,6 +514,7 @@ namespace ZombieTag.Run
                     }
                 }
                 MatchChoice.MapId = "hospital";
+                yield return Results();
 
                 Debug.Log($"[ScreenshotTour] Saved to {dir}");
                 Application.Quit();

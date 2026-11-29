@@ -99,6 +99,27 @@ namespace ZombieTag.Tests
             }
             Assert.AreEqual(events.Count, nextEvent, "events");
             Assert.AreEqual(frames.Count, nextFrame, "frames");
+            foreach (var want in m["results"])
+            {
+                var r = engine.Result((string)want["tournamentId"], (string)want["id"]);
+                var who = $"result of {want["id"]}";
+                Assert.AreEqual((string)want["mode"], r.Mode, who);
+                Assert.AreEqual((string)want["mapId"], r.MapId, who);
+                Assert.AreEqual((bool)want["won"], r.Won, who + " won");
+                Assert.AreEqual((string)want["winner"], r.Winner, who + " winner");
+                Assert.AreEqual((string)want["startRole"], r.StartRole.ToString().ToLowerInvariant(), who + " start role");
+                Assert.AreEqual((string)want["finalRole"], r.FinalRole.ToString().ToLowerInvariant(), who + " final role");
+                Assert.AreEqual((int)want["tasks"], r.Tasks, who + " tasks");
+                Assert.IsTrue(JToken.DeepEquals(want["tasksByType"], JObject.FromObject(r.TasksByType)), who + " tasks by type");
+                Assert.AreEqual((int)want["infections"], r.Infections, who + " infections");
+                Assert.AreEqual((int)want["cures"], r.Cures, who + " cures");
+                Assert.AreEqual((int)want["secondsSurvived"], r.SecondsSurvived, who + " seconds survived");
+                Assert.AreEqual((int)want["abilitiesUsed"], r.AbilitiesUsed, who + " abilities used");
+                Assert.AreEqual((int)want["durationSec"], r.DurationSec, who + " duration");
+                Assert.AreEqual((double?)want["obstacleTimeMs"] ?? -1, r.ObstacleTimeMs ?? -1, 0.001, who + " course time");
+                Assert.AreEqual((int?)want["roundSize"], r.RoundSize, who + " round size");
+                Assert.AreEqual((int?)want["advancing"], r.Advancing, who + " advancing");
+            }
         }
     }
 }

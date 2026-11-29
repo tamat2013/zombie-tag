@@ -2,6 +2,32 @@
   "groups": 100,
   "groupJoinMs": 60000,
   "championPoints": 300,
+  "matchPoints": {
+    "win": 100,
+    "task": 10,
+    "infection": 15,
+    "survivedSecondsPerPoint": 10
+  },
+  "schedule": {
+    "rush": {
+      "everyHours": 3,
+      "from": -2,
+      "to": 4
+    },
+    "night": {
+      "hour": 20,
+      "from": -1,
+      "to": 2
+    },
+    "cup": {
+      "weekday": 5,
+      "hour": 18,
+      "from": -1,
+      "to": 1
+    },
+    "listPastHours": 24,
+    "listAheadHours": 50
+  },
   "prizeLabels": [
     "Champion",
     "Final",
