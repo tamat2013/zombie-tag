@@ -119,6 +119,7 @@ namespace ZombieTag.EditorTools
             Mall(lib);
             Themes(lib);
             FieldThemes(lib);
+            MoreThemes(lib);
 
             lib.post = PostProfile();
             EditorUtility.SetDirty(lib);
@@ -180,6 +181,22 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Glow("WindowGlow", new Color(0.7f, 0.45f, 0.18f), new Color(0.9f, 0.5f, 0.14f), null));
             lib.materials.Add(Lit("BunkerSteel", new Color(0.3f, 0.35f, 0.33f), 0.45f, 0.65f, "metal"));
             lib.materials.Add(Lit("BunkerPaint", new Color(0.34f, 0.4f, 0.25f), 0.35f, 0.2f, "grime"));
+        }
+
+        /** The other 15 map looks (Tools/blender_make_more_themes.py). */
+        static void MoreThemes(ArtLibrary lib)
+        {
+            foreach (var (theme, floorShine, hasCeiling) in new[] { ("arcade", .25f, true), ("cabins", .1f, false), ("mansion", .45f, true), ("hotel", .15f, true), ("farm", .08f, false), ("mine", .12f, true), ("swamp", .4f, false), ("office", .12f, true), ("subway", .35f, true), ("ship", .5f, true), ("stadium", .08f, false), ("factory", .4f, true), ("sewer", .65f, true), ("airport", .6f, true), ("campus", .45f, true) })
+            {
+                var cap = char.ToUpperInvariant(theme[0]) + theme.Substring(1);
+                lib.materials.Add(Lit(cap + "Wall", Color.white, .15f, 0, theme + "_wall"));
+                lib.materials.Add(Lit(cap + "Floor", Color.white, floorShine, 0, theme + "_floor"));
+                if (hasCeiling) lib.materials.Add(Lit(cap + "Ceiling", new Color(.8f, .8f, .8f), .08f, 0, theme + "_ceiling"));
+            }
+            lib.materials.Add(Lit("White", new Color(.78f, .78f, .75f), .35f, 0, null));
+            lib.materials.Add(Lit("Water", new Color(.03f, .12f, .14f), .95f, .2f, null));
+            lib.materials.Add(Lit("Leaf", new Color(.11f, .24f, .06f), .15f, 0, null));
+            lib.materials.Add(Glow("Toxic", new Color(.3f, .8f, .08f), new Color(.35f, 1.3f, .08f), null));
         }
 
         /** The Dead Mall theme (Tools/blender_make_mall.py). */

@@ -140,6 +140,141 @@ namespace ZombieTag.Run
             },
         };
 
+        static readonly Theme NeonArcade = new Theme
+        {
+            Wall = "ArcadeWall", Floor = "ArcadeFloor", Ceiling = "ArcadeCeiling",
+            Crate = "arcade_stock", Console = "arcade_terminal", Litter = "arcade_litter",
+            Lamp = new Color(.78f, .6f, 1f), Relief = .28f, Hang = "arcade_hang",
+            Run = new[] { "arcade_machines", "arcade_machines", null, "arcade_scores", "arcade_prizes", null, "arcade_machines", null },
+            Furniture = new[] { ("arcade_cabinet", .25f), ("arcade_cabinet", .25f), ("arcade_cabinet", .25f), ("arcade_claw", .31f), ("arcade_hockey", .36f), ("arcade_stools", .2f), ("bin", .24f) },
+        };
+
+        static readonly Theme LakeCabins = new Theme
+        {
+            Wall = "CabinsWall", Floor = "CabinsFloor",
+            Crate = "cabins_stock", Console = "cabins_terminal", Litter = "cabins_litter",
+            Lamp = new Color(1f, .76f, .42f), Relief = .2f, Lamps = "cabins",
+            Run = new[] { "cabins_window", null, "cabins_door", "cabins_woodpile", null, "cabins_window", null, "cabins_woodpile" },
+            Furniture = new[] { ("cabins_picnic", .52f), ("cabins_canoe", .31f), ("cabins_campfire", .38f), ("cabins_barrels", .26f), ("cabins_stump", .4f), ("bin", .24f) },
+        };
+
+        static readonly Theme CreepyMansion = new Theme
+        {
+            Wall = "MansionWall", Floor = "MansionFloor", Ceiling = "MansionCeiling",
+            Crate = "mansion_stock", Console = "mansion_terminal", Litter = "mansion_litter",
+            Lamp = new Color(1f, .74f, .45f), Relief = .2f, Hang = "mansion_hang",
+            Run = new[] { "mansion_portrait", null, "mansion_window", "mansion_fireplace", null, "mansion_portrait", "mansion_door", null },
+            Furniture = new[] { ("mansion_sofa", .3f), ("mansion_clock", .2f), ("mansion_bookcase", .19f), ("mansion_bookcase", .19f), ("mansion_table", .3f), ("mansion_bust", .3f), ("bin", .24f) },
+        };
+
+        static readonly Theme GrandHotel = new Theme
+        {
+            Wall = "HotelWall", Floor = "HotelFloor", Ceiling = "HotelCeiling",
+            Crate = "hotel_stock", Console = "hotel_terminal", Litter = "hotel_litter",
+            Lamp = new Color(1f, .86f, .62f), Relief = .18f, Hang = "hotel_hang",
+            Run = new[] { "hotel_door", null, "hotel_door2", "hotel_painting", "hotel_door", null, "hotel_elevator", null },
+            Furniture = new[] { ("hotel_cart", .28f), ("hotel_sofa", .3f), ("hotel_desk", .28f), ("hotel_palm", .34f), ("hotel_palm", .34f), ("bin", .24f) },
+        };
+
+        static readonly Theme InfectedFarm = new Theme
+        {
+            Wall = "FarmWall", Floor = "FarmFloor",
+            Crate = "farm_stock", Console = "farm_terminal", Litter = "farm_litter",
+            Lamp = new Color(1f, .8f, .5f), Relief = .2f, Lamps = "farm",
+            Run = new[] { "farm_barndoor", null, "farm_window", "farm_tools", null, "farm_barndoor", "farm_window", null },
+            Furniture = new[] { ("farm_bales", .29f), ("farm_bales", .29f), ("farm_barrow", .25f), ("farm_churns", .24f), ("farm_trough", .25f), ("farm_scarecrow", .25f), ("bin", .24f) },
+        };
+
+        static readonly Theme CoalMine = new Theme
+        {
+            Wall = "MineWall", Floor = "MineFloor", Ceiling = "MineCeiling",
+            Crate = "mine_stock", Console = "mine_terminal", Litter = "mine_litter",
+            Lamp = new Color(1f, .72f, .38f), Relief = .2f, Hang = "mine_hang",
+            Run = new[] { "mine_rubble", "mine_vein", "mine_boarded", "mine_vein", "mine_rubble", null, "mine_vein", null },
+            Furniture = new[] { ("mine_cart", .33f), ("mine_tnt", .3f), ("mine_barrels", .26f), ("mine_coal", .16f), ("mine_shelf", .17f), ("bin", .24f) },
+        };
+
+        static readonly Theme SwampVillage = new Theme
+        {
+            Wall = "SwampWall", Floor = "SwampFloor",
+            Crate = "swamp_stock", Console = "swamp_terminal", Litter = "swamp_litter",
+            Lamp = new Color(.78f, .95f, .5f), Relief = .2f, Lamps = "swamp",
+            Run = new[] { "swamp_window", "swamp_reeds", null, "swamp_door", "swamp_reeds", "swamp_window", "swamp_reeds", null },
+            Furniture = new[] { ("swamp_boat", .3f), ("swamp_stump", .4f), ("swamp_traps", .24f), ("swamp_barrels", .26f), ("swamp_cauldron", .38f), ("bin", .24f) },
+        };
+
+        static readonly Theme OfficeTower = new Theme
+        {
+            Wall = "OfficeWall", Floor = "OfficeFloor", Ceiling = "OfficeCeiling",
+            Crate = "office_stock", Console = "office_terminal", Litter = "office_litter",
+            Lamp = new Color(.86f, .92f, 1f), Relief = .14f, Hang = "office_hang",
+            Run = new[] { "office_window", "office_window", null, "office_board", "office_window", null, "office_door", null },
+            Furniture = new[] { ("office_desk", .3f), ("office_desk", .3f), ("office_cubicle", .31f), ("office_files", .23f), ("office_cooler", .19f), ("office_copier", .31f), ("bin", .24f) },
+        };
+
+        static readonly Theme SubwayTunnels = new Theme
+        {
+            Wall = "SubwayWall", Floor = "SubwayFloor", Ceiling = "SubwayCeiling",
+            Crate = "subway_stock", Console = "subway_terminal", Litter = "subway_litter",
+            Lamp = new Color(.9f, .96f, .82f), Relief = .12f, Hang = "subway_hang",
+            Run = new[] { "subway_name", "subway_ads", null, "subway_map", "subway_train", "subway_train", null, "subway_ads" },
+            Furniture = new[] { ("subway_bench", .23f), ("subway_bench", .23f), ("subway_vending", .28f), ("subway_turnstile", .28f), ("subway_trash", .27f), ("bin", .24f) },
+        };
+
+        static readonly Theme CruiseShip = new Theme
+        {
+            Wall = "ShipWall", Floor = "ShipFloor", Ceiling = "ShipCeiling",
+            Crate = "ship_stock", Console = "ship_terminal", Litter = "ship_litter",
+            Lamp = new Color(1f, .9f, .72f), Relief = .16f, Hang = "ship_hang",
+            Run = new[] { "ship_porthole", null, "ship_ring", "ship_porthole", "ship_hatch", null, "ship_porthole", null },
+            Furniture = new[] { ("ship_deckchair", .28f), ("ship_deckchair", .28f), ("ship_table", .4f), ("ship_bollards", .2f), ("ship_lockbox", .26f), ("ship_sofa", .3f), ("bin", .24f) },
+        };
+
+        static readonly Theme EmptyStadium = new Theme
+        {
+            Wall = "StadiumWall", Floor = "StadiumFloor",
+            Crate = "stadium_stock", Console = "stadium_terminal", Litter = "stadium_litter",
+            Lamp = new Color(.92f, .96f, 1f), Relief = .2f, Lamps = "stadium",
+            Run = new[] { "stadium_seats", "stadium_seats", "stadium_score", "stadium_seats", "stadium_seats", null, "stadium_gate", null },
+            Furniture = new[] { ("stadium_balls", .2f), ("stadium_bench", .17f), ("stadium_goal", .27f), ("stadium_cones", .23f), ("stadium_cooler", .27f), ("bin", .24f) },
+        };
+
+        static readonly Theme ToxicFactory = new Theme
+        {
+            Wall = "FactoryWall", Floor = "FactoryFloor", Ceiling = "FactoryCeiling",
+            Crate = "factory_stock", Console = "factory_terminal", Litter = "factory_litter",
+            Lamp = new Color(.82f, 1f, .62f), Relief = .2f, Hang = "factory_hang",
+            Run = new[] { "factory_pipes", null, "factory_controls", "factory_pipes", "factory_tank", null, "factory_pipes", null },
+            Furniture = new[] { ("factory_drums", .28f), ("factory_drums", .28f), ("factory_conveyor", .26f), ("factory_vat", .35f), ("factory_pallets", .27f), ("bin", .24f) },
+        };
+
+        static readonly Theme Sewers = new Theme
+        {
+            Wall = "SewerWall", Floor = "SewerFloor", Ceiling = "SewerCeiling",
+            Crate = "sewer_stock", Console = "sewer_terminal", Litter = "sewer_litter",
+            Lamp = new Color(.8f, .9f, .6f), Relief = .2f, Hang = "sewer_hang",
+            Run = new[] { "sewer_pipes", null, "sewer_outflow", "sewer_ladder", null, "sewer_pipes", "sewer_outflow", null },
+            Furniture = new[] { ("sewer_barrels", .26f), ("sewer_pump", .31f), ("sewer_junk", .34f), ("sewer_bed", .25f), ("bin", .24f) },
+        };
+
+        static readonly Theme Airport = new Theme
+        {
+            Wall = "AirportWall", Floor = "AirportFloor", Ceiling = "AirportCeiling",
+            Crate = "airport_stock", Console = "airport_terminal", Litter = "airport_litter",
+            Lamp = new Color(.84f, .92f, 1f), Relief = .14f, Hang = "airport_hang",
+            Run = new[] { "airport_window", "airport_window", null, "airport_board", "airport_window", null, "airport_gate", null },
+            Furniture = new[] { ("airport_seats", .28f), ("airport_seats", .28f), ("airport_trolley", .28f), ("airport_scanner", .38f), ("airport_counter", .3f), ("airport_barrier", .17f), ("bin", .24f) },
+        };
+
+        static readonly Theme Campus = new Theme
+        {
+            Wall = "CampusWall", Floor = "CampusFloor", Ceiling = "CampusCeiling",
+            Crate = "campus_stock", Console = "campus_terminal", Litter = "campus_litter",
+            Lamp = new Color(1f, .92f, .72f), Relief = .14f, Hang = "campus_hang",
+            Run = new[] { "campus_notice", null, "campus_window", "campus_board", null, "campus_door", "campus_window", null },
+            Furniture = new[] { ("campus_books", .17f), ("campus_books", .17f), ("campus_desk", .3f), ("campus_lectern", .22f), ("campus_chairs", .21f), ("campus_skeleton", .2f), ("bin", .24f) },
+        };
+
         static Theme ThemeOf(string map)
         {
             switch (map)
@@ -151,6 +286,21 @@ namespace ZombieTag.Run
                 case "base": return ArmyCamp;
                 case "city": return GhostTown;
                 case "bunker": return Bunker;
+                case "arcade": return NeonArcade;
+                case "cabins": return LakeCabins;
+                case "mansion": return CreepyMansion;
+                case "hotel": return GrandHotel;
+                case "farm": return InfectedFarm;
+                case "mine": return CoalMine;
+                case "swamp": return SwampVillage;
+                case "office": return OfficeTower;
+                case "subway": return SubwayTunnels;
+                case "ship": return CruiseShip;
+                case "stadium": return EmptyStadium;
+                case "factory": return ToxicFactory;
+                case "sewer": return Sewers;
+                case "airport": return Airport;
+                case "campus": return Campus;
                 default: return Hospital;
             }
         }

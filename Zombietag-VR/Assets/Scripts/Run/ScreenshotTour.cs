@@ -752,7 +752,7 @@ namespace ZombieTag.Run
                 yield return Shot("9-map-overview", true); // flipped so row 0 is on top, like the regular game's 2D map
 
                 // Other maps than the hospital, as chosen on the map screen: a view in a room of each.
-                foreach (var id in new[] { "base", "city", "bunker" })
+                foreach (var id in new[] { "base", "city", "bunker", "arcade", "cabins", "mansion", "hotel", "farm", "mine", "swamp", "office", "subway", "ship", "stadium", "factory", "sewer", "airport", "campus" })
                 {
                     MatchChoice.MapId = id;
                     SceneManager.LoadScene("Run");
