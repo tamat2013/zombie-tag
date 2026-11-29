@@ -145,7 +145,8 @@ namespace ZombieTag.UI
             }
             // The shirt is the game skin's own; the editor shows the player's selected skin.
             var skin = ProfileStore.Shop.FindSkin(Shell.Profile, (string)Shell.Profile["selectedSkinId"]);
-            look.Apply(avatar, Kit.Hex((string)skin["body"]), Kit.Hex((string)skin["accent"]));
+            look.Apply(avatar, Kit.Hex((string)skin["body"]), Kit.Hex((string)skin["accent"]),
+                ZombieTag.Play.Costume.For(Settings.Data.Costumes, Settings.Data.Outfits, skin, (string)Shell.Profile["equippedOutfit"]));
         }
 
         /** Shows what a bite does: the fresh wound on a zombie, then the scar once healed, then clean again. */

@@ -106,6 +106,11 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Matte(NoShadows(Lit("Gum", new Color(0.09f, 0.001f, 0.003f), 0.1f, 0, null))));
 
             // Damage modeled on the walls.
+            // Costumes (VR skins and outfits): the colors here are only defaults, each piece is tinted from the data.
+            lib.materials.Add(Lit("SuitA", new Color(0.55f, 0.08f, 0.1f), 0.12f, 0, "grime"));
+            lib.materials.Add(Lit("SuitB", new Color(0.08f, 0.1f, 0.25f), 0.12f, 0, "grime"));
+            lib.materials.Add(Lit("SuitMetal", new Color(0.6f, 0.63f, 0.67f), 0.6f, 0.8f, "metal"));
+            lib.materials.Add(Glow("SuitGlow", new Color(1f, 0.8f, 0.25f), new Color(1.2f, 0.8f, 0.15f), null));
             lib.materials.Add(Lit("CrackDark", new Color(0.035f, 0.03f, 0.022f), 0.02f, 0, null));
             lib.materials.Add(Lit("Plaster", new Color(0.62f, 0.65f, 0.56f), 0.06f, 0, "grime"));
             lib.materials.Add(Lit("Brick", new Color(0.55f, 0.22f, 0.15f), 0.08f, 0, "grime"));
@@ -234,7 +239,8 @@ namespace ZombieTag.EditorTools
                 var path = file.Replace('\\', '/');
                 AssetDatabase.ImportAsset(path);
                 var imp = (ModelImporter)AssetImporter.GetAtPath(path);
-                var character = path.EndsWith("/character.fbx");
+                // Costumes are skinned to the character's skeleton too.
+                var character = path.EndsWith("/character.fbx") || path.EndsWith("/costumes.fbx");
                 var hand = Path.GetFileName(path).StartsWith("hand_");
                 var animated = character || hand;
                 imp.isReadable = !animated; // static batching at runtime

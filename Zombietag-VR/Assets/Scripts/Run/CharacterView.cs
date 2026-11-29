@@ -22,7 +22,11 @@ namespace ZombieTag.Run
         string clip;
         Vector3 lastPos;
         float yaw, speed;
-        Role? shownRole;
+        /** How far toward a zombie this player looks right now (0..1), and what was last painted. */
+        public float Turn { get; private set; }
+        float painted = -1;
+        /** A cured player comes back to their own colors over this long. */
+        const float CureSeconds = 3;
         bool first = true;
         readonly bool own;
         /** The player's own body turns with the headset, not with where the engine last walked. */
@@ -40,6 +44,8 @@ namespace ZombieTag.Run
         float? yawBefore;
 
         public bool Gone => root == null;
+        public JToken Skin { get; }
+        public ZombieTag.Play.Costume Costume { get; }
         public Transform Neck => neckBone;
         /** Where this character's teeth are. */
         public Transform Mouth => mouth;
@@ -50,7 +56,8 @@ namespace ZombieTag.Run
         public Transform Body => body.transform;
         public Animation Animation => anim;
 
-        public CharacterView(ArtLibrary art, Transform parent, GameData data, EnginePlayer p, Material markerMaterial, Avatar chosen = null)
+        public CharacterView(ArtLibrary art, Transform parent, GameData data, EnginePlayer p, Material markerMaterial, Avatar chosen = null,
+            JToken skin = null, string outfit = null)
         {
             Id = p.Id;
             own = chosen != null;
@@ -60,10 +67,13 @@ namespace ZombieTag.Run
             body.transform.localPosition = Vector3.zero;
             anim = body.GetComponentInChildren<Animation>();
 
-            var def = data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == p.SkinId) ?? data.Skins["skins"][0];
+            // A designed skin is not in the shared list: whoever knows it hands it in.
+            var def = skin ?? data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == p.SkinId) ?? data.Skins["skins"][0];
+            Skin = def;
+            Costume = ZombieTag.Play.Costume.For(data.Costumes, data.Outfits, def, outfit ?? p.Outfit);
             // Bots each get their own look, the same one every match. The shirt stays the skin's color.
             look = new AvatarLook(art, data, body);
-            look.Apply(chosen ?? Avatar.Random(p.Id + p.Name, AvatarLook.Rows(data)), Hex((string)def["body"]), Hex((string)def["accent"]));
+            look.Apply(chosen ?? Avatar.Random(p.Id + p.Name, AvatarLook.Rows(data)), Hex((string)def["body"]), Hex((string)def["accent"]), Costume);
 
             tag = new GameObject("Name").AddComponent<Canvas>();
             tag.transform.SetParent(root.transform, false);
@@ -171,11 +181,17 @@ namespace ZombieTag.Run
 
         static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.gray;
 
-        void Dress(Role role)
+        /** Turns bit by bit for as long as a bite keeps them down; a cure runs it back. */
+        void Dress(GameEngine engine, EnginePlayer p, float dt)
         {
-            if (shownRole == role) return;
-            shownRole = role;
-            look.Tone(role == Role.Zombie);
+            var wanted = p.Role != Role.Zombie ? 0
+                : engine.IsFrozen(p) ? 1 - (float)(engine.FrozenLeftMs(p) / engine.R.INFECT_FREEZE_MS)
+                : 1;
+            Turn = painted >= 0 && wanted < Turn ? Mathf.MoveTowards(Turn, wanted, dt / CureSeconds) : wanted;
+            // Repainting every frame would be waste; the ends are always reached exactly.
+            if (Turn == painted || Mathf.Abs(Turn - painted) < 0.01f && Turn > 0 && Turn < 1) return;
+            painted = Turn;
+            look.Tone(Turn);
         }
 
         /** A bite shows where the zombie got hold; once healed it stays on as a scar. */
@@ -230,7 +246,7 @@ namespace ZombieTag.Run
 
         public void Update(GameEngine engine, EnginePlayer p, EnginePlayer local, Vector3 position, Transform head, float dt)
         {
-            Dress(p.Role);
+            Dress(engine, p, dt);
             Marks(engine, p);
             var moved = first || (position - lastPos).magnitude > 2f ? 0 : (position - lastPos).magnitude / Mathf.Max(dt, 0.001f);
             speed = Mathf.Lerp(speed, moved, 1 - Mathf.Exp(-dt * 12));

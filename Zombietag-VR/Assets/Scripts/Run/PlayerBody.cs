@@ -33,24 +33,25 @@ namespace ZombieTag.Run
         readonly Hand left, right;
         readonly Light glow;
         float yaw;
-        bool turned, posed;
+        bool posed;
+        float turned;
         readonly GameObject torch;
         readonly bool leftTorch;
         /** Where the beam comes out of the flashlight. */
         public Transform Lens { get; }
 
-        public PlayerBody(ArtLibrary art, GameData data, Transform parent, EnginePlayer local, XRRig xr, Material marker, bool torchLeft)
+        public PlayerBody(ArtLibrary art, GameData data, Transform parent, EnginePlayer local, XRRig xr, Material marker, bool torchLeft,
+            JToken skin, string outfit)
         {
             rig = xr;
             leftTorch = torchLeft;
             var chosen = AvatarLook.Saved(data);
-            view = new CharacterView(art, parent, data, local, marker, chosen);
+            view = new CharacterView(art, parent, data, local, marker, chosen, skin, outfit);
             if (view.Animation != null) view.Animation.cullingType = AnimationCullingType.AlwaysAnimate;
             neck = Bone("Neck");
 
-            var skin = data.Skins["skins"].FirstOrDefault(s => (string)s["id"] == local.SkinId) ?? data.Skins["skins"][0];
-            right = MakeHand(art, data, chosen, skin, 1);
-            left = MakeHand(art, data, chosen, skin, -1);
+            right = MakeHand(art, data, chosen, view.Skin, 1);
+            left = MakeHand(art, data, chosen, view.Skin, -1);
             NoShadows(view.Body);
 
             // The flashlight lies across the palm, tipped toward the fingers.
@@ -85,7 +86,7 @@ namespace ZombieTag.Run
             var look = new AvatarLook(art, data, go);
             ColorUtility.TryParseHtmlString((string)skin["body"], out var shirt);
             ColorUtility.TryParseHtmlString((string)skin["accent"], out var accent);
-            look.Apply(chosen, shirt, accent);
+            look.Apply(chosen, shirt, accent, view.Costume);
             var hand = new Hand
             {
                 Side = side,
@@ -204,9 +205,10 @@ namespace ZombieTag.Run
 
             view.Yaw = yaw;
             view.Update(engine, local, local, floor, head, dt);
-            if (turned != (local.Role == Core.Role.Zombie))
+            // The hands turn with the rest of the body.
+            if (turned != view.Turn)
             {
-                turned = !turned;
+                turned = view.Turn;
                 right.Look.Tone(turned);
                 left.Look.Tone(turned);
             }

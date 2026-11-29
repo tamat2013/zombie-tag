@@ -16,6 +16,7 @@ SOURCES = os.path.join(ROOT, "Art", "Blender")
 sys.path.insert(0, os.path.join(ROOT, "Tools"))
 import make_textures  # noqa: E402
 import character_extras  # noqa: E402
+import costume_pieces  # noqa: E402
 import wall_details  # noqa: E402
 
 # Material name -> preview color. Unity builds the real materials by these names.
@@ -35,6 +36,9 @@ COLORS = {
     "CrackDark": (0.02, 0.017, 0.013), "Plaster": (0.55, 0.58, 0.5), "Brick": (0.35, 0.12, 0.07),
     "TileShard": (0.5, 0.64, 0.6),
     "Limestone": (0.62, 0.57, 0.44), "Sludge": (0.1, 0.16, 0.015),
+    # Costume colors, tinted in Unity.
+    "SuitA": (0.55, 0.08, 0.1), "SuitB": (0.08, 0.1, 0.25), "SuitMetal": (0.35, 0.38, 0.42), "SuitGlow": (1.0, 0.65, 0.1),
+    "Cardboard": (0.6, 0.42, 0.22), "LedBlue": (0.08, 0.4, 0.8),
 }
 
 
@@ -1128,6 +1132,39 @@ def jaws():
         bpy.context.scene.collection.objects.unlink(o)
 
 
+# A player wears several pieces over a 10k body, and the headset allows 15k for the whole character.
+PIECE_TRIANGLES = 500
+
+
+def lighten(o, most):
+    """Thins a mesh down to at most about `most` triangles; weights and UVs follow. Before any shape key."""
+    count = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if count <= most:
+        return
+    thin = o.modifiers.new("thin", "DECIMATE")
+    thin.ratio = most / count
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_move_to_index(modifier=thin.name, index=0)
+    bpy.ops.object.modifier_apply(modifier=thin.name)
+
+
+def costumes():
+    """Skins and outfits: every piece on the character's own skeleton, with the same body shapes."""
+    rig = armature()
+    meshes = []
+    for name, owned in costume_pieces.pieces(sys.modules[__name__], character_extras).items():
+        o = skinned(name, owned, rig)
+        lighten(o, PIECE_TRIANGLES)
+        character_extras.shape_keys(sys.modules[__name__], o)
+        meshes.append(o)
+        print("[make]", name, "triangles:", sum(len(p.vertices) - 2 for p in o.data.polygons))
+    col = bpy.data.collections.new("export:costumes")
+    bpy.context.scene.collection.children.link(col)
+    for o in [rig] + meshes:
+        col.objects.link(o)
+        bpy.context.scene.collection.objects.unlink(o)
+
+
 def main():
     os.makedirs(SOURCES, exist_ok=True)
     fresh()
@@ -1144,6 +1181,9 @@ def main():
     fresh()
     jaws()
     save("jaws.blend")
+    fresh()
+    costumes()
+    save("costumes.blend")
     print("[make] done")
 
 

@@ -1,0 +1,1851 @@
+{
+  "meshes": {
+    "TopHat": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Cap": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Crown": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "GradCap": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "SunHat": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Cowboy": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "ChefHat": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "WizardHat": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Tricorn": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "NurseCap": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Mushroom": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Frog": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Octopus": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "GhostHat": {
+      "slot": "head",
+      "hair": "short"
+    },
+    "Helmet": {
+      "slot": "head",
+      "hair": "none"
+    },
+    "FireHelmet": {
+      "slot": "head",
+      "hair": "none"
+    },
+    "Hood": {
+      "slot": "head",
+      "hair": "none"
+    },
+    "BananaHat": {
+      "slot": "head",
+      "hair": "none"
+    },
+    "Brain": {
+      "slot": "head",
+      "hair": "none"
+    },
+    "NinjaHood": {
+      "slot": "head",
+      "hair": "none",
+      "bare": true,
+      "noGlasses": true
+    },
+    "RobotHead": {
+      "slot": "head",
+      "hair": "none",
+      "bare": true,
+      "noGlasses": true
+    },
+    "PumpkinHead": {
+      "slot": "head",
+      "hair": "none",
+      "bare": true,
+      "noGlasses": true
+    },
+    "SpaceHelmet": {
+      "slot": "head",
+      "hair": "none"
+    },
+    "Headphones": {
+      "slot": "head"
+    },
+    "Horns": {
+      "slot": "head"
+    },
+    "WolfEars": {
+      "slot": "head"
+    },
+    "Grapes": {
+      "slot": "head"
+    },
+    "Flames": {
+      "slot": "head"
+    },
+    "Feather": {
+      "slot": "head"
+    },
+    "Flower": {
+      "slot": "head"
+    },
+    "StarClip": {
+      "slot": "head"
+    },
+    "HeadBow": {
+      "slot": "head"
+    },
+    "Bone": {
+      "slot": "head"
+    },
+    "Skull": {
+      "slot": "head"
+    },
+    "Unicorn": {
+      "slot": "head"
+    },
+    "Clover": {
+      "slot": "head"
+    },
+    "Antennae": {
+      "slot": "head"
+    },
+    "Rainbow": {
+      "slot": "head"
+    },
+    "Cloud": {
+      "slot": "head"
+    },
+    "Leaf": {
+      "slot": "head"
+    },
+    "Icicles": {
+      "slot": "head"
+    },
+    "Headband": {
+      "slot": "head"
+    },
+    "Cactus": {
+      "slot": "head"
+    },
+    "Shades": {
+      "slot": "face",
+      "noGlasses": true
+    },
+    "Goggles": {
+      "slot": "face",
+      "noGlasses": true
+    },
+    "EyePatch": {
+      "slot": "face",
+      "noGlasses": true
+    },
+    "HalfMask": {
+      "slot": "face",
+      "noGlasses": true
+    },
+    "Visor": {
+      "slot": "face",
+      "noGlasses": true
+    },
+    "Monocle": {
+      "slot": "face",
+      "noGlasses": true
+    },
+    "Snorkel": {
+      "slot": "face",
+      "noGlasses": true,
+      "bare": true
+    },
+    "Snout": {
+      "slot": "face",
+      "bare": true
+    },
+    "SurgicalMask": {
+      "slot": "face",
+      "bare": true
+    },
+    "PlagueBeak": {
+      "slot": "face",
+      "bare": true,
+      "noGlasses": true
+    },
+    "Fangs": {
+      "slot": "face"
+    },
+    "Scarf": {
+      "slot": "neck"
+    },
+    "BowTie": {
+      "slot": "neck"
+    },
+    "Stethoscope": {
+      "slot": "neck"
+    },
+    "Necklace": {
+      "slot": "neck"
+    },
+    "HighCollar": {
+      "slot": "neck"
+    },
+    "Medal": {
+      "slot": "chest"
+    },
+    "Badge": {
+      "slot": "chest"
+    },
+    "Radiation": {
+      "slot": "chest"
+    },
+    "Biohazard": {
+      "slot": "chest"
+    },
+    "Target": {
+      "slot": "chest"
+    },
+    "Bolt": {
+      "slot": "chest"
+    },
+    "Diamond": {
+      "slot": "chest"
+    },
+    "Cross": {
+      "slot": "chest"
+    },
+    "Apron": {
+      "slot": "chest"
+    },
+    "ChestPlate": {
+      "slot": "chest"
+    },
+    "Reflective": {
+      "slot": "chest"
+    },
+    "Core": {
+      "slot": "chest"
+    },
+    "Cracks": {
+      "slot": "chest"
+    },
+    "Bandages": {
+      "slot": "body"
+    },
+    "ShoulderPads": {
+      "slot": "pads"
+    },
+    "Cape": {
+      "slot": "back"
+    },
+    "Wings": {
+      "slot": "back"
+    },
+    "Backpack": {
+      "slot": "back"
+    },
+    "AirTank": {
+      "slot": "back"
+    },
+    "Guitar": {
+      "slot": "back"
+    },
+    "Axe": {
+      "slot": "back"
+    },
+    "Swords": {
+      "slot": "back"
+    },
+    "Jetpack": {
+      "slot": "back"
+    },
+    "Trident": {
+      "slot": "back"
+    },
+    "Scythe": {
+      "slot": "back"
+    },
+    "Tail": {
+      "slot": "back"
+    },
+    "Spikes": {
+      "slot": "back"
+    },
+    "Tentacles": {
+      "slot": "back"
+    },
+    "Extinguisher": {
+      "slot": "back"
+    },
+    "Shield": {
+      "slot": "back"
+    },
+    "Bat": {
+      "slot": "shoulder"
+    },
+    "Spider": {
+      "slot": "shoulder"
+    },
+    "Trex": {
+      "slot": "shoulder"
+    },
+    "Moai": {
+      "slot": "shoulder"
+    },
+    "CactusPot": {
+      "slot": "shoulder"
+    },
+    "Pizza": {
+      "slot": "shoulder"
+    },
+    "Donut": {
+      "slot": "shoulder"
+    },
+    "Trophy": {
+      "slot": "shoulder"
+    },
+    "Planet": {
+      "slot": "above"
+    },
+    "Moon": {
+      "slot": "above"
+    },
+    "Ufo": {
+      "slot": "above"
+    },
+    "Comet": {
+      "slot": "above"
+    },
+    "Wrench": {
+      "slot": "hip"
+    },
+    "Torch": {
+      "slot": "hip"
+    },
+    "Magnet": {
+      "slot": "hip"
+    },
+    "Wand": {
+      "slot": "hip"
+    },
+    "Magnifier": {
+      "slot": "hip"
+    },
+    "Syringe": {
+      "slot": "hip"
+    },
+    "Potion": {
+      "slot": "hip"
+    },
+    "Spyglass": {
+      "slot": "hip"
+    },
+    "Belt": {
+      "slot": "hip"
+    },
+    "Stripes": {
+      "slot": "pattern"
+    },
+    "Spots": {
+      "slot": "pattern"
+    },
+    "Ring": {
+      "slot": "pattern"
+    },
+    "Split": {
+      "slot": "pattern"
+    },
+    "BrowsAngry": {
+      "slot": "eyes"
+    },
+    "Lids": {
+      "slot": "eyes"
+    }
+  },
+  "patterns": {
+    "stripes": "Stripes",
+    "spots": "Spots",
+    "ring": "Ring",
+    "split": "Split"
+  },
+  "eyes": {
+    "angry": "BrowsAngry",
+    "sleepy": "Lids",
+    "cyclops": "Monocle"
+  },
+  "accessories": {
+    "🎩": [
+      {
+        "mesh": "TopHat",
+        "a": "#17151c",
+        "b": "#8e1b2b"
+      }
+    ],
+    "🧢": [
+      {
+        "mesh": "Cap"
+      }
+    ],
+    "👑": [
+      {
+        "mesh": "Crown",
+        "m": "#e8b923",
+        "g": "#e63946"
+      }
+    ],
+    "🪖": [
+      {
+        "mesh": "Helmet",
+        "a": "#4b5a32",
+        "b": "#2c3320"
+      }
+    ],
+    "🎧": [
+      {
+        "mesh": "Headphones",
+        "a": "#1c1c22",
+        "b": "#e8475f"
+      }
+    ],
+    "🕶️": [
+      {
+        "mesh": "Shades"
+      }
+    ],
+    "🌸": [
+      {
+        "mesh": "Flower",
+        "a": "#ff8fc7",
+        "b": "#ffd23f"
+      }
+    ],
+    "⭐": [
+      {
+        "mesh": "StarClip",
+        "m": "#ffcf33"
+      }
+    ],
+    "🔥": [
+      {
+        "mesh": "Flames",
+        "g": "#ff7a14"
+      }
+    ],
+    "🦴": [
+      {
+        "mesh": "Bone",
+        "a": "#e8e0c8"
+      }
+    ],
+    "🎀": [
+      {
+        "mesh": "HeadBow",
+        "a": "#ff4f9a"
+      }
+    ],
+    "🪶": [
+      {
+        "mesh": "Feather",
+        "a": "#2fb5c9",
+        "b": "#f4f1e6"
+      }
+    ],
+    "💀": [
+      {
+        "mesh": "Skull",
+        "a": "#e6dfc9"
+      }
+    ]
+  },
+  "skins": {
+    "rookie": {
+      "pieces": []
+    },
+    "camper": {
+      "pieces": []
+    },
+    "mint": {
+      "pieces": []
+    },
+    "cherry": {
+      "pieces": []
+    },
+    "ninja": {
+      "top": "hoodie",
+      "topColor": "#1d1f2e",
+      "pants": "#171926",
+      "pieces": [
+        {
+          "mesh": "NinjaHood",
+          "a": "#1d1f2e",
+          "b": "#ef233c"
+        },
+        {
+          "mesh": "Swords",
+          "a": "#1b1b20",
+          "b": "#ef233c",
+          "m": "#c9ced6"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#ef233c",
+          "b": "#1d1f2e"
+        }
+      ]
+    },
+    "doc": {
+      "top": "coat",
+      "topColor": "#f4f6f8",
+      "pieces": [
+        {
+          "mesh": "Stethoscope",
+          "a": "#23272f",
+          "m": "#c3c9d1"
+        },
+        {
+          "mesh": "SurgicalMask",
+          "a": "#8fd0d8"
+        },
+        {
+          "mesh": "Bandages",
+          "a": "#e9e2cf"
+        }
+      ]
+    },
+    "tank": {
+      "top": "vest",
+      "topColor": "#3c4a24",
+      "pants": "#4a4f33",
+      "pieces": [
+        {
+          "mesh": "Helmet",
+          "a": "#556b2f",
+          "b": "#2f3b1a"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#46552a",
+          "m": "#7b8264"
+        },
+        {
+          "mesh": "ChestPlate",
+          "a": "#4d5c2c",
+          "m": "#8a9070"
+        }
+      ]
+    },
+    "ghost": {
+      "top": "hoodie",
+      "topColor": "#d7e3fc",
+      "pants": "#c3d2f0",
+      "skin": "#dfe8f7",
+      "eyes": "#9fc4ff",
+      "pieces": [
+        {
+          "mesh": "Hood",
+          "a": "#d7e3fc",
+          "b": "#8ea8d8"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#d7e3fc",
+          "b": "#8ea8d8"
+        }
+      ]
+    },
+    "scout": {
+      "top": "vest",
+      "topColor": "#7a6212",
+      "pants": "#4d4226",
+      "pieces": [
+        {
+          "mesh": "SunHat",
+          "a": "#c9a227",
+          "b": "#6b5208"
+        },
+        {
+          "mesh": "Spyglass",
+          "a": "#4a3418",
+          "m": "#c9a227"
+        },
+        {
+          "mesh": "Backpack",
+          "a": "#6b5208",
+          "b": "#c9a227"
+        }
+      ]
+    },
+    "alpha": {
+      "top": "none",
+      "pants": "#3a2d22",
+      "skin": "#7f9a52",
+      "eyes": "#ff5a14",
+      "pieces": [
+        {
+          "mesh": "Necklace",
+          "a": "#e8e0c8"
+        },
+        {
+          "mesh": "Bone",
+          "a": "#e8e0c8"
+        },
+        {
+          "mesh": "Spikes",
+          "a": "#d9d0b4"
+        },
+        {
+          "mesh": "Fangs"
+        }
+      ]
+    },
+    "hunter": {
+      "top": "coat",
+      "topColor": "#2c1247",
+      "pants": "#1d0b2e",
+      "pieces": [
+        {
+          "mesh": "Hood",
+          "a": "#2c1247",
+          "b": "#5b2a86"
+        },
+        {
+          "mesh": "Monocle",
+          "m": "#6d6f7a",
+          "g": "#d14bff"
+        },
+        {
+          "mesh": "Swords",
+          "a": "#1d0b2e",
+          "b": "#5b2a86",
+          "m": "#b9bfd0"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#3a2416",
+          "b": "#5b2a86"
+        }
+      ]
+    },
+    "pumpkin": {
+      "pants": "#3d2a10",
+      "pieces": [
+        {
+          "mesh": "PumpkinHead",
+          "a": "#f77f00",
+          "b": "#2f7d32",
+          "g": "#ffd23f"
+        }
+      ]
+    },
+    "ice": {
+      "top": "vest",
+      "topColor": "#5fb3dc",
+      "skin": "#b9dcef",
+      "eyes": "#7fe4ff",
+      "pieces": [
+        {
+          "mesh": "Icicles",
+          "a": "#cdf2ff",
+          "g": "#7fe4ff"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#a8e6ff",
+          "m": "#e6fbff"
+        },
+        {
+          "mesh": "Scarf",
+          "a": "#1d6fa3",
+          "b": "#e6fbff"
+        }
+      ]
+    },
+    "pirate": {
+      "top": "coat",
+      "topColor": "#5e1c1c",
+      "pants": "#111827",
+      "pieces": [
+        {
+          "mesh": "Tricorn",
+          "a": "#15151c",
+          "b": "#e8e0c8",
+          "m": "#d4a017"
+        },
+        {
+          "mesh": "EyePatch"
+        },
+        {
+          "mesh": "Swords",
+          "a": "#3a2416",
+          "b": "#111827",
+          "m": "#c9ced6"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#111827",
+          "b": "#8d5524",
+          "m": "#d4a017"
+        }
+      ]
+    },
+    "rainbow": {
+      "pants": "#6366f1",
+      "pieces": [
+        {
+          "mesh": "Rainbow"
+        },
+        {
+          "mesh": "Scarf",
+          "a": "#ffd23f",
+          "b": "#38bdf8"
+        }
+      ]
+    },
+    "robot": {
+      "top": "none",
+      "pants": "#5b616b",
+      "skin": "#a9b0bb",
+      "pieces": [
+        {
+          "mesh": "RobotHead",
+          "a": "#9ca3af",
+          "b": "#4b5563",
+          "m": "#aab3c0",
+          "g": "#00d4ff"
+        },
+        {
+          "mesh": "ChestPlate",
+          "a": "#6b7280",
+          "m": "#c3cad4"
+        },
+        {
+          "mesh": "Core",
+          "m": "#7d858f",
+          "g": "#00d4ff"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#6b7280",
+          "m": "#c3cad4"
+        }
+      ]
+    },
+    "astronaut": {
+      "top": "none",
+      "shirt": "#e5e7eb",
+      "pants": "#d5d8de",
+      "pieces": [
+        {
+          "mesh": "SpaceHelmet",
+          "a": "#e5e7eb",
+          "b": "#1e3a8a",
+          "m": "#c9ced6"
+        },
+        {
+          "mesh": "AirTank",
+          "a": "#e5e7eb",
+          "b": "#1e3a8a",
+          "m": "#c9ced6"
+        },
+        {
+          "mesh": "Badge",
+          "a": "#1e3a8a",
+          "m": "#d4a017"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#1e3a8a",
+          "b": "#e5e7eb"
+        }
+      ]
+    },
+    "lava": {
+      "top": "none",
+      "shirt": "#5a1410",
+      "pants": "#2a1210",
+      "eyes": "#ff9a1f",
+      "pieces": [
+        {
+          "mesh": "Cracks",
+          "g": "#ff6a00"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#33201c",
+          "m": "#4a342d"
+        },
+        {
+          "mesh": "Flames",
+          "g": "#ff6a00"
+        }
+      ]
+    },
+    "dragon": {
+      "top": "none",
+      "pants": "#064e3b",
+      "eyes": "#ffd23f",
+      "pieces": [
+        {
+          "mesh": "Horns",
+          "a": "#e8d9a0"
+        },
+        {
+          "mesh": "Wings",
+          "a": "#0e8f82",
+          "b": "#064e3b"
+        },
+        {
+          "mesh": "Tail",
+          "a": "#14b8a6",
+          "b": "#064e3b"
+        },
+        {
+          "mesh": "Spikes",
+          "a": "#e8d9a0"
+        }
+      ]
+    },
+    "banana": {
+      "pants": "#7a5c00",
+      "pieces": [
+        {
+          "mesh": "BananaHat",
+          "a": "#ffe14d",
+          "b": "#7a5c00"
+        }
+      ]
+    },
+    "grape": {
+      "pants": "#2e0f52",
+      "pieces": [
+        {
+          "mesh": "Grapes",
+          "a": "#7b3fbf",
+          "b": "#3f8f3a"
+        }
+      ]
+    },
+    "sky": {
+      "pants": "#25507a",
+      "pieces": [
+        {
+          "mesh": "Cloud",
+          "a": "#ffffff",
+          "b": "#cfe8ff"
+        }
+      ]
+    },
+    "coal": {
+      "pants": "#1f1f1f",
+      "eyes": "#ff7b00",
+      "pieces": [
+        {
+          "mesh": "Cracks",
+          "g": "#ff7b00"
+        }
+      ]
+    },
+    "peach": {
+      "pants": "#a34a1c",
+      "pieces": [
+        {
+          "mesh": "Leaf",
+          "a": "#58a942",
+          "b": "#7a4a21"
+        }
+      ]
+    },
+    "cactus": {
+      "pants": "#1b5e20",
+      "pieces": [
+        {
+          "mesh": "Cactus",
+          "a": "#4caf50",
+          "b": "#ff6fa8"
+        },
+        {
+          "mesh": "Spikes",
+          "a": "#f2efd0"
+        }
+      ]
+    },
+    "chef": {
+      "top": "coat",
+      "topColor": "#fafafa",
+      "pants": "#3b3f46",
+      "pieces": [
+        {
+          "mesh": "ChefHat",
+          "a": "#fafafa",
+          "b": "#d32f2f"
+        },
+        {
+          "mesh": "Apron",
+          "a": "#d32f2f",
+          "b": "#fafafa"
+        },
+        {
+          "mesh": "Scarf",
+          "a": "#d32f2f",
+          "b": "#fafafa"
+        }
+      ]
+    },
+    "firefighter": {
+      "top": "coat",
+      "topColor": "#8f1d1d",
+      "pants": "#2b2b2f",
+      "pieces": [
+        {
+          "mesh": "FireHelmet",
+          "a": "#d62828",
+          "b": "#fcbf49",
+          "m": "#d4a017"
+        },
+        {
+          "mesh": "Reflective",
+          "a": "#fcbf49",
+          "m": "#d9dde3"
+        },
+        {
+          "mesh": "Extinguisher",
+          "a": "#d62828",
+          "b": "#15151a",
+          "m": "#c9ced6"
+        }
+      ]
+    },
+    "mechanic": {
+      "top": "none",
+      "pants": "#3d5a80",
+      "pieces": [
+        {
+          "mesh": "Cap",
+          "a": "#ee6c4d",
+          "b": "#3d5a80"
+        },
+        {
+          "mesh": "Apron",
+          "a": "#3d5a80",
+          "b": "#ee6c4d"
+        },
+        {
+          "mesh": "Wrench",
+          "m": "#aeb4bd"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#5a3a1e",
+          "b": "#ee6c4d"
+        }
+      ]
+    },
+    "detective": {
+      "top": "coat",
+      "topColor": "#8a6a4c",
+      "pants": "#3b2a1a",
+      "pieces": [
+        {
+          "mesh": "Cowboy",
+          "a": "#5c4430",
+          "b": "#2a1d12"
+        },
+        {
+          "mesh": "Monocle",
+          "m": "#c9a227",
+          "g": "#fff1c2"
+        },
+        {
+          "mesh": "Magnifier",
+          "a": "#3b2a1a",
+          "m": "#c9a227"
+        }
+      ]
+    },
+    "runner": {
+      "top": "none",
+      "pants": "#00453b",
+      "pieces": [
+        {
+          "mesh": "Headband",
+          "a": "#ffffff",
+          "b": "#ff5a36"
+        },
+        {
+          "mesh": "Badge",
+          "a": "#ffffff",
+          "m": "#c9ced6"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#00453b",
+          "b": "#ffffff"
+        }
+      ]
+    },
+    "nurse": {
+      "top": "none",
+      "pants": "#f4d3dc",
+      "pieces": [
+        {
+          "mesh": "NurseCap",
+          "a": "#ffffff",
+          "b": "#c9184a"
+        },
+        {
+          "mesh": "Apron",
+          "a": "#ffffff",
+          "b": "#c9184a"
+        },
+        {
+          "mesh": "Syringe",
+          "a": "#9fe3ff",
+          "b": "#c9184a",
+          "m": "#c9ced6"
+        }
+      ]
+    },
+    "werewolf": {
+      "top": "none",
+      "pants": "#2c2420",
+      "skin": "#7a5a48",
+      "eyes": "#ffb000",
+      "pieces": [
+        {
+          "mesh": "WolfEars",
+          "a": "#4e342e",
+          "b": "#c98f7a"
+        },
+        {
+          "mesh": "Snout",
+          "a": "#6d4c41",
+          "b": "#1b120f"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#4e342e",
+          "m": "#6d4c41"
+        },
+        {
+          "mesh": "Tail",
+          "a": "#5a3f36",
+          "b": "#2c1f1a"
+        }
+      ]
+    },
+    "vampire": {
+      "top": "coat",
+      "topColor": "#16060a",
+      "pants": "#100507",
+      "skin": "#d9cfd0",
+      "eyes": "#ff1f2d",
+      "pieces": [
+        {
+          "mesh": "HighCollar",
+          "a": "#16060a",
+          "b": "#b3111f"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#16060a",
+          "b": "#b3111f"
+        },
+        {
+          "mesh": "Fangs"
+        },
+        {
+          "mesh": "Medal",
+          "a": "#b3111f",
+          "m": "#d4a017"
+        }
+      ]
+    },
+    "mummy": {
+      "top": "none",
+      "pants": "#cdbf9f",
+      "skin": "#b9a98a",
+      "eyes": "#8affc1",
+      "pieces": [
+        {
+          "mesh": "Bandages",
+          "a": "#e9dcc0"
+        },
+        {
+          "mesh": "Monocle",
+          "m": "#8a7a55",
+          "g": "#8affc1"
+        }
+      ]
+    },
+    "wizard": {
+      "top": "coat",
+      "topColor": "#3a0ca3",
+      "pants": "#24086b",
+      "pieces": [
+        {
+          "mesh": "WizardHat",
+          "a": "#3a0ca3",
+          "b": "#f9c74f",
+          "m": "#f9c74f"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#2a0a7a",
+          "b": "#f9c74f"
+        },
+        {
+          "mesh": "Wand",
+          "a": "#3a2416",
+          "g": "#ffe27a"
+        }
+      ]
+    },
+    "shadow": {
+      "top": "hoodie",
+      "topColor": "#101012",
+      "shirt": "#141414",
+      "pants": "#0c0c0e",
+      "skin": "#2a2a2e",
+      "eyes": "#d9d9ff",
+      "pieces": [
+        {
+          "mesh": "Hood",
+          "a": "#101012",
+          "b": "#2c2c33"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#101012",
+          "b": "#34343c"
+        }
+      ]
+    },
+    "cyborg": {
+      "top": "vest",
+      "topColor": "#343a40",
+      "pants": "#343a40",
+      "pieces": [
+        {
+          "mesh": "Visor",
+          "m": "#aeb5bf",
+          "g": "#ff006e"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#495057",
+          "m": "#adb5bd"
+        },
+        {
+          "mesh": "Core",
+          "m": "#8d949c",
+          "g": "#ff006e"
+        },
+        {
+          "mesh": "Antennae",
+          "a": "#6c757d",
+          "g": "#ff006e"
+        }
+      ]
+    },
+    "reaper": {
+      "top": "coat",
+      "topColor": "#12121f",
+      "pants": "#0d0d17",
+      "skin": "#b9b4a6",
+      "eyes": "#e8f1ff",
+      "pieces": [
+        {
+          "mesh": "Hood",
+          "a": "#12121f",
+          "b": "#26263a"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#12121f",
+          "b": "#26263a"
+        },
+        {
+          "mesh": "Scythe",
+          "a": "#3a2a1c",
+          "m": "#c0c0c0"
+        }
+      ]
+    },
+    "phoenix": {
+      "top": "none",
+      "pants": "#8a2b00",
+      "eyes": "#ffbd00",
+      "pieces": [
+        {
+          "mesh": "Wings",
+          "a": "#ff5400",
+          "b": "#ffbd00"
+        },
+        {
+          "mesh": "Flames",
+          "g": "#ff9a00"
+        },
+        {
+          "mesh": "Core",
+          "m": "#d4a017",
+          "g": "#ffbd00"
+        }
+      ]
+    },
+    "kraken": {
+      "top": "none",
+      "pants": "#08415c",
+      "eyes": "#d6ff4a",
+      "pieces": [
+        {
+          "mesh": "Octopus",
+          "a": "#0f8a68",
+          "b": "#08415c",
+          "g": "#d6ff4a"
+        },
+        {
+          "mesh": "Tentacles",
+          "a": "#0b6e4f",
+          "b": "#7fd4b5"
+        },
+        {
+          "mesh": "Monocle",
+          "m": "#35606f",
+          "g": "#d6ff4a"
+        }
+      ]
+    },
+    "champion": {
+      "top": "vest",
+      "topColor": "#b8860b",
+      "pants": "#4a3708",
+      "pieces": [
+        {
+          "mesh": "Crown",
+          "m": "#ffd166",
+          "g": "#4cc9f0"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#8e1b2b",
+          "b": "#ffd166"
+        },
+        {
+          "mesh": "Medal",
+          "a": "#1d4ed8",
+          "m": "#ffd166"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#b8860b",
+          "m": "#ffd166"
+        }
+      ]
+    },
+    "medalist": {
+      "top": "none",
+      "pants": "#92400e",
+      "pieces": [
+        {
+          "mesh": "Medal",
+          "a": "#d62828",
+          "m": "#fbbf24"
+        },
+        {
+          "mesh": "Headband",
+          "a": "#fbbf24",
+          "b": "#92400e"
+        },
+        {
+          "mesh": "Trophy",
+          "a": "#92400e",
+          "m": "#fbbf24"
+        }
+      ]
+    },
+    "phantom": {
+      "top": "coat",
+      "topColor": "#201e5a",
+      "pants": "#1a184a",
+      "eyes": "#c9d4ff",
+      "pieces": [
+        {
+          "mesh": "HalfMask",
+          "a": "#eef0fa"
+        },
+        {
+          "mesh": "TopHat",
+          "a": "#17152f",
+          "b": "#a5b4fc"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#17152f",
+          "b": "#a5b4fc"
+        }
+      ]
+    },
+    "overlord": {
+      "top": "coat",
+      "topColor": "#450a0a",
+      "pants": "#2b0707",
+      "eyes": "#ff3b30",
+      "pieces": [
+        {
+          "mesh": "Horns",
+          "a": "#241012"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#591010",
+          "m": "#fca5a5"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#2b0707",
+          "b": "#7f1d1d"
+        },
+        {
+          "mesh": "Trident",
+          "a": "#2b0707",
+          "m": "#c9a227"
+        }
+      ]
+    },
+    "veteran": {
+      "top": "vest",
+      "topColor": "#3f4a26",
+      "pants": "#4a5230",
+      "pieces": [
+        {
+          "mesh": "Helmet",
+          "a": "#5c6b3a",
+          "b": "#38421f"
+        },
+        {
+          "mesh": "Medal",
+          "a": "#9b1c1c",
+          "m": "#d4a017"
+        },
+        {
+          "mesh": "Backpack",
+          "a": "#4a5528",
+          "b": "#d4a017"
+        },
+        {
+          "mesh": "Belt",
+          "a": "#5a4a2a",
+          "b": "#38421f"
+        }
+      ]
+    },
+    "sentinel": {
+      "top": "none",
+      "pants": "#1d4ed8",
+      "eyes": "#7db4ff",
+      "pieces": [
+        {
+          "mesh": "Helmet",
+          "a": "#e0e7ff",
+          "b": "#1d4ed8"
+        },
+        {
+          "mesh": "Visor",
+          "m": "#e0e7ff",
+          "g": "#3b82f6"
+        },
+        {
+          "mesh": "ChestPlate",
+          "a": "#1d4ed8",
+          "m": "#e0e7ff"
+        },
+        {
+          "mesh": "Shield",
+          "a": "#1d4ed8",
+          "b": "#e0e7ff",
+          "m": "#c9ced6"
+        },
+        {
+          "mesh": "ShoulderPads",
+          "a": "#1d4ed8",
+          "m": "#e0e7ff"
+        }
+      ]
+    },
+    "plaguedoc": {
+      "top": "coat",
+      "topColor": "#17171a",
+      "pants": "#121214",
+      "pieces": [
+        {
+          "mesh": "PlagueBeak",
+          "a": "#2a231c",
+          "b": "#17171a",
+          "m": "#8a7a55",
+          "g": "#94d84a"
+        },
+        {
+          "mesh": "TopHat",
+          "a": "#101012",
+          "b": "#2f2a22"
+        },
+        {
+          "mesh": "Cape",
+          "a": "#17171a",
+          "b": "#2f2a22"
+        },
+        {
+          "mesh": "Potion",
+          "a": "#94d84a",
+          "g": "#94d84a"
+        }
+      ]
+    },
+    "patientzero": {
+      "top": "none",
+      "pants": "#3b4a2a",
+      "skin": "#8fc552",
+      "eyes": "#ee4a3b",
+      "pieces": [
+        {
+          "mesh": "Biohazard",
+          "a": "#ffd23f",
+          "b": "#17171a"
+        },
+        {
+          "mesh": "Bandages",
+          "a": "#cfc9b0"
+        },
+        {
+          "mesh": "Spikes",
+          "a": "#94d84a"
+        },
+        {
+          "mesh": "Syringe",
+          "a": "#94d84a",
+          "b": "#ee4a3b",
+          "m": "#aeb4bd"
+        }
+      ]
+    }
+  },
+  "outfits": {
+    "cap": [
+      {
+        "mesh": "Cap",
+        "a": "#2563eb",
+        "b": "#f1f5f9"
+      }
+    ],
+    "tophat": [
+      {
+        "mesh": "TopHat",
+        "a": "#17151c",
+        "b": "#8e1b2b"
+      }
+    ],
+    "headphones": [
+      {
+        "mesh": "Headphones",
+        "a": "#1c1c22",
+        "b": "#e8475f"
+      }
+    ],
+    "shades": [
+      {
+        "mesh": "Shades"
+      }
+    ],
+    "helmet": [
+      {
+        "mesh": "FireHelmet",
+        "a": "#f1f3f5",
+        "b": "#d62828",
+        "m": "#c9ced6"
+      }
+    ],
+    "crown": [
+      {
+        "mesh": "Crown",
+        "m": "#e8b923",
+        "g": "#e63946"
+      }
+    ],
+    "flame": [
+      {
+        "mesh": "Flames",
+        "g": "#ff7a14"
+      }
+    ],
+    "skull": [
+      {
+        "mesh": "Skull",
+        "a": "#e6dfc9"
+      }
+    ],
+    "bow": [
+      {
+        "mesh": "BowTie",
+        "a": "#e11d48",
+        "b": "#9f1239"
+      }
+    ],
+    "gradcap": [
+      {
+        "mesh": "GradCap",
+        "a": "#15151c",
+        "b": "#e8b923"
+      }
+    ],
+    "star": [
+      {
+        "mesh": "StarClip",
+        "m": "#ffcf33"
+      }
+    ],
+    "unicorn": [
+      {
+        "mesh": "Unicorn",
+        "a": "#f4e8ff",
+        "b": "#d58cff"
+      }
+    ],
+    "sunhat": [
+      {
+        "mesh": "SunHat",
+        "a": "#e0bd6a",
+        "b": "#c0392b"
+      }
+    ],
+    "clover": [
+      {
+        "mesh": "Clover",
+        "a": "#2f9e44",
+        "b": "#1e6b2f"
+      }
+    ],
+    "bone": [
+      {
+        "mesh": "Bone",
+        "a": "#e8e0c8"
+      }
+    ],
+    "army": [
+      {
+        "mesh": "Helmet",
+        "a": "#4b5a32",
+        "b": "#2c3320"
+      }
+    ],
+    "pumpkin": [
+      {
+        "mesh": "PumpkinHead",
+        "a": "#f77f00",
+        "b": "#2f7d32",
+        "g": "#ffd23f"
+      }
+    ],
+    "brain": [
+      {
+        "mesh": "Brain",
+        "a": "#e79aa8",
+        "b": "#b8596c"
+      }
+    ],
+    "alien": [
+      {
+        "mesh": "Antennae",
+        "a": "#6fd44a",
+        "g": "#b6ff5a"
+      }
+    ],
+    "diamond": [
+      {
+        "mesh": "Diamond",
+        "m": "#d4a017",
+        "g": "#7fe4ff"
+      }
+    ],
+    "cowboy": [
+      {
+        "mesh": "Cowboy",
+        "a": "#8a5a2b",
+        "b": "#3b2411"
+      }
+    ],
+    "scarf": [
+      {
+        "mesh": "Scarf",
+        "a": "#d62828",
+        "b": "#f1f5f9"
+      }
+    ],
+    "goggles": [
+      {
+        "mesh": "Goggles",
+        "a": "#1f2937",
+        "m": "#c9ced6",
+        "g": "#7fd6ff"
+      }
+    ],
+    "mask": [
+      {
+        "mesh": "SurgicalMask",
+        "a": "#8fc4e8"
+      }
+    ],
+    "snorkel": [
+      {
+        "mesh": "Snorkel",
+        "a": "#ffb703",
+        "b": "#1f2937",
+        "g": "#7fd6ff"
+      }
+    ],
+    "wand": [
+      {
+        "mesh": "Wand",
+        "a": "#3a2416",
+        "g": "#ffe27a"
+      }
+    ],
+    "guitar": [
+      {
+        "mesh": "Guitar",
+        "a": "#b5541c",
+        "b": "#2a160a",
+        "m": "#c9ced6"
+      }
+    ],
+    "axe": [
+      {
+        "mesh": "Axe",
+        "a": "#d62828",
+        "b": "#8a5a2b",
+        "m": "#c9ced6"
+      }
+    ],
+    "flashlight": [
+      {
+        "mesh": "Torch",
+        "a": "#23272f",
+        "m": "#aeb4bd",
+        "g": "#fff2b0"
+      }
+    ],
+    "magnet": [
+      {
+        "mesh": "Magnet",
+        "a": "#d62828",
+        "m": "#c9ced6"
+      }
+    ],
+    "pizza": [
+      {
+        "mesh": "Pizza",
+        "a": "#f2c14e",
+        "b": "#b5381f"
+      }
+    ],
+    "donut": [
+      {
+        "mesh": "Donut",
+        "a": "#ff7eb6",
+        "b": "#c98a45"
+      }
+    ],
+    "cactus": [
+      {
+        "mesh": "CactusPot",
+        "a": "#4caf50",
+        "b": "#b5622f"
+      }
+    ],
+    "mushroom": [
+      {
+        "mesh": "Mushroom",
+        "a": "#d62828",
+        "b": "#f4efe0"
+      }
+    ],
+    "frog": [
+      {
+        "mesh": "Frog",
+        "a": "#57b84a",
+        "b": "#d9f2a8"
+      }
+    ],
+    "octopus": [
+      {
+        "mesh": "Octopus",
+        "a": "#d9548c",
+        "b": "#a8356a",
+        "g": "#ffe27a"
+      }
+    ],
+    "bat": [
+      {
+        "mesh": "Bat",
+        "a": "#26202e",
+        "b": "#4a3a56",
+        "g": "#ff3b30"
+      }
+    ],
+    "spider": [
+      {
+        "mesh": "Spider",
+        "a": "#17151a",
+        "b": "#8e1b2b",
+        "g": "#ff3b30"
+      }
+    ],
+    "planet": [
+      {
+        "mesh": "Planet",
+        "a": "#e8963a",
+        "b": "#f2d28a"
+      }
+    ],
+    "bolt": [
+      {
+        "mesh": "Bolt",
+        "g": "#ffd60a"
+      }
+    ],
+    "moon": [
+      {
+        "mesh": "Moon",
+        "g": "#ffe9a3"
+      }
+    ],
+    "radioactive": [
+      {
+        "mesh": "Radiation",
+        "a": "#ffd60a",
+        "b": "#17171a"
+      }
+    ],
+    "potion": [
+      {
+        "mesh": "Potion",
+        "a": "#b15cff",
+        "g": "#b15cff"
+      }
+    ],
+    "target": [
+      {
+        "mesh": "Target",
+        "a": "#d62828",
+        "b": "#f8fafc"
+      }
+    ],
+    "ufo": [
+      {
+        "mesh": "Ufo",
+        "a": "#7fd6ff",
+        "m": "#aeb6c2",
+        "g": "#8affc1"
+      }
+    ],
+    "trex": [
+      {
+        "mesh": "Trex",
+        "a": "#5a9e3a",
+        "b": "#d9c58a"
+      }
+    ],
+    "moai": [
+      {
+        "mesh": "Moai",
+        "a": "#8b8a80",
+        "b": "#5f5e57"
+      }
+    ],
+    "rocket": [
+      {
+        "mesh": "Jetpack",
+        "a": "#e5e7eb",
+        "b": "#d62828",
+        "m": "#aeb4bd",
+        "g": "#ff9a1f"
+      }
+    ],
+    "ghosthat": [
+      {
+        "mesh": "GhostHat",
+        "a": "#eef2ff",
+        "b": "#17151c"
+      }
+    ],
+    "biohazard": [
+      {
+        "mesh": "Biohazard",
+        "a": "#ffd23f",
+        "b": "#17171a"
+      }
+    ],
+    "trophy": [
+      {
+        "mesh": "Trophy",
+        "a": "#5a3a1e",
+        "m": "#ffcf33"
+      }
+    ],
+    "military": [
+      {
+        "mesh": "Medal",
+        "a": "#2f5e3a",
+        "m": "#d4a017"
+      }
+    ],
+    "trident": [
+      {
+        "mesh": "Trident",
+        "a": "#1d4e6b",
+        "m": "#e0b32c"
+      }
+    ],
+    "wings": [
+      {
+        "mesh": "Wings",
+        "a": "#f4f6fb",
+        "b": "#c9d4ea"
+      }
+    ],
+    "comet": [
+      {
+        "mesh": "Comet",
+        "a": "#6fd0ff",
+        "g": "#bfeeff"
+      }
+    ]
+  }
+}

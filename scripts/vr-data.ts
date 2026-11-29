@@ -10,6 +10,7 @@ import { ASCII_TO_TILE, BUILT_IN_MAPS, mapToAscii } from '../src/data/maps.ts';
 import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_COLOR_PALETTE, SKIN_POWERS, STARTER_SKINS } from '../src/data/skins.ts';
 import { STORIES } from '../src/data/stories.ts';
 import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
+import { VR_ACCESSORIES, VR_EYES, VR_MESHES, VR_OUTFITS, VR_PATTERNS, VR_SKINS } from '../src/data/vrCostumes.ts';
 import { VR_FLASHLIGHT } from '../src/data/vrFlashlight.ts';
 import { VR_JUMP } from '../src/data/vrJump.ts';
 import { CLASSIC_MINUTES, DIFFICULTIES, DOCTOR_COUNTS, RELEASE_DELAYS, ZOMBIE_COUNTS, ZOMBIE_SPEEDS } from '../src/data/lobbyOptions.ts';
@@ -30,6 +31,7 @@ import { isRtl } from '../src/i18n/direction.ts';
 import { ROWS } from '../src/i18n/strings.ts';
 
 /** Folder (relative to the repository root) the files are written to. */
+
 export const VR_SHARED_DIR = 'Zombietag-VR/Assets/Shared';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
@@ -157,6 +159,10 @@ export function buildVrData(): Record<string, string> {
       errors: ROOM_ERRORS,
     }),
     'flashlight.json': json(VR_FLASHLIGHT),
+    'costumes.json': json({
+      meshes: VR_MESHES, patterns: VR_PATTERNS, eyes: VR_EYES,
+      accessories: VR_ACCESSORIES, skins: VR_SKINS, outfits: VR_OUTFITS,
+    }),
     'vr.json': json(VR_SETTINGS),
     'ui.json': json(buildVrUi()),
     // A fresh account. uid, name, email, creation time and the mission period are filled in by the game.

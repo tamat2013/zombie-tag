@@ -25,6 +25,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: 29c74a0212b3b6847a10cf6a70ea4b0b, type: 3}
   - path: constants.json
     asset: {fileID: 4900000, guid: 51cc6c6f8a26026498b4ae1ed6630645, type: 3}
+  - path: costumes.json
+    asset: {fileID: 4900000, guid: d1fe1ef8861dc6b44abb388a7847ac82, type: 3}
   - path: filters.json
     asset: {fileID: 4900000, guid: ea84f859dee9ace4bab8288f44ae49d5, type: 3}
   - path: flashlight.json

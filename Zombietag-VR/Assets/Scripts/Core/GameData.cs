@@ -33,6 +33,8 @@ namespace ZombieTag.Core
         public JObject Lobby { get; private set; }
         /** VR only: the flashlight lenses of the shop. */
         public JObject Flashlight { get; private set; }
+        /** VR only: what every skin and outfit looks like on the 3D characters. */
+        public JObject Costumes { get; private set; }
         /** VR only: defaults and choices of the VR settings. */
         public JObject Vr { get; private set; }
         /** Menu look: theme colors, corner radii and icon code points. */
@@ -47,7 +49,7 @@ namespace ZombieTag.Core
         {
             "constants.json", "abilities.json", "upgrades.json", "skins.json", "outfits.json", "filters.json",
             "maps.json", "missions.json", "achievements.json", "tournaments.json", "rewards.json",
-            "settings.json", "languages.json", "stories.json", "bots.json", "tasks.json", "character.json", "jump.json", "rooms.json", "lobby.json", "flashlight.json", "auth.json", "profile.json", "ui.json", "vr.json",
+            "settings.json", "languages.json", "stories.json", "bots.json", "tasks.json", "character.json", "jump.json", "rooms.json", "lobby.json", "flashlight.json", "costumes.json", "auth.json", "profile.json", "ui.json", "vr.json",
         };
 
         /** `files` maps a path inside Assets/Shared (e.g. "maps.json", "strings/he.json") to its text. */
@@ -86,6 +88,7 @@ namespace ZombieTag.Core
                 Ui = Get("ui.json"),
                 Vr = Get("vr.json"),
                 Flashlight = Get("flashlight.json"),
+                Costumes = Get("costumes.json"),
             };
             foreach (var lang in (JArray)d.Languages["languages"])
             {

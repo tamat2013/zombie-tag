@@ -9,6 +9,7 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -77,6 +78,54 @@ namespace ZombieTag.Run
                 else PlayerPrefs.DeleteKey(ProfileStore.Key);
                 ProfileStore.Reload();
                 menu.PressByName("Home");
+                yield return Costumes();
+                menu.Redraw();
+            }
+
+            /** Every skin, alive and turned, and every outfit, head to toe, a page at a time. */
+            IEnumerator Costumes()
+            {
+                var skins = Settings.Data.Skins["skins"].ToList();
+                var outfits = Settings.Data.Outfits["outfits"].ToList();
+                var plain = skins[0];
+                var pages = new List<(string Name, List<Func<Texture2D>> Cells)>();
+
+                void Add(string name, IEnumerable<Func<Texture2D>> cells)
+                {
+                    var all = cells.ToList();
+                    for (var i = 0; i < all.Count; i += 16) pages.Add(($"{name}-{i / 16 + 1}", all.Skip(i).Take(16).ToList()));
+                }
+
+                Add("12a-skins", skins.Select(s => (Func<Texture2D>)(() => Portraits.Of(s, null, false, true))));
+                Add("12b-zombies", skins.Take(16).Select(s => (Func<Texture2D>)(() => Portraits.Of(s, null, true, true))));
+                Add("12c-outfits", outfits.Select(o => (Func<Texture2D>)(() => Portraits.Of(plain, (string)o["id"]))));
+
+                // The way from living to zombie, in quarters.
+                Add("12d-turning", Enumerable.Range(0, 5).Select(i => (Func<Texture2D>)(() => Portraits.Of(plain, null, false, false, i / 4f))));
+
+                var screen = FindAnyObjectByType<UIDocument>().rootVisualElement;
+                foreach (var (name, cells) in pages)
+                {
+                    var sheet = new VisualElement();
+                    sheet.style.position = Position.Absolute;
+                    sheet.style.left = sheet.style.top = sheet.style.right = sheet.style.bottom = 0;
+                    sheet.style.backgroundColor = new Color(0.16f, 0.17f, 0.2f);
+                    sheet.style.flexDirection = FlexDirection.Row;
+                    sheet.style.flexWrap = Wrap.Wrap;
+                    foreach (var cell in cells)
+                    {
+                        var box = new VisualElement();
+                        box.style.width = Length.Percent(12.5f);
+                        box.style.height = Length.Percent(50);
+                        box.style.backgroundImage = new StyleBackground(cell());
+                        box.style.unityBackgroundScaleMode = ScaleMode.ScaleToFit;
+                        sheet.Add(box);
+                    }
+                    screen.Add(sheet);
+                    yield return Frames(8);
+                    yield return Shot(name);
+                    sheet.RemoveFromHierarchy();
+                }
             }
 
             /** A match played to its end: the results screen, also right to left. The profile is put back. */
@@ -427,6 +476,10 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(0.8f);
                     Posture(survivor.Name, "bitten");
                     yield return Shot("7c-bitten-down");
+                    // Halfway through the freeze they are halfway to a zombie.
+                    survivor.InfectedAt = engine.Now - engine.R.INFECT_FREEZE_MS * 0.55;
+                    yield return new WaitForSeconds(0.4f);
+                    yield return FaceShot(survivor.Name, "7c2-turning-face");
                     survivor.InfectedAt = engine.Now - engine.R.INFECT_FREEZE_MS - 1;
                     yield return new WaitForSeconds(0.8f);
                     Posture(survivor.Name, "turned");
@@ -438,7 +491,9 @@ namespace ZombieTag.Run
                     survivor.InfectedAt = null;
                     Stand(survivor.X, survivor.Y, 1.6f);
                     survivor.Facing = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
-                    yield return new WaitForSeconds(0.8f);
+                    yield return new WaitForSeconds(1.2f);
+                    yield return FaceShot(survivor.Name, "7d2-curing-face");
+                    yield return new WaitForSeconds(2.5f);
                     yield return Shot("7e-healed-scar");
                     yield return BiteShot(survivor.Name, "7g-scar-close");
 
@@ -951,7 +1006,7 @@ namespace ZombieTag.Run
                     var point = Vector2.Lerp(from, to, Mathf.Clamp01(i / 6f));
                     var screen = (Vector2)origin.Camera.WorldToScreenPoint(match.Panel.WorldPoint(point));
                     var state = new MouseState { position = screen };
-                    if (i >= 0 && i <= 6) state = state.WithButton(MouseButton.Left);
+                    if (i >= 0 && i <= 6) state = state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left);
                     InputSystem.QueueStateEvent(mouse, state);
                     yield return Frames(3);
                 }

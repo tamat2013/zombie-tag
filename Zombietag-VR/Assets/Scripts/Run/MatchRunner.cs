@@ -164,9 +164,13 @@ namespace ZombieTag.Run
 
             var actors = new GameObject("Players").transform;
             foreach (var p in Engine.Players)
-                if (p != local) views.Add(new CharacterView(art, actors, data, p, markerMat));
+                if (p != local)
+                    views.Add(new CharacterView(art, actors, data, p, markerMat, null, SharedSkin(room, p.Id),
+                        (string)room?["players"]?[p.Id]?["outfit"]));
 
-            body = new PlayerBody(art, data, actors, local, rig, markerMat, vr.LeftFlashlight);
+            var mine = ProfileStore.Current;
+            body = new PlayerBody(art, data, actors, local, rig, markerMat, vr.LeftFlashlight,
+                ProfileStore.Shop.FindSkin(mine, (string)mine["selectedSkinId"]), (string)mine["equippedOutfit"]);
             lens = Lens.Fitted(data.Flashlight, ProfileStore.Current);
             flashlight = Flashlight(body.Lens, lens);
             hud = new Hud(rig.Head);
@@ -430,6 +434,9 @@ namespace ZombieTag.Run
             seatLift = Mathf.Max(0, (float)Settings.Data.Vr["standingEyeM"] - height);
             rig.Origin.transform.position += Vector3.up * seatLift;
         }
+
+        /** The skin another player or a room's bot brought into the room, designed ones included. */
+        static JToken SharedSkin(JObject room, string id) => (room?["players"]?[id]?["skin"] ?? room?["match"]?["bots"]?[id]?["skin"]) as JObject;
 
         /** The local player with what the profile has selected: skin, abilities, upgrades and zombie filter. */
         RosterEntry LocalEntry()
