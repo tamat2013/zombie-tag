@@ -441,6 +441,63 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(0.8f);
                     yield return Shot("7e-healed-scar");
                     yield return BiteShot(survivor.Name, "7g-scar-close");
+
+                    // The bite itself, held at the moment the teeth are open and again closed: watched, suffered and given.
+                    var biter = engine.Players.FirstOrDefault(p => p != local && p.Role == Role.Zombie);
+                    if (biter != null)
+                    {
+                        Stand(survivor.X, survivor.Y, 2.1f);
+                        // The two stand side on to the camera.
+                        var toCamera = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
+                        var beside = toCamera + Math.PI / 2;
+                        var home = (X: biter.X, Y: biter.Y);
+                        biter.X = survivor.X + Math.Cos(beside) * engine.R.TILE * 0.35;
+                        biter.Y = survivor.Y + Math.Sin(beside) * engine.R.TILE * 0.35;
+                        biter.Facing = beside + Math.PI;
+                        survivor.Facing = beside - 0.6;
+                        survivor.Role = Role.Zombie;
+                        survivor.InfectedAt = engine.Now;
+                        survivor.InfectedBy = biter.Id;
+                        yield return new WaitForSeconds(0.6f);
+                        match.Bites.Hold = 0.7f;
+                        match.PreviewBite(biter.Id, survivor.Id);
+                        yield return new WaitForSeconds(1f);
+                        yield return Shot("7h-bite-watched");
+                        match.Bites.Hold = BiteScene.Length;
+                        yield return Frames(5);
+
+                        // Who bites or is bitten sees it as a zombie does.
+                        local.Role = Role.Zombie;
+                        Stand(biter.X, biter.Y, 1.6f);
+                        match.Bites.Hold = 0.54f;
+                        match.PreviewBite(biter.Id, local.Id);
+                        yield return new WaitForSeconds(0.9f);
+                        yield return Shot("7i-bitten-me-open");
+                        match.Bites.Hold = 0.9f;
+                        yield return new WaitForSeconds(0.6f);
+                        yield return Shot("7j-bitten-me-shut");
+                        match.Bites.Hold = BiteScene.Length;
+                        yield return Frames(5);
+
+                        Stand(survivor.X, survivor.Y, 1.6f);
+                        match.Bites.Hold = 0.54f;
+                        match.PreviewBite(local.Id, survivor.Id);
+                        yield return new WaitForSeconds(0.9f);
+                        yield return Shot("7k-my-bite-open");
+                        match.Bites.Hold = 0.9f;
+                        yield return new WaitForSeconds(0.6f);
+                        yield return Shot("7l-my-bite-shut");
+                        match.Bites.Hold = BiteScene.Length;
+                        yield return Frames(5);
+                        match.Bites.Hold = null;
+                        local.Role = Role.Survivor;
+
+                        survivor.Role = Role.Survivor;
+                        survivor.InfectedAt = null;
+                        survivor.InfectedBy = null;
+                        biter.X = home.X;
+                        biter.Y = home.Y;
+                    }
                 }
 
                 // Close to damaged walls, seen at an angle so the depth shows.

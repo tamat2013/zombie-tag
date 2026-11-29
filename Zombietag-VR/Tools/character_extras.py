@@ -334,6 +334,139 @@ def bites(h, find, clothes):
     return out
 
 
+# ---- the open mouth of a biting zombie ----
+
+MAW_Z, MAW_W, MAW_H = 1.608, 0.025, 0.021  # the middle of the open mouth and its half sizes
+
+
+def turn_toward(obj, sign):
+    """Makes an open surface face along +Y (sign 1) or -Y (sign -1)."""
+    if sum(p.normal.y * p.area for p in obj.data.polygons) * sign < 0:
+        obj.data.flip_normals()
+    return obj
+
+
+def tooth(h, base, tip, radius):
+    """A crooked cone from the gum to its point."""
+    bm = bmesh.new()
+    axis = (tip - base).normalized()
+    side = axis.orthogonal().normalized()
+    other = axis.cross(side)
+    ring = [bm.verts.new(base + (side * math.cos(a) + other * math.sin(a)) * radius)
+            for a in (k * math.tau / 5 for k in range(5))]
+    point = bm.verts.new(tip)
+    for k in range(5):
+        bm.faces.new((ring[k], ring[(k + 1) % 5], point))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return from_bmesh(h, "tooth", bm, "Tooth")
+
+
+def maw(h, head):
+    """A dark gaping mouth over the painted one, ragged teeth around it and blood off the chin. Shown only while the
+    zombie bites; the "Shut" key (added after the others) closes it so the jaws can snap."""
+    tree = tree_of(head)
+
+    def on_face(x, z, lift):
+        hit = tree.ray_cast(Vector((x, -0.3, z)), Vector((0, 1, 0)), 0.4)[0]
+        if hit is None:
+            hit = tree.find_nearest(Vector((x, -0.11, z)))[0]
+        return hit + Vector((0, -lift, 0))
+
+    def facing_out(bm):
+        bm.normal_update()
+        if sum(f.normal.y for f in bm.faces) > 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+
+    def patch(mat, half_w, half_h, z, lift, sides=20, rings=3):
+        bm = bmesh.new()
+        middle = bm.verts.new(on_face(0, z, lift))
+        last = None
+        for i in range(1, rings + 1):
+            r = i / rings
+            now = []
+            for k in range(sides):
+                a = k * math.tau / sides
+                jag = 1 + (0.09 * math.sin(a * 7 + 1) if i == rings else 0)
+                now.append(bm.verts.new(on_face(math.cos(a) * half_w * r * jag, z + math.sin(a) * half_h * r * jag, lift)))
+            for k in range(sides):
+                j = (k + 1) % sides
+                bm.faces.new((middle, now[k], now[j]) if last is None else (last[k], now[k], now[j], last[j]))
+            last = now
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        facing_out(bm)
+        return turn_toward(from_bmesh(h, "maw", bm, mat), -1)
+
+    out = [patch("Bite", MAW_W * 1.16, MAW_H * 1.18, MAW_Z, 0.0016),  # bloody lips
+           patch("Maw", MAW_W * 0.95, MAW_H * 0.93, MAW_Z, 0.0026)]
+    for upper in (True, False):
+        sign = 1 if upper else -1
+        for k in range(8):
+            x = (k - 3.5) / 3.5 * MAW_W * 0.78
+            rim = MAW_H * 0.9 * math.sqrt(1 - (x / MAW_W) ** 2)
+            fang = k in (1, 6)
+            length = (0.0135 if fang else 0.007 + 0.002 * math.sin(k * 2.7 + sign)) * (1 if upper else 0.85)
+            z = MAW_Z + sign * rim
+            base = on_face(x, z, 0.0034)
+            tip = on_face(x + 0.001 * math.sin(k * 5), z - sign * length, 0.0062)
+            out.append(tooth(h, base, tip, 0.0036 if fang else 0.0028))
+    # Blood running off the lower lip and down the chin.
+    for x, end, wide in ((-0.011, 1.576, 0.0035), (0.006, 1.566, 0.0045), (0.016, 1.583, 0.0025)):
+        bm = bmesh.new()
+        rows = []
+        top = MAW_Z - MAW_H * 0.95
+        for i in range(5):
+            t = i / 4
+            z = top + (end - top) * t
+            half = wide * (1 - 0.65 * t)
+            rows.append((bm.verts.new(on_face(x - half, z, 0.0022)), bm.verts.new(on_face(x + half, z, 0.0022))))
+        for (a, b), (c, d) in zip(rows, rows[1:]):
+            bm.faces.new((a, c, d, b))
+        facing_out(bm)
+        out.append(from_bmesh(h, "drip", bm, "Bite"))
+    return [(o, ["Head"]) for o in out]
+
+
+def shut_key(obj):
+    """The jaws snapped shut: everything between the lips squeezed to a slit."""
+    k = obj.shape_key_add(name="Shut", from_mix=False)
+    for v in obj.data.vertices:
+        if abs(v.co.z - MAW_Z) < MAW_H * 1.3:
+            k.data[v.index].co.z = MAW_Z + (v.co.z - MAW_Z) * 0.16
+
+
+def jaws(h):
+    """Your own teeth, seen from inside while you bite: an upper and a lower row on a curved gum."""
+    out = []
+    for name, sign in (("Jaw_Upper", 1), ("Jaw_Lower", -1)):
+        def arc(x, z, back=0.0):
+            return Vector((x, 2.2 * x * x + back, z))
+
+        bm = bmesh.new()
+        columns = []
+        for i in range(33):
+            x = (i / 32 - 0.5) * 0.46
+            edge = sign * (0.030 + 0.9 * x * x + abs(0.006 * math.sin(i * 1.9)))
+            columns.append((bm.verts.new(arc(x, edge)), bm.verts.new(arc(x, edge + sign * 0.015, -0.006)),
+                            bm.verts.new(arc(x, edge + sign * 0.034, 0.012))))
+        for a, b in zip(columns, columns[1:]):
+            # The side that faces the eyes (+Y in Blender, toward the back of the mouth) is the outer side.
+            for quad in ((a[0], b[0], b[1], a[1]), (a[1], b[1], b[2], a[2])):
+                face = bm.faces.new(quad)
+                face.normal_update()
+                if face.normal.y < 0:
+                    face.normal_flip()
+        parts = [turn_toward(from_bmesh(h, "gum", bm, "Gum"), 1)]
+        for k in range(15):
+            x = (k - 7) / 7 * 0.2
+            fang = abs(k - 7) == 4
+            length = (0.040 if fang else 0.022 + 0.006 * math.sin(k * 2.3 + sign)) * (1 if sign > 0 else 0.8)
+            z = sign * (0.034 + 0.9 * x * x)
+            parts.append(tooth(h, arc(x, z), arc(x + 0.003 * math.sin(k * 4), z - sign * length, -0.004),
+                               0.012 if fang else 0.0095))
+        out.append(h.join(name, parts))
+    return out
+
+
 # ---- build and face shape keys ----
 
 # How far each bone's flesh moves out from the bone when heavy, as a share of its distance from it.
@@ -433,4 +566,5 @@ def pieces(h, parts):
     out["Top_Hoodie"] = hoodie(h)
     out["Top_Vest"] = vest(h)
     out.update(bites(h, find, out))
+    out["Maw"] = maw(h, head)
     return out

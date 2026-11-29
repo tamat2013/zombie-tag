@@ -87,6 +87,7 @@ namespace ZombieTag.Run
             Choose(TopMeshes, look["top"]);
             Choose(HatMeshes, hat);
             Show("Glasses", look["glasses"] == 1);
+            Show("Maw", false); // only while biting
 
             var range = (JArray)data["heightScale"];
             HeightScale = Mathf.Lerp((float)range[0], (float)range[1], look["height"] / 4f);
@@ -115,6 +116,16 @@ namespace ZombieTag.Run
             mats["Hat"].SetColor("_BaseColor", Picked("hatColor"));
             mats["Pants"].SetColor("_BaseColor", Picked("pants"));
             Tone(zombie);
+        }
+
+        /** The gaping mouth of a biting zombie; `shut` 1 is the jaws snapped closed. */
+        public void Maw(bool shown, float shut)
+        {
+            Show("Maw", shown);
+            if (!shown || !parts.TryGetValue("Maw", out var r) || !(r is SkinnedMeshRenderer skinned)) return;
+            var mesh = skinned.sharedMesh;
+            for (var i = 0; i < mesh.blendShapeCount; i++)
+                if (mesh.GetBlendShapeName(i).EndsWith("Shut")) skinned.SetBlendShapeWeight(i, shut * 100);
         }
 
         /** Skin, hair and eyes, living or turned. */

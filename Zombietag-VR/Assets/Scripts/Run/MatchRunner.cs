@@ -74,6 +74,13 @@ namespace ZombieTag.Run
         bool stoneRight;
         float swung; // PC test mode: time left of the throwing arm movement
         PlayerBody body;
+        BiteScene bites;
+        bool bittenNow; // the bite being shown is on the player
+        /** The bites being shown (the screenshot tour holds them still and starts its own). */
+        public BiteScene Bites => bites;
+        /** The screenshot tour: a bite between two players, null for the player themself. */
+        public void PreviewBite(string biterId, string victimId) =>
+            bites.Begin(views.Find(v => v.Id == biterId), views.Find(v => v.Id == victimId));
         InputAction rightPull, leftPull, fistKey;
         /** The screenshot tour closes the fists without a controller. */
         public float PreviewClench { get; set; }
@@ -164,6 +171,7 @@ namespace ZombieTag.Run
             flashlight = Flashlight(body.Lens, lens);
             hud = new Hud(rig.Head);
             sound = new MatchAudio(rig.Head.transform, Level.SoundReach);
+            bites = new BiteScene(art, rig.Head.transform);
             Bind();
             if (room != null) Connect((string)room["code"], cfg.LocalId, (double)room["match"]["startedAt"]);
         }
@@ -361,6 +369,7 @@ namespace ZombieTag.Run
             if (Engine == null) return;
             body?.LateUpdate();
             foreach (var view in views) view.LateUpdate();
+            bites.LateUpdate();
         }
 
         /** Real light from the few nearest flashlights in sight; every survivor shows the flashlight itself. */
@@ -746,6 +755,16 @@ namespace ZombieTag.Run
             if (p != null) sound.At(id, PositionOf(p), SoundSettings.DistanceVolume(Distance(local, p.X, p.Y), range));
         }
 
+        /** What the player feels each time teeth close, as the biter or the bitten. */
+        void Chomp(int number)
+        {
+            if (number < 0) return;
+            Haptic(number == 0 ? 1f : 0.75f, number == 0 ? 0.28f : 0.12f);
+            if (number == 0 && bittenNow) hud.Flash(new Color(0.6f, 0, 0, 0.45f), 0.45f);
+        }
+
+        CharacterView ViewOf(string id) => views.Find(v => v.Id == id);
+
         void Handle(EngineEvent e)
         {
             var local = Engine.Local;
@@ -753,22 +772,30 @@ namespace ZombieTag.Run
             switch (e.Type)
             {
                 case "infected":
+                    // The bite itself, when it is known who bit: the zombie lunges and gets hold.
+                    var seen = e.ById != null && (e.ById == me || ViewOf(e.ById) != null) && (e.PlayerId == me || ViewOf(e.PlayerId) != null);
+                    if (seen) bites.Begin(e.ById == me ? null : ViewOf(e.ById), e.PlayerId == me ? null : ViewOf(e.PlayerId));
+                    if (seen && (e.PlayerId == me || e.ById == me)) bittenNow = e.PlayerId == me;
                     if (e.PlayerId == me)
                     {
-                        Haptic(1f, 0.5f);
-                        hud.Flash(new Color(0.6f, 0, 0, 0.55f), 0.45f);
                         sound.Play("infected");
+                        if (seen) sound.Play("vr-bite");
+                        else
+                        {
+                            Haptic(1f, 0.5f);
+                            hud.Flash(new Color(0.6f, 0, 0, 0.55f), 0.45f);
+                        }
                         hud.Push(T("You were bitten! Frozen for 10 seconds – only a doctor can cure you"), Zombie);
                     }
                     else if (e.ById == me)
                     {
-                        Haptic(0.7f, 0.25f);
-                        sound.Play("bite");
+                        if (!seen) Haptic(0.7f, 0.25f);
+                        sound.Play("vr-bite");
                         hud.Push(T("You infected {1}!", NameOf(e.PlayerId)), Zombie);
                     }
                     else
                     {
-                        SoundAt("bite", e.PlayerId);
+                        SoundAt("vr-bite", e.PlayerId);
                         hud.Push(T("{1} turned into a zombie", NameOf(e.PlayerId)), Blood);
                     }
                     break;
@@ -958,6 +985,7 @@ namespace ZombieTag.Run
             var head = rig.Head.transform;
             Level.SoftLight = local.Role == Core.Role.Zombie;
             Level.Tick(head.position, Time.time);
+            Chomp(bites.Tick());
             body.Update(Engine, Engine.Local, Level.World(Engine.Local.X, Engine.Local.Y, 0.9f * Hop(Engine.Local)), Time.deltaTime);
             Hands();
             foreach (var view in views)

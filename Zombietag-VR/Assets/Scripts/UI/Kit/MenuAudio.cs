@@ -16,7 +16,7 @@ namespace ZombieTag.UI
         {
             effects = Source(parent);
             music = Source(parent);
-            music.clip = Clip("music-menu");
+            music.clip = Clip("vr-music-menu");
             music.loop = true;
             Update();
             music.Play();

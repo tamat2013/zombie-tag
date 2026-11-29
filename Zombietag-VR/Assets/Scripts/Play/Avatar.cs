@@ -97,6 +97,16 @@ namespace ZombieTag.Play
         /** How many places one character carries marks on; later bites reopen one of them (Quest triangle budget). */
         public const int Most = 3;
 
+        /** A bite the match shows goes for the neck or shoulder, on the side the zombie came from. */
+        public static string AtNeck(float right, ICollection<string> marked)
+        {
+            var side = right >= 0 ? "_R" : "_L";
+            var other = right >= 0 ? "_L" : "_R";
+            var near = new[] { "Bite_Neck" + side, "Bite_Shoulder" + side, "Bite_Neck" + other, "Bite_Shoulder" + other };
+            if (marked.Count < Most) return near.FirstOrDefault(s => !marked.Contains(s)) ?? near[0];
+            return near.FirstOrDefault(marked.Contains) ?? marked.First();
+        }
+
         /** Where the new bite lands: a reachable place that has no mark yet, when there is one. */
         public static string Pick(float forward, float right, int seed, ICollection<string> marked)
         {

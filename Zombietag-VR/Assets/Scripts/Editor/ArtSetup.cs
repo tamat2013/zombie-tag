@@ -100,6 +100,10 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("Frame", new Color(0.02f, 0.02f, 0.022f), 0.55f, 0.3f, null));
             lib.materials.Add(Matte(NoShadows(Lit("Bite", new Color(0.04f, 0.0f, 0.0f), 0.35f, 0, null))));
             lib.materials.Add(Matte(NoShadows(Lit("Bruise", new Color(0.12f, 0.008f, 0.016f), 0.1f, 0, null))));
+            // The open mouth of a biting zombie, and the biter's own teeth.
+            lib.materials.Add(Matte(NoShadows(Lit("Maw", new Color(0.025f, 0.002f, 0.002f), 0.15f, 0, null))));
+            lib.materials.Add(NoShadows(Lit("Tooth", new Color(0.52f, 0.43f, 0.27f), 0.55f, 0, null)));
+            lib.materials.Add(Matte(NoShadows(Lit("Gum", new Color(0.09f, 0.001f, 0.003f), 0.1f, 0, null))));
 
             // Damage modeled on the walls.
             lib.materials.Add(Lit("CrackDark", new Color(0.035f, 0.03f, 0.022f), 0.02f, 0, null));
@@ -244,8 +248,10 @@ namespace ZombieTag.EditorTools
                     foreach (var c in clips)
                     {
                         c.name = c.takeName.Substring(c.takeName.LastIndexOf('|') + 1);
-                        c.loopTime = !hand; // a hand is posed between open and fist, it never loops
-                        c.wrapMode = hand ? WrapMode.ClampForever : WrapMode.Loop;
+                        // A hand is posed between open and fist and a bite happens once: neither loops.
+                        var once = hand || c.name == "Bite" || c.name == "Bitten";
+                        c.loopTime = !once;
+                        c.wrapMode = once ? WrapMode.ClampForever : WrapMode.Loop;
                     }
                     imp.clipAnimations = clips;
                 }

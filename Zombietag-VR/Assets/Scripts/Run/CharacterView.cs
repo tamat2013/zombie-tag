@@ -32,6 +32,19 @@ namespace ZombieTag.Run
         readonly Transform upperArm, lowerArm, hand;
         readonly float height;
         bool holding;
+        readonly Transform neckBone;
+        readonly Transform mouth;
+        readonly Transform skull;
+        readonly Vector3 faceAhead, faceUp; // which way the face looks, as the head bone sees it
+        string act; // "Bite" or "Bitten" while a bite is being shown
+        float? yawBefore;
+
+        public bool Gone => root == null;
+        public Transform Neck => neckBone;
+        /** Where this character's teeth are. */
+        public Transform Mouth => mouth;
+        /** The mark the last bite left. */
+        public string BittenSpot { get; private set; }
 
         public Transform Root => root.transform;
         public Transform Body => body.transform;
@@ -72,9 +85,21 @@ namespace ZombieTag.Run
             marker.GetComponent<Renderer>().sharedMaterial = markerMaterial;
             marker.SetActive(false);
 
+            Transform Bone(string bone) => body.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == bone);
+            neckBone = Bone("Neck");
+            var headBone = Bone("Head");
+            if (headBone != null)
+            {
+                // The painted lips of the model, in its rest pose; the anchor then rides on the head.
+                mouth = new GameObject("Mouth").transform;
+                mouth.position = body.transform.TransformPoint(new Vector3(0, 1.608f, 0.12f));
+                mouth.SetParent(headBone, true);
+                skull = headBone;
+                faceAhead = Quaternion.Inverse(headBone.rotation) * body.transform.forward;
+                faceUp = Quaternion.Inverse(headBone.rotation) * body.transform.up;
+            }
             if (own) return; // the player's own flashlight is in their posable hand (PlayerBody)
             height = look.HeightScale;
-            Transform Bone(string bone) => body.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == bone);
             upperArm = Bone("UpperArm.R");
             lowerArm = Bone("LowerArm.R");
             hand = Bone("Hand.R");
@@ -102,6 +127,33 @@ namespace ZombieTag.Run
             if (beam == null) return;
             beam.enabled = holding && range > 0;
             beam.range = range;
+        }
+
+        /** A bite takes the character over until End. */
+        public void Begin(string animation)
+        {
+            if (act == null) yawBefore = Yaw;
+            act = animation;
+            clip = null;
+        }
+
+        public void End()
+        {
+            act = null;
+            Yaw = yawBefore;
+            look.Maw(false, 0);
+        }
+
+        public void Maw(bool shown, float shut) => look.Maw(shown, shut);
+
+        /** After the animation: the face turns to a point, the head a little to one side. */
+        public void FaceToward(Vector3 point, float weight)
+        {
+            if (skull == null) return;
+            var now = Quaternion.LookRotation(skull.rotation * faceAhead, skull.rotation * faceUp);
+            var way = (point - skull.position).normalized;
+            var wanted = Quaternion.LookRotation(way, Quaternion.AngleAxis(16, way) * Vector3.up);
+            skull.rotation = Quaternion.Slerp(Quaternion.identity, wanted * Quaternion.Inverse(now), weight) * skull.rotation;
         }
 
         /** After the animation: the right arm comes up and points the flashlight ahead. */
@@ -147,7 +199,11 @@ namespace ZombieTag.Run
                 forward = dir.x * cos + dir.y * sin;
                 right = dir.x * sin - dir.y * cos;
             }
-            look.Bite(BiteSpots.Pick(forward, right, (int)(p.InfectedAt.Value % 100000) + Id.Length, look.Marked));
+            // A bite that is seen goes for the neck; without a known biter the mark is where they could have reached.
+            BittenSpot = by != null
+                ? BiteSpots.AtNeck(right, look.Marked)
+                : BiteSpots.Pick(forward, right, (int)(p.InfectedAt.Value % 100000) + Id.Length, look.Marked);
+            look.Bite(BittenSpot);
         }
 
         void Play(string name, float rate = 1)
@@ -159,6 +215,16 @@ namespace ZombieTag.Run
             if (clip == name && anim.isPlaying) return;
             if (anim.isPlaying) anim.CrossFade(name, 0.2f);
             else anim.Play(name);
+            clip = name;
+        }
+
+        void PlayOnce(string name)
+        {
+            if (clip == name || anim == null || anim[name] == null || !anim.gameObject.activeInHierarchy) return;
+            anim[name].speed = 1;
+            anim[name].wrapMode = WrapMode.ClampForever;
+            anim.Rewind(name);
+            anim.CrossFade(name, 0.1f);
             clip = name;
         }
 
@@ -176,15 +242,16 @@ namespace ZombieTag.Run
             first = false;
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
 
-            var visible = own || engine.CanSee(local, p, engine.Now);
+            var visible = own || act != null || engine.CanSee(local, p, engine.Now);
             var inSight = visible && engine.Grid.HasLineOfSight(local.X, local.Y, p.X, p.Y);
             body.SetActive(visible);
-            tag.gameObject.SetActive(inSight && !own);
+            tag.gameObject.SetActive(inSight && !own && act == null);
             // Visible without a line of sight (scan, zombie vision, wall sight, team mates): show them through the wall.
-            marker.SetActive(!own && visible && !inSight && p.Role != local.Role);
+            marker.SetActive(!own && act == null && visible && !inSight && p.Role != local.Role);
 
             var zombie = p.Role == Role.Zombie;
-            if (engine.IsFrozen(p)) Play("Frozen");
+            if (act != null) PlayOnce(act);
+            else if (engine.IsFrozen(p)) Play("Frozen");
             else if (p.InTask || (p.Brain != null && p.Brain.WorkUntil != null && p.Brain.WorkUntil > engine.Now && speed < 0.3f)) Play("Work");
             else
             {

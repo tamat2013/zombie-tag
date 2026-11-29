@@ -31,6 +31,7 @@ COLORS = {
     "HairCards": (0.10, 0.06, 0.035), "Iris": (0.16, 0.09, 0.04),
     "Coat": (0.78, 0.78, 0.75), "Hat": (0.25, 0.08, 0.06), "Frame": (0.02, 0.02, 0.022),
     "Bite": (0.05, 0.0, 0.0), "Bruise": (0.2, 0.02, 0.05),
+    "Maw": (0.03, 0.002, 0.002), "Tooth": (0.72, 0.62, 0.40), "Gum": (0.16, 0.015, 0.018),
     "CrackDark": (0.02, 0.017, 0.013), "Plaster": (0.55, 0.58, 0.5), "Brick": (0.35, 0.12, 0.07),
     "TileShard": (0.5, 0.64, 0.6),
     "Limestone": (0.62, 0.57, 0.44), "Sludge": (0.1, 0.16, 0.015),
@@ -1062,6 +1063,28 @@ def animations(rig):
             "UpperArm.R": (-42, -4, 0), "LowerArm.R": (-55, 0, 0)}
     work2 = dict(work, **{"LowerArm.L": (-68, 0, 0), "LowerArm.R": (-44, 0, 0), "Head": (20, 0, 5)})
     action(rig, "Work", [(1, work, 0), (8, work2, 0), (15, work, 0)])
+
+    # Biting: rears back, drives the head forward and down with both arms grabbing, worries the flesh, lets go.
+    wind = {"Spine": (-8, 0, 0), "Chest": (-6, 0, 0), "Head": (-24, 0, 0),
+            "UpperArm.L": (-62, 34, 0), "UpperArm.R": (-62, -34, 0), "LowerArm.L": (-50, 0, 0), "LowerArm.R": (-50, 0, 0),
+            "Hand.L": (30, 0, 0), "Hand.R": (30, 0, 0)}
+    clamp = {"Spine": (16, 0, 0), "Chest": (10, 0, 0), "Neck": (8, 0, 0), "Head": (2, 24, 0),
+             "UpperArm.L": (-96, -6, 0), "UpperArm.R": (-90, 6, 0), "LowerArm.L": (-34, 0, -22), "LowerArm.R": (-40, 0, 22),
+             "Hand.L": (34, 0, 0), "Hand.R": (34, 0, 0)}
+    tear = dict(clamp, Spine=(14, -5, -4), Head=(10, 2, -14), Chest=(9, -4, 0))
+    rip = dict(clamp, Spine=(18, 5, 4), Head=(-6, 36, 12), Chest=(11, 4, 0))
+    action(rig, "Bite", [(1, reach, -0.02), (6, wind, -0.01), (11, clamp, -0.07), (16, tear, -0.08), (20, rip, -0.06),
+                         (24, tear, -0.08), (28, rip, -0.07), (33, clamp, -0.07), (39, wind, -0.03), (46, reach, -0.02)])
+    # Being bitten: the head is wrenched aside, the back arches, the arms fight it off, the knees give way.
+    caught = {"Spine": (-10, 8, 0), "Chest": (-8, 6, 0), "Neck": (-6, 14, 0), "Head": (-14, 24, 10),
+              "UpperArm.L": (-60, 30, 0), "UpperArm.R": (-45, -42, 0), "LowerArm.L": (-85, 0, 0), "LowerArm.R": (-60, 0, 0),
+              "UpperLeg.L": (-10, 0, 0), "LowerLeg.L": (20, 0, 0), "UpperLeg.R": (6, 0, 0), "LowerLeg.R": (12, 0, 0)}
+    fight = dict(caught, Spine=(-14, -4, -8), Head=(-20, 30, -6))
+    fight["UpperArm.L"], fight["UpperArm.R"] = (-40, 48, 0), (-80, -24, 0)
+    sag = dict(caught, Spine=(8, 6, 0), Head=(10, 22, 6))
+    sag.update({"LowerLeg.L": (70, 0, 0), "LowerLeg.R": (62, 0, 0), "UpperLeg.L": (-26, 0, 0), "UpperLeg.R": (-18, 0, 0)})
+    action(rig, "Bitten", [(1, relaxed, 0), (9, caught, -0.02), (15, fight, -0.04), (21, caught, -0.03),
+                           (27, fight, -0.05), (33, caught, -0.08), (46, sag, -0.26)])
     rig.animation_data.action = bpy.data.actions["Idle"]
 
 
@@ -1076,6 +1099,8 @@ def character():
     meshes += [skinned(name, owned, rig) for name, owned in extra.items()]
     for o in meshes:
         character_extras.shape_keys(sys.modules[__name__], o)
+        if o.name == "Maw":
+            character_extras.shut_key(o)
         print("[make]", o.name, "triangles:", sum(len(p.vertices) - 2 for p in o.data.polygons))
     body, gore = meshes[0], meshes[1]
     animations(rig)
@@ -1095,6 +1120,14 @@ def save(name):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SOURCES, name), compress=True)
 
 
+def jaws():
+    col = bpy.data.collections.new("export:jaws")
+    bpy.context.scene.collection.children.link(col)
+    for o in character_extras.jaws(sys.modules[__name__]):
+        col.objects.link(o)
+        bpy.context.scene.collection.objects.unlink(o)
+
+
 def main():
     os.makedirs(SOURCES, exist_ok=True)
     fresh()
@@ -1108,6 +1141,9 @@ def main():
     fresh()
     character()
     save("character.blend")
+    fresh()
+    jaws()
+    save("jaws.blend")
     print("[make] done")
 
 

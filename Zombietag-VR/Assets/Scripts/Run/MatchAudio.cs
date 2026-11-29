@@ -41,7 +41,7 @@ namespace ZombieTag.Run
                 if (spatial) source.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = Open;
                 pool.Add(source);
             }
-            music.clip = Clip("music-game");
+            music.clip = Clip("vr-music-game");
             music.loop = true;
             music.volume = prefs.Muted ? 0 : (float)(prefs.Music * (double)Settings.Data.Ui["musicGains"]["game"]);
             music.Play();
