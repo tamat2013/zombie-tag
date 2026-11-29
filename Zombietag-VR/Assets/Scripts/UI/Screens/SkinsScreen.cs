@@ -46,7 +46,7 @@ namespace ZombieTag.UI
 
         public void Build(VisualElement content, Action back)
         {
-            Shell.Header(content, flow == null ? "My skins" : "Choose skin · Classic", back);
+            Shell.Header(content, flow == null ? "My skins" : flow == "tournament" ? "Choose skin · Tournament" : "Choose skin · Classic", back);
             var row = Row(content);
             row.Flex();
             Preview(row);

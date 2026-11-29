@@ -140,6 +140,20 @@ namespace ZombieTag.Tests
             Assert.IsNotNull(rows, "The query was refused");
             Assert.IsTrue(rows.Exists(r => (string)r["uid"] == again.Uid), "This player is not on the board");
             Assert.GreaterOrEqual(await Cloud.CountAbove("leaderboard", "xp", -1, await Account.Token()), 1);
+
+            // A tournament entry: registering creates it, and points are only ever added.
+            var tournament = "tournaments/vr-" + DateTime.UtcNow.Ticks;
+            var entry = new JObject { ["uid"] = again.Uid, ["name"] = "Dana" };
+            foreach (var points in new[] { 0, 100, 0, 15 })
+            {
+                var added = await Cloud.Increment($"{tournament}/entries/{again.Uid}", entry, "points", points, await Account.Token());
+                Assert.IsTrue(added.Ok, added.Error);
+            }
+            var standings = await Cloud.Top("entries", "points", 50, await Account.Token(), tournament);
+            Assert.IsNotNull(standings, "The tournament query was refused");
+            Assert.AreEqual(1, standings.Count);
+            Assert.AreEqual(115, (long)standings[0]["points"]);
+            Assert.AreEqual("Dana", (string)standings[0]["name"]);
             Account.SignOut();
             PlayerPrefs.DeleteKey(key);
 

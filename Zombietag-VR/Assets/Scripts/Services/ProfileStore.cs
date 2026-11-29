@@ -47,7 +47,9 @@ namespace ZombieTag.Services
         public static MatchRewards Rewards => rewards ??= new MatchRewards(Settings.Data.Rewards, Settings.Data.Achievements,
             Settings.Data.Maps, Shop, Tournaments);
 
-        public static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        public static double Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + ClockShift;
+        /** Only the screenshot tour moves the clock, to reach a tournament that is not live yet. */
+        public static double ClockShift;
 
         public static JObject Current => current ??= Renewed(Cached() ?? Fresh());
 

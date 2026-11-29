@@ -87,6 +87,7 @@ namespace ZombieTag.Run
         int lastTick;
         bool foot;
 
+        List<RosterEntry> roster;
         double NowMs => clockBase + Time.timeAsDouble * 1000;
 
         void Start()
@@ -98,9 +99,12 @@ namespace ZombieTag.Run
             var seed = SeedFromArgs() ?? UnityEngine.Random.Range(1, int.MaxValue);
             clockBase = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Time.timeAsDouble * 1000;
             var map = GameMap.BuiltIn(data, MatchChoice.MapId);
-            var me = LocalEntry();
-            var cfg = MatchSetup.Local(rules, me, "classic", map, (int)data.Num("DEFAULT_BOT_COUNT"), "normal", seed,
-                NowMs + data.Num("COUNTDOWN_MS"));
+            var start0 = NowMs + data.Num("COUNTDOWN_MS");
+            var cfg = MatchChoice.Roster != null
+                ? MatchSetup.Round(rules, MatchChoice.Roster.Select(e => e.Copy()).ToList(), "me", map, MatchChoice.Difficulty, seed, start0)
+                : MatchSetup.Local(rules, LocalEntry(), MatchChoice.Mode, map, (int)data.Num("DEFAULT_BOT_COUNT"), MatchChoice.Difficulty,
+                    seed, start0);
+            roster = cfg.Roster;
             Engine = new GameEngine(rules, cfg);
 
             Level = new LevelBuilder(art, Engine.Grid, map);
@@ -718,13 +722,17 @@ namespace ZombieTag.Run
          */
         void Reward(EnginePlayer local)
         {
-            var result = Engine.Result();
+            var result = Engine.Result(MatchChoice.TournamentId);
             var applied = ProfileStore.Rewards.Apply(ProfileStore.Current, result, ProfileStore.Now);
             ProfileStore.Save(applied.Profile);
+            if (applied.TournamentPointsGained > 0)
+                TournamentService.AddPoints(result.TournamentId, applied.Profile, applied.TournamentPointsGained);
             MatchChoice.Finished = new FinishedMatch
             {
                 Result = result,
                 Applied = applied,
+                Roster = roster,
+                LocalId = local.Id,
                 Players = Engine.Players.Select(p => new FinishedPlayer
                 {
                     Name = p.Name,

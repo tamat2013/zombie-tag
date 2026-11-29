@@ -20,9 +20,13 @@ namespace ZombieTag.UI
         string source = "builtin", selected;
         int page;
 
-        public MapSelectScreen(IMenu menu)
+        // A tournament is played on official maps only.
+        readonly bool officialOnly;
+
+        public MapSelectScreen(IMenu menu, bool officialOnly = false)
         {
             this.menu = menu;
+            this.officialOnly = officialOnly;
             selected = (string)Maps[0]["id"];
         }
 
@@ -38,17 +42,19 @@ namespace ZombieTag.UI
             Chosen(row, start);
             var right = Box(row);
             right.Flex();
-            Tabs(right, "source", SourceIds, new[] { "Official", "Mine (0)" }, source, id =>
-            {
-                source = id;
-                page = 0;
-                menu.Redraw();
-            }, Toxic);
+            if (officialOnly) Text(right, "Tournaments use official maps only.", 14, 400, Dim);
+            else
+                Tabs(right, "source", SourceIds, new[] { "Official", "Mine (0)" }, source, id =>
+                {
+                    source = id;
+                    page = 0;
+                    menu.Redraw();
+                }, Toxic);
             var body = Box(right).Top(8);
             body.Flex();
             if (source == "mine") Text(body, "You have not made any maps of this kind yet.", 14, 400, Dim);
             else Cards(body);
-            Import(right);
+            if (!officialOnly) Import(right);
             row.Gap(28);
         }
 

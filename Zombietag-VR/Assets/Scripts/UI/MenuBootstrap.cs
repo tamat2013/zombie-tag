@@ -6,6 +6,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using ZombieTag.Core;
+using ZombieTag.Logic;
 using ZombieTag.Services;
 using ZombieTag.XR;
 
@@ -26,6 +28,10 @@ namespace ZombieTag.UI
         AuthScreen auth;
         ResultsScreen results;
         LeaderboardScreen board;
+        TournamentsScreen tournaments;
+        LobbyScreen lobby;
+        // The tournament the play flow is for, while `flow` is "tournament".
+        string tournamentId;
         // Play flow: the mode being started, and the one to return to after a visit to the shop.
         string flow, resume;
         Scroller scroller;
@@ -139,6 +145,8 @@ namespace ZombieTag.UI
             auth = null;
             results = null;
             board = null;
+            tournaments = null;
+            lobby = null;
             if (next != Page.Results) MatchChoice.Finished = null;
             flow = null;
             resume = null;
@@ -181,15 +189,66 @@ namespace ZombieTag.UI
         public void ChooseMap()
         {
             page = Page.MapSelect;
-            maps = new MapSelectScreen(this);
+            lobby = null;
+            maps = new MapSelectScreen(this, flow == "tournament");
             Show(null);
         }
 
-        void StartMatch(string mapId)
+        void PlayTournament(string id)
+        {
+            tournamentId = id;
+            StartFlow("tournament");
+        }
+
+        /** The map is chosen: a tournament goes through its lobby, a classic match (which has no lobby yet) starts. */
+        void MapChosen(string mapId)
+        {
+            if (flow == "tournament") OpenLobby(mapId);
+            else StartMatch(mapId, "classic");
+        }
+
+        void OpenLobby(string mapId)
+        {
+            Reset(Page.Lobby);
+            flow = "tournament";
+            lobby = new LobbyScreen(this, tournamentId, mapId, () => StartMatch(mapId, "tournament", lobby.Difficulty));
+            Show(null);
+        }
+
+        void StartMatch(string mapId, string mode, string difficulty = "normal")
         {
             MatchChoice.MapId = mapId;
+            MatchChoice.Mode = mode;
+            MatchChoice.TournamentId = mode == "tournament" ? tournamentId : null;
+            MatchChoice.Difficulty = difficulty;
+            MatchChoice.Roster = null;
             MatchChoice.Finished = null;
             SceneManager.LoadScene("Run");
+        }
+
+        /** The first button of the results: the next knockout round, the tournament lobby, or the same map again. */
+        void PlayAgain()
+        {
+            var finished = MatchChoice.Finished;
+            var result = finished.Result;
+            if (result.Mode != "tournament")
+            {
+                StartMatch(result.MapId, "classic");
+                return;
+            }
+            if (Tournaments.Outcome(result)?.Kind == "advance")
+            {
+                var next = MatchSetup.NextKnockout(finished.Roster, finished.LocalId, result.StartRole, UnityEngine.Random.Range(1, int.MaxValue));
+                if (next != null)
+                {
+                    MatchChoice.Roster = next;
+                    MatchChoice.Finished = null;
+                    SceneManager.LoadScene("Run");
+                    return;
+                }
+            }
+            tournamentId = MatchChoice.TournamentId;
+            OpenLobby(result.MapId);
         }
 
         /** One step back, for the arrow of the header and the back button. */
@@ -197,6 +256,8 @@ namespace ZombieTag.UI
         {
             if (editor != null) CloseCharacter();
             else if (page == Page.MapSelect) StartFlow(flow);
+            else if (page == Page.Lobby) ChooseMap();
+            else if (page == Page.Skins && flow == "tournament") Open(Page.Tournaments);
             else if (page == Page.Shop && resume != null) StartFlow(resume);
             else Home();
         }
@@ -211,7 +272,7 @@ namespace ZombieTag.UI
             Kit.Refresh();
             panel.Select(null);
             panel.Page.Clear();
-            var inFlow = page == Page.MapSelect || (page == Page.Skins && flow != null && !editingCharacter);
+            var inFlow = page == Page.MapSelect || page == Page.Lobby || (page == Page.Skins && flow != null && !editingCharacter);
             var plain = inFlow || page == Page.Auth || page == Page.Results;
             var content = plain ? Shell.Plain(panel.Page) : Shell.Build(panel.Page, page, Open);
             var first = "Back";
@@ -224,7 +285,7 @@ namespace ZombieTag.UI
             else if (page == Page.Results)
             {
                 results ??= new ResultsScreen(this, MatchChoice.Finished);
-                results.Build(content, () => StartMatch(MatchChoice.Finished.Result.MapId), Home);
+                results.Build(content, PlayAgain, Home);
                 first = "again";
             }
             else if (page == Page.Settings)
@@ -256,8 +317,19 @@ namespace ZombieTag.UI
             }
             else if (page == Page.MapSelect)
             {
-                maps.Build(content, Back, StartMatch);
+                maps.Build(content, Back, MapChosen);
                 first = "Continue to lobby";
+            }
+            else if (page == Page.Lobby)
+            {
+                lobby.Build(content, Back);
+                first = "Start match";
+            }
+            else if (page == Page.Tournaments)
+            {
+                tournaments ??= new TournamentsScreen(this, screen => this != null && page == Page.Tournaments && tournaments == screen, PlayTournament);
+                tournaments.Build(content, Back);
+                first = "tournaments/live";
             }
             else if (page == Page.Missions) first = MissionsScreen.Build(content, this, Back);
             else if (page == Page.Leaderboard)
@@ -275,7 +347,7 @@ namespace ZombieTag.UI
             else
             {
                 home = new HomeScreen();
-                home.Build(content, () => StartFlow("classic"), () => Open(Page.Leaderboard));
+                home.Build(content, () => StartFlow("classic"), () => Open(Page.Leaderboard), () => Open(Page.Tournaments));
                 first = "Play now";
             }
             scroller = content.Children().Select(c => c.userData).OfType<Scroller>().FirstOrDefault();
@@ -371,6 +443,8 @@ namespace ZombieTag.UI
             if (panel == null) return;
             sound.Update();
             home?.Animate(Time.time);
+            tournaments?.Tick();
+            lobby?.Tick();
             editor?.Update(XRRig.HeadsetActive ? rightStick.ReadValue<Vector2>().x : 0);
             Scroll();
             if (Typing)

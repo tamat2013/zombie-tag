@@ -1,6 +1,7 @@
 // The desktop home screen of the regular game (src/screens/HomeScreen.tsx): player card, the classic mode card, the
 // other modes and the three tools. What the VR version does not have yet is shown faded.
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using ZombieTag.Logic;
@@ -14,7 +15,7 @@ namespace ZombieTag.UI
         /** The two things that bob up and down. */
         public VisualElement Face, Art;
 
-        public void Build(VisualElement content, Action play, Action leaderboard)
+        public void Build(VisualElement content, Action play, Action leaderboard, Action tournaments)
         {
             PlayerCard(content);
             if (!Account.Online) Text(content, "Offline mode · playing against bots", 12, 400, Muted).Top(4);
@@ -22,7 +23,7 @@ namespace ZombieTag.UI
             var desk = Row(content).Top(14);
             desk.Flex();
             Hero(desk, play);
-            Modes(desk);
+            Modes(desk, tournaments);
             desk.Gap(20);
 
             var quick = Row(content).Top(14);
@@ -118,17 +119,19 @@ namespace ZombieTag.UI
             Drawings.Zombie(Art);
         }
 
-        static void Modes(VisualElement desk)
+        static void Modes(VisualElement desk, Action tournaments)
         {
             var list = Box(desk);
             list.Flex();
-            Mode(list, "Tournaments", "Scheduled competitions with prizes", "trophy-outline", Gold);
+            var now = ProfileStore.Now;
+            var live = ProfileStore.Tournaments.List(now).Any(t => Logic.Tournaments.Status(t, now) == "live");
+            Mode(list, "Tournaments", "Scheduled competitions with prizes", "trophy-outline", Gold, tournaments, live);
             Mode(list, "Obstacle Course", "Race the clock, collect medals", "flag-outline", Blue);
             Mode(list, "Training", "Practice against bots, no pressure", "target", Purple);
             list.Gap(12);
         }
 
-        static void Mode(VisualElement list, string title, string subtitle, string icon, Color tint)
+        static void Mode(VisualElement list, string title, string subtitle, string icon, Color tint, Action open = null, bool live = false)
         {
             var row = Row(list, Align.Center).Fill(Panel).Round(Radius("md")).Border(2, White(0.12f)).BorderBottom(5, White(0.12f)).Pad(14, 0);
             row.style.flexGrow = 1;
@@ -139,9 +142,18 @@ namespace ZombieTag.UI
             words.Flex();
             Text(words, title, 17, 700);
             Text(words, subtitle, 13, 400, Dim, false, false).Top(2);
+            if (live)
+            {
+                var badge = Row(row, Align.Center).Fill(Blood).Round(6).Border(2, White(0.12f)).Pad(7, 3);
+                Box(badge).Size(6, 6).Round(3).Fill(Ink);
+                var now = Raw(badge, T("Live now").ToUpperInvariant(), 11, 900, Ink, false, false);
+                now.style.letterSpacing = 0.5f;
+                badge.Gap(5);
+            }
             Icon(row, "chevron-right", 22, Muted, true);
             row.Gap(14);
-            row.NotYet();
+            if (open != null) row.Button(title, open);
+            else row.NotYet();
         }
 
         static void Quick(VisualElement row, string title, string icon, Action open = null)

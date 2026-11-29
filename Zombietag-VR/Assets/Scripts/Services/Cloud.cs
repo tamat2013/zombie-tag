@@ -83,8 +83,10 @@ namespace ZombieTag.Services
             Send("POST", Google("securetoken.googleapis.com", 9099) + "/v1/token" + Key,
                 "grant_type=refresh_token&refresh_token=" + Uri.EscapeDataString(refreshToken), "application/x-www-form-urlencoded", null);
 
+        static string Database => $"projects/{(string)config["projectId"]}/databases/(default)/documents/";
+
         static string Documents => (string.IsNullOrEmpty(Emulator) ? "https://firestore.googleapis.com" : $"http://{Emulator}:8080")
-            + $"/v1/projects/{(string)config["projectId"]}/databases/(default)/documents/";
+            + "/v1/" + Database;
 
         public static Task<Reply> GetDocument(string path, string idToken) => Send("GET", Documents + path, null, null, idToken);
 
@@ -92,19 +94,41 @@ namespace ZombieTag.Services
         public static Task<Reply> PatchDocument(string path, JObject document, string mask, string idToken) =>
             Send("PATCH", Documents + path + (string.IsNullOrEmpty(mask) ? "" : "?" + mask), document.ToString(Formatting.None), "application/json", idToken);
 
+        /**
+         * Merges `data` into a document (creating it) and adds `by` to its number `field`, in one write: the regular game's
+         * setDoc with merge and increment().
+         */
+        public static Task<Reply> Increment(string path, JObject data, string field, long by, string idToken)
+        {
+            var write = new JObject
+            {
+                ["update"] = new JObject { ["name"] = Database + path, ["fields"] = CloudData.Fields(data) },
+                ["updateMask"] = new JObject { ["fieldPaths"] = new JArray(data.Properties().Select(p => p.Name)) },
+                ["updateTransforms"] = new JArray(new JObject
+                {
+                    ["fieldPath"] = field,
+                    ["increment"] = new JObject { ["integerValue"] = by.ToString(CultureInfo.InvariantCulture) },
+                }),
+            };
+            return Post(":commit", new JObject { ["writes"] = new JArray(write) }, idToken);
+        }
+
         static JObject Query(string collection) =>
             new JObject { ["from"] = new JArray(new JObject { ["collectionId"] = collection }) };
 
         static Task<Reply> Post(string method, JObject body, string idToken) =>
             Send("POST", Documents.TrimEnd('/') + method, body.ToString(Formatting.None), "application/json", idToken);
 
-        /** The documents of a collection with the highest `field`, or null when the server refused or was not reached. */
-        public static async Task<List<JObject>> Top(string collection, string field, int limit, string idToken)
+        /**
+         * The documents of a collection with the highest `field`, or null when the server refused or was not reached.
+         * `parent` is the document the collection is under, such as "tournaments/rush-1".
+         */
+        public static async Task<List<JObject>> Top(string collection, string field, int limit, string idToken, string parent = null)
         {
             var query = Query(collection);
             query["orderBy"] = new JArray(new JObject { ["field"] = new JObject { ["fieldPath"] = field }, ["direction"] = "DESCENDING" });
             query["limit"] = limit;
-            var reply = await Post(":runQuery", new JObject { ["structuredQuery"] = query }, idToken);
+            var reply = await Post((parent == null ? "" : "/" + parent) + ":runQuery", new JObject { ["structuredQuery"] = query }, idToken);
             return !reply.Ok || reply.Body?["items"] == null
                 ? null
                 : reply.Body["items"].Select(i => i["document"] as JObject).Where(d => d != null).Select(CloudData.Read).ToList();

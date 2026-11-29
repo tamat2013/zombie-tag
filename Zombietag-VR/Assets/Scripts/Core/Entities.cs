@@ -91,6 +91,7 @@ namespace ZombieTag.Core
         public Role Role;
         public List<string> SurvivorLoadout, ZombieLoadout;
         public Dictionary<string, int> Upgrades;
+        public RosterEntry Copy() => (RosterEntry)MemberwiseClone();
     }
 
     public sealed class EnginePlayer

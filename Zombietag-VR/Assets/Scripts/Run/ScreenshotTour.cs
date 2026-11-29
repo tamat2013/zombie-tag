@@ -128,6 +128,71 @@ namespace ZombieTag.Run
                 yield return Frames(20);
                 yield return Shot("11f-leaderboard-he");
                 Settings.Language = language;
+                menu.Open(Page.Tournaments);
+                yield return Frames(20);
+                yield return Shot("11g-tournaments");
+                Settings.Language = "he";
+                menu.Redraw();
+                yield return Frames(20);
+                yield return Shot("11h-tournaments-he");
+                Settings.Language = language;
+                menu.Redraw();
+                yield return Frames(15);
+
+                // The knockout: lobby, a first round, its results and the round after it.
+                var now = ProfileStore.Now;
+                var live = ProfileStore.Tournaments.List(now).FirstOrDefault(t => Logic.Tournaments.Status(t, now) == "live");
+                if (live == null)
+                {
+                    // None is on at this hour: the tour jumps to the start of the next one.
+                    var next = ProfileStore.Tournaments.List(now).First(t => t.StartsAt > now);
+                    ProfileStore.ClockShift = next.StartsAt + 60000 - now;
+                    menu.Redraw();
+                    yield return Frames(15);
+                    live = ProfileStore.Tournaments.List(ProfileStore.Now).First(t => t.Id == next.Id);
+                }
+                {
+                    menu.PressByName("play/" + live.Id);
+                    yield return Frames(15);
+                    menu.PressByName("Continue to map select");
+                    yield return Frames(15);
+                    yield return Shot("11i-tournament-maps");
+                    menu.PressByName("Continue to lobby");
+                    yield return Frames(15);
+                    yield return Shot("11j-lobby");
+                    menu.PressByName("Start match");
+                    yield return new WaitForSeconds(2f);
+                    match = FindAnyObjectByType<MatchRunner>();
+                    engine = match.Engine;
+                    Debug.Log($"[ScreenshotTour] Tournament round: {engine.Mode}, {engine.Players.Count} players");
+                    // The team the player started on takes the match: everyone else changes sides.
+                    yield return new WaitForSeconds(4f);
+                    var side = engine.Local.StartRole;
+                    foreach (var p in engine.Players) p.Role = side;
+                    yield return new WaitForSeconds(4f);
+                    menu = FindAnyObjectByType<MenuBootstrap>();
+                    if (menu == null)
+                    {
+                        match.PreviewEnd();
+                        yield return new WaitForSeconds(3f);
+                        menu = FindAnyObjectByType<MenuBootstrap>();
+                    }
+                    yield return Shot("11k-tournament-results");
+                    Debug.Log($"[ScreenshotTour] Tournament entry: {ProfileStore.Current["tournaments"]?[live.Id]?["points"]} points");
+                    menu.PressByName("again");
+                    yield return new WaitForSeconds(2f);
+                    match = FindAnyObjectByType<MatchRunner>();
+                    if (match != null)
+                    {
+                        Debug.Log($"[ScreenshotTour] Next round: {match.Engine.Mode}, {match.Engine.Players.Count} players");
+                        yield return new WaitForSeconds(3f);
+                        match.PreviewEnd();
+                        yield return new WaitForSeconds(3f);
+                        menu = FindAnyObjectByType<MenuBootstrap>();
+                    }
+                    else Debug.Log($"[ScreenshotTour] No next round, the page is {menu.Current}");
+                }
+                ProfileStore.ClockShift = 0;
                 menu.Open(Page.Home);
                 yield return Frames(15);
 

@@ -10,7 +10,7 @@ using static ZombieTag.UI.Kit;
 
 namespace ZombieTag.UI
 {
-    public enum Page { Home, Shop, Missions, Skins, Profile, Settings, MapSelect, Auth, Results, Leaderboard }
+    public enum Page { Home, Shop, Missions, Skins, Profile, Settings, MapSelect, Auth, Results, Leaderboard, Tournaments, Lobby }
 
     public static class Shell
     {

@@ -35,6 +35,31 @@ namespace ZombieTag.Core
             return ids.ToDictionary(id => id, id => zombies.Contains(id) ? Role.Zombie : Role.Survivor);
         }
 
+        /**
+         * The next knockout round against bots (nextKnockoutSetup): only players whose starting team won move on, and
+         * they are split half zombies, half survivors again. Null when the run is over.
+         */
+        public static List<RosterEntry> NextKnockout(IList<RosterEntry> roster, string localId, Role winner, long seed)
+        {
+            var alive = roster.Where(e => e.Role == winner).ToList();
+            if (alive.Count < 2 || alive.All(e => e.Id != localId)) return null;
+            var roles = KnockoutRoles(alive.Select(e => e.Id).ToList(), JsMath.Mulberry32(seed));
+            return alive.Select(e =>
+            {
+                var next = e.Copy();
+                next.Role = roles[e.Id];
+                return next;
+            }).ToList();
+        }
+
+        /** A knockout round after the first one: the players who moved on, on the same map. */
+        public static EngineConfig Round(Rules r, List<RosterEntry> roster, string localId, GameMap map, string difficulty,
+            long seed, double startTime) => new EngineConfig
+        {
+            Map = map, Mode = "tournament", LocalId = localId, IsAuthority = true, StartTime = startTime,
+            Difficulty = difficulty, Seed = seed, Roster = roster, DurationSec = r.TOURNAMENT_ROUND_SEC,
+        };
+
         /** A match against bots on this device (also used for training and obstacle runs). */
         public static EngineConfig Local(Rules r, RosterEntry me, string mode, GameMap map, int botCount, string difficulty,
             long seed, double startTime, Role? trainingRole = null, double? durationSec = null)

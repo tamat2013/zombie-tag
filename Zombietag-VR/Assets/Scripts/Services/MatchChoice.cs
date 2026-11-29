@@ -8,6 +8,12 @@ namespace ZombieTag.Services
     public static class MatchChoice
     {
         public static string MapId = "hospital";
+        /** "classic" or "tournament". */
+        public static string Mode = "classic";
+        public static string TournamentId;
+        public static string Difficulty = "normal";
+        /** The players of the next knockout round; null for a match that starts afresh. */
+        public static List<RosterEntry> Roster;
 
         /** The match that just ended, for the results screen; null when there is none to show. */
         public static FinishedMatch Finished;
@@ -26,6 +32,9 @@ namespace ZombieTag.Services
         public MatchResult Result;
         public AppliedMatch Applied;
         public List<FinishedPlayer> Players;
+        /** Everyone as the match started, with their roles of then: the next knockout round is made of them. */
+        public List<RosterEntry> Roster;
+        public string LocalId;
         /** The win or lose sound was played. */
         public bool Heard;
     }
