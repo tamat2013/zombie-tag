@@ -56,7 +56,21 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const flush = useCallback(() => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
-    if (latest.current) profileService.save(latest.current).catch((e) => console.warn('save failed', e));
+    if (!latest.current) return;
+    profileService
+      .save(latest.current)
+      .then((real) => {
+        // The cloud answered after a failed load: show the real profile instead of the empty stand-in.
+        if (!real || latest.current?.uid !== real.uid) return;
+        const value = ensureMissions(real, Date.now());
+        latest.current = value;
+        setProfile((cur) => {
+          if (!cur || cur.uid !== value.uid) return cur;
+          latest.current = value;
+          return value;
+        });
+      })
+      .catch((e) => console.warn('save failed', e));
   }, []);
 
   // Save right away when the app goes to the background or the page closes, so the last
