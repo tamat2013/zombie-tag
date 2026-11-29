@@ -2,8 +2,10 @@
 import { get, onValue, ref, remove, runTransaction, serverTimestamp, set, update } from 'firebase/database';
 import type { AbilityId, BotDifficulty, GameMap, MatchRules, Profile, Role, Skin, UpgradeId } from '../types';
 import { findSkin } from '../data/skins';
-import { KNOCKOUT_SIZE } from '../engine/constants';
+import { ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, ROOM_ERRORS, ROOM_LIST_LIMIT, isJoinableOpenRoom, roomCapacity } from '../logic/rooms';
 import { realtimeDb } from './firebase';
+
+export { MAX_ROOM_PLAYERS, isJoinableOpenRoom, knockedOut, roomCapacity } from '../logic/rooms';
 
 export interface RoomPlayer {
   name: string;
@@ -55,32 +57,10 @@ export interface Room {
   public?: boolean | null;
 }
 
-/** Open rooms older than this are treated as abandoned. */
-const PUBLIC_ROOM_MAX_AGE_MS = 20 * 60 * 1000;
-
-/** True for an open room that can still take players and has not been left behind. */
-export function isJoinableOpenRoom(r: Room, now: number): boolean {
-  const created = typeof r.createdAt === 'number' ? r.createdAt : now;
-  if (r.joinUntil && now >= r.joinUntil) return false;
-  return !!r.public && r.status === 'lobby' && now - created < PUBLIC_ROOM_MAX_AGE_MS && Object.keys(r.players ?? {}).length < roomCapacity(r);
-}
-
 export interface RoomKnockout {
   alive: string[];
   bots?: Record<string, RoomBot>;
 }
-
-/** Most players a room can hold (a knockout tournament always starts with 8). */
-export function roomCapacity(room: Pick<Room, 'mode'>): number {
-  return room.mode === 'tournament' ? KNOCKOUT_SIZE : MAX_ROOM_PLAYERS;
-}
-
-/** True when the knockout already started and `uid` was knocked out. */
-export function knockedOut(room: Room, uid: string): boolean {
-  return !!room.knockout?.alive?.length && !room.knockout.alive.includes(uid);
-}
-
-export const MAX_ROOM_PLAYERS = 10;
 
 function roomPlayerFrom(p: Profile): RoomPlayer {
   const skin = findSkin(p.selectedSkinId, p.customSkins);
@@ -97,8 +77,7 @@ function roomPlayerFrom(p: Profile): RoomPlayer {
 }
 
 function code(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return Array.from({ length: ROOM_CODE_LENGTH }, () => ROOM_CODE_LETTERS[Math.floor(Math.random() * ROOM_CODE_LETTERS.length)]).join('');
 }
 
 export const roomService = {
@@ -128,18 +107,18 @@ export const roomService = {
       });
       if (res.committed) return c;
     }
-    throw new Error('Could not create a room, try again');
+    throw new Error(ROOM_ERRORS.create);
   },
 
   async join(roomCode: string, profile: Profile): Promise<void> {
     const c = roomCode.trim().toUpperCase();
     const snap = await get(ref(realtimeDb(), `rooms/${c}`));
-    if (!snap.exists()) throw new Error('Room not found');
+    if (!snap.exists()) throw new Error(ROOM_ERRORS.notFound);
     const room = snap.val() as Room;
-    if (room.status !== 'lobby') throw new Error('The match in this room has already started');
-    if (room.joinUntil && Date.now() >= room.joinUntil && !room.players?.[profile.uid]) throw new Error('Joining this tournament group has closed');
-    if (room.knockout?.alive?.length && !room.players?.[profile.uid]) throw new Error('The tournament in this room is already underway');
-    if (Object.keys(room.players ?? {}).length >= roomCapacity(room) && !room.players?.[profile.uid]) throw new Error('The room is full');
+    if (room.status !== 'lobby') throw new Error(ROOM_ERRORS.started);
+    if (room.joinUntil && Date.now() >= room.joinUntil && !room.players?.[profile.uid]) throw new Error(ROOM_ERRORS.closed);
+    if (room.knockout?.alive?.length && !room.players?.[profile.uid]) throw new Error(ROOM_ERRORS.underway);
+    if (Object.keys(room.players ?? {}).length >= roomCapacity(room) && !room.players?.[profile.uid]) throw new Error(ROOM_ERRORS.full);
     await set(ref(realtimeDb(), `rooms/${c}/players/${profile.uid}`), roomPlayerFrom(profile));
   },
 
@@ -194,7 +173,7 @@ export const roomService = {
     return rooms
       .filter((r) => r.status === 'lobby' && !r.knockout?.alive?.length && Object.keys(r.players ?? {}).length < roomCapacity(r))
       .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
-      .slice(0, 60);
+      .slice(0, ROOM_LIST_LIMIT);
   },
 
   /**

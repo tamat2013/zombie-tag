@@ -70,6 +70,22 @@ namespace ZombieTag.Services
 
         static string Emulator => (string)config["emulatorHost"];
 
+        /** Realtime Database, or null when the project has none. */
+        public static string DatabaseUrl
+        {
+            get
+            {
+                if (config == null) return null;
+                if (!string.IsNullOrEmpty(Emulator)) return $"http://{Emulator}:9000";
+                var url = (string)config["databaseURL"];
+                return string.IsNullOrEmpty(url) ? null : url.TrimEnd('/');
+            }
+        }
+
+        /** The emulator serves every database on one address and is told which by name; null online. */
+        public static string DatabaseNamespace =>
+            config == null || string.IsNullOrEmpty(Emulator) ? null : (string)config["projectId"] + "-default-rtdb";
+
         static string Google(string host, int emulatorPort) =>
             string.IsNullOrEmpty(Emulator) ? "https://" + host : $"http://{Emulator}:{emulatorPort}/{host}";
 

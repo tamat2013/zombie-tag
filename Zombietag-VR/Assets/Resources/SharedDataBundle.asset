@@ -43,6 +43,8 @@ MonoBehaviour:
     asset: {fileID: 4900000, guid: cfc79fb7cf2ed41449f52ac76a534980, type: 3}
   - path: rewards.json
     asset: {fileID: 4900000, guid: 6005cfedba967c546bd66ce3571252cb, type: 3}
+  - path: rooms.json
+    asset: {fileID: 4900000, guid: 218e8cb384808994a96accf130b95640, type: 3}
   - path: settings.json
     asset: {fileID: 4900000, guid: af5fd0f8fa5fb144b9abbe6e5f2298b1, type: 3}
   - path: skins.json

@@ -12,6 +12,8 @@ import { STORIES } from '../src/data/stories.ts';
 import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
 import { VR_FLASHLIGHT } from '../src/data/vrFlashlight.ts';
 import { VR_JUMP } from '../src/data/vrJump.ts';
+import { VR_ROOMS } from '../src/data/vrRooms.ts';
+import { MAX_ROOM_PLAYERS, PUBLIC_ROOM_MAX_AGE_MS, ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, ROOM_ERRORS, ROOM_LIST_LIMIT } from '../src/logic/rooms.ts';
 import { VR_SETTINGS } from '../src/data/vrSettings.ts';
 import { VR_ROWS } from '../src/data/vrStrings.ts';
 import { buildVrUi } from './vr-ui.ts';
@@ -134,6 +136,15 @@ export function buildVrData(): Record<string, string> {
     'character.json': json(VR_CHARACTER),
     'auth.json': json({ errors: AUTH_ERRORS, localGuestUid: LOCAL_GUEST_UID }),
     'jump.json': json(VR_JUMP),
+    'rooms.json': json({
+      ...VR_ROOMS,
+      maxPlayers: MAX_ROOM_PLAYERS,
+      publicMaxAgeMs: PUBLIC_ROOM_MAX_AGE_MS,
+      listLimit: ROOM_LIST_LIMIT,
+      codeLetters: ROOM_CODE_LETTERS,
+      codeLength: ROOM_CODE_LENGTH,
+      errors: ROOM_ERRORS,
+    }),
     'flashlight.json': json(VR_FLASHLIGHT),
     'vr.json': json(VR_SETTINGS),
     'ui.json': json(buildVrUi()),
