@@ -91,8 +91,24 @@ namespace ZombieTag.Run
             {
                 Directory.CreateDirectory(dir);
                 yield return Frames(60);
-                yield return Shot("1-home");
                 var menu = FindAnyObjectByType<MenuBootstrap>();
+                var session = PlayerPrefs.GetString("zt.session", "");
+                menu.SignOut();
+                yield return Frames(15);
+                yield return Shot("0-auth");
+                menu.PressByName("mode/register");
+                yield return Frames(10);
+                yield return Shot("0b-auth-register");
+                menu.PressByName("lang-he");
+                yield return Frames(15);
+                yield return Shot("0c-auth-he");
+                menu.PressByName("lang-en");
+                menu.PressByName("guest");
+                yield return Frames(30);
+                // The tour plays as the guest of this device; the player who was signed in stays signed in.
+                if (session.Length > 0) PlayerPrefs.SetString("zt.session", session);
+                else PlayerPrefs.DeleteKey("zt.session");
+                yield return Shot("1-home");
                 yield return MenuPages(menu);
 
                 // Enter the match the way a player on a PC does, so the input path is checked too.

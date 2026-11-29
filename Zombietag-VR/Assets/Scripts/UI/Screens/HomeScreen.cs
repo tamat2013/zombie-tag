@@ -17,7 +17,7 @@ namespace ZombieTag.UI
         public void Build(VisualElement content, Action play)
         {
             PlayerCard(content);
-            Text(content, "Offline mode · playing against bots", 12, 400, Muted).Top(4);
+            if (!Account.Online) Text(content, "Offline mode · playing against bots", 12, 400, Muted).Top(4);
 
             var desk = Row(content).Top(14);
             desk.Flex();

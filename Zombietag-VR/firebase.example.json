@@ -1,0 +1,6 @@
+{
+  "apiKey": "your-web-api-key",
+  "projectId": "your-project-id",
+  "databaseURL": "https://your-project-id-default-rtdb.firebaseio.com",
+  "emulatorHost": ""
+}

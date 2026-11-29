@@ -152,7 +152,8 @@ namespace ZombieTag.UI
             var rate = matches > 0 ? Mathf.RoundToInt((int)Me["stats"]["wins"] * 100f / matches) : 0;
             Fact("trophy-award", $"{Unlocked}/{Settings.Data.Achievements["achievements"].Count()}", Purple);
             Fact("chart-line", $"{rate}% wins", Toxic);
-            Fact("cloud-off-outline", "Local mode", Dim);
+            Fact(Account.Online ? "cloud-check-outline" : "cloud-off-outline", Account.Online ? "Cloud synced" : "Local mode",
+                Account.Online ? Theme("survivor") : Dim);
             pills.Gap(6);
 
             if (Unlocked == 0) Text(left, "No badges yet. Play to unlock achievements!", 12, 400, Dim);
@@ -169,9 +170,9 @@ namespace ZombieTag.UI
 
             Box(left).Flex();
             var actions = Box(left);
-            // The skin designer and accounts are not in the VR version yet.
+            // The skin designer is not in the VR version yet.
             PushButton(actions, "Design a skin", "Design a skin", Look.Dark, null, false, f => Icon(f, "palette-outline", 20, Main));
-            PushButton(actions, "Sign out", "Sign out", Look.Danger, null, false, f => Icon(f, "logout", 20, Ink, true));
+            PushButton(actions, "Sign out", "Sign out", Look.Danger, menu.SignOut, false, f => Icon(f, "logout", 20, Ink, true));
             actions.Gap(10);
         }
 

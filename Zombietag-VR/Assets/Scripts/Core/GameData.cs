@@ -25,6 +25,7 @@ namespace ZombieTag.Core
         public JObject Bots { get; private set; }
         public JObject Tasks { get; private set; }
         public JObject Character { get; private set; }
+        public JObject Auth { get; private set; }
         /** VR only: jumping over low scenery. */
         public JObject Jump { get; private set; }
         /** VR only: the flashlight lenses of the shop. */
@@ -43,7 +44,7 @@ namespace ZombieTag.Core
         {
             "constants.json", "abilities.json", "upgrades.json", "skins.json", "outfits.json", "filters.json",
             "maps.json", "missions.json", "achievements.json", "tournaments.json", "rewards.json",
-            "settings.json", "languages.json", "stories.json", "bots.json", "tasks.json", "character.json", "jump.json", "flashlight.json", "profile.json", "ui.json", "vr.json",
+            "settings.json", "languages.json", "stories.json", "bots.json", "tasks.json", "character.json", "jump.json", "flashlight.json", "auth.json", "profile.json", "ui.json", "vr.json",
         };
 
         /** `files` maps a path inside Assets/Shared (e.g. "maps.json", "strings/he.json") to its text. */
@@ -71,6 +72,7 @@ namespace ZombieTag.Core
                 Settings = Get("settings.json"),
                 Languages = Get("languages.json"),
                 Stories = Get("stories.json"),
+                Auth = Get("auth.json"),
                 Bots = Get("bots.json"),
                 Tasks = Get("tasks.json"),
                 Character = Get("character.json"),

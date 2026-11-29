@@ -2,6 +2,7 @@
 // never typed into C# by hand. `scripts/export-vr-data.ts` writes them; `tests/vrExport.test.ts` checks
 // that the committed files are up to date.
 import * as C from '../src/engine/constants.ts';
+import { AUTH_ERRORS, LOCAL_GUEST_UID } from '../src/data/authText.ts';
 import { ABILITIES, DEFAULT_LOADOUT, FREE_ABILITIES, LEAP_DISTANCE, LUNGE_DISTANCE, MAX_LOADOUT } from '../src/engine/abilities.ts';
 import { BOT_LEVELS, BOT_NAMES, TASK_DURATION_SEC } from '../src/engine/bots.ts';
 import { ABILITY_PRICES, MEDAL_TO_COINS, OUTFITS, UPGRADES, ZOMBIE_FILTERS, upgradeMinLevel, upgradePrice } from '../src/data/catalog.ts';
@@ -127,6 +128,7 @@ export function buildVrData(): Record<string, string> {
     'languages.json': json({ languages: LANGUAGES.map((l) => ({ ...l, rtl: isRtl(l.code) })) }),
     'stories.json': json({ stories: STORIES }),
     'character.json': json(VR_CHARACTER),
+    'auth.json': json({ errors: AUTH_ERRORS, localGuestUid: LOCAL_GUEST_UID }),
     'jump.json': json(VR_JUMP),
     'flashlight.json': json(VR_FLASHLIGHT),
     'vr.json': json(VR_SETTINGS),

@@ -11,6 +11,11 @@ namespace ZombieTag.UI
 
         void Open(Page page);
 
+        /** Someone signed in: their profile is fetched and the home screen opens. */
+        void SignedIn();
+
+        void SignOut();
+
         void OpenShop(string tab);
 
         /** The map choice, the step of the play flow after the skin. */

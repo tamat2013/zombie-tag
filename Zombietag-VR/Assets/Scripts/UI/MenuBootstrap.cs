@@ -23,12 +23,14 @@ namespace ZombieTag.UI
         SkinsScreen skins;
         ProfileScreen profile;
         MapSelectScreen maps;
+        AuthScreen auth;
         // Play flow: the mode being started, and the one to return to after a visit to the shop.
         string flow, resume;
         Scroller scroller;
         TouchScreenKeyboard headsetKeys;
         Page page = Page.Home;
         bool vrTab, stickHeld, editingCharacter;
+        AuthScreen.Field keysFor;
         LineRenderer beam;
         InputAction press, point, trigger, up, down, left, right, back, leftStick, rightStick;
 
@@ -63,7 +65,47 @@ namespace ZombieTag.UI
                 beam.positionCount = 2;
             }
             if (Keyboard.current != null) Keyboard.current.onTextInput += TypedOnKeyboard;
+            ProfileStore.Loaded += ProfileArrived;
+            if (Account.Current == null) page = Page.Auth;
             Show(null);
+            Connect();
+        }
+
+        static bool fetched; // the profile is asked for once in a run, and after signing in
+
+        /** Reads the keys, then signs the saved player back in. */
+        async void Connect()
+        {
+            await Account.Restore();
+            if (this == null) return;
+            var wanted = Account.Current == null ? Page.Auth : page == Page.Auth ? Page.Home : page;
+            if (wanted != page) Reset(wanted);
+            Show(panel.Selected?.name);
+            if (fetched || Account.Current == null) return;
+            fetched = true;
+            await ProfileStore.Load();
+        }
+
+        void ProfileArrived()
+        {
+            if (Account.Current == null)
+            {
+                if (page != Page.Auth) Open(Page.Auth);
+            }
+            else if (!Typing && editor == null) Redraw();
+        }
+
+        public async void SignedIn()
+        {
+            fetched = true;
+            Open(Page.Home);
+            await ProfileStore.Load();
+        }
+
+        public void SignOut()
+        {
+            Account.SignOut();
+            Open(Page.Auth);
         }
 
         /** Opens a page afresh: its tab, filter and place in it start over. */
@@ -81,6 +123,7 @@ namespace ZombieTag.UI
             skins = null;
             profile = null;
             maps = null;
+            auth = null;
             flow = null;
             resume = null;
             CloseKeys();
@@ -152,9 +195,15 @@ namespace ZombieTag.UI
             panel.Select(null);
             panel.Page.Clear();
             var inFlow = page == Page.MapSelect || (page == Page.Skins && flow != null && !editingCharacter);
-            var content = inFlow ? Shell.Plain(panel.Page) : Shell.Build(panel.Page, page, Open);
+            var content = inFlow || page == Page.Auth ? Shell.Plain(panel.Page) : Shell.Build(panel.Page, page, Open);
             var first = "Back";
-            if (page == Page.Settings)
+            if (page == Page.Auth)
+            {
+                auth ??= new AuthScreen(this);
+                auth.Build(content);
+                first = "submit";
+            }
+            else if (page == Page.Settings)
             {
                 SettingsScreen.Build(content, vrTab, tab =>
                 {
@@ -206,41 +255,69 @@ namespace ZombieTag.UI
 
         // ---- typing the player's name ----
 
-        bool Typing => profile?.Editing != null;
+        bool Typing => profile?.Editing != null || auth != null && auth.Editing != AuthScreen.Field.None;
+
+        string Typed => profile?.Editing ?? auth.Value;
 
         void TypedOnKeyboard(char c)
         {
             if (!Typing || headsetKeys != null) return;
-            if (c == '\b') profile.Type(profile.Editing.Length > 0 ? profile.Editing.Substring(0, profile.Editing.Length - 1) : "");
-            else if (!char.IsControl(c)) profile.Type(profile.Editing + c);
+            if (c == '\b') Type(Typed.Length > 0 ? Typed.Substring(0, Typed.Length - 1) : "");
+            else if (!char.IsControl(c)) Type(Typed + c);
         }
 
-        /** Keys while the name is edited: a headset shows its own keyboard, a PC types straight into the field. */
+        void Type(string text)
+        {
+            if (profile?.Editing != null) profile.Type(text);
+            else auth.Type(text);
+        }
+
+        void FinishTyping()
+        {
+            if (profile?.Editing != null) profile.SaveName();
+            else auth.Done();
+        }
+
+        void CancelTyping()
+        {
+            if (profile?.Editing != null) profile.CancelEditing();
+            else auth.Stop();
+        }
+
+        /** Keys while something is typed: a headset shows its own keyboard, a PC types straight into the field. */
         void UpdateTyping()
         {
+            var field = auth?.Editing ?? AuthScreen.Field.None;
             if (XRRig.HeadsetActive && TouchScreenKeyboard.isSupported)
             {
+                if (headsetKeys != null && keysFor != field) CloseKeys(); // another field was pointed at
                 if (headsetKeys == null)
-                    headsetKeys = TouchScreenKeyboard.Open(profile.Editing, TouchScreenKeyboardType.Default, false, false, false, false, "", ProfileScreen.NameLength);
+                {
+                    keysFor = field;
+                    var kind = field == AuthScreen.Field.Email ? TouchScreenKeyboardType.EmailAddress : TouchScreenKeyboardType.Default;
+                    headsetKeys = TouchScreenKeyboard.Open(Typed, kind, false, false, field == AuthScreen.Field.Password, false, "",
+                        profile?.Editing != null ? ProfileScreen.NameLength : 0);
+                }
                 var status = headsetKeys.status;
-                if (status == TouchScreenKeyboard.Status.Visible) profile.Type(headsetKeys.text);
+                if (status == TouchScreenKeyboard.Status.Visible) Type(headsetKeys.text);
                 else if (status == TouchScreenKeyboard.Status.Done)
                 {
-                    profile.Type(headsetKeys.text);
+                    Type(headsetKeys.text);
                     headsetKeys = null;
-                    profile.SaveName();
+                    FinishTyping();
                 }
                 else
                 {
                     headsetKeys = null;
-                    profile.CancelEditing();
+                    CancelTyping();
                 }
                 return;
             }
             var keys = Keyboard.current;
             if (keys == null) return;
-            if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) profile.SaveName();
-            else if (keys.escapeKey.wasPressedThisFrame) profile.CancelEditing();
+            if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) FinishTyping();
+            else if (keys.escapeKey.wasPressedThisFrame) CancelTyping();
+            else if (keys.tabKey.wasPressedThisFrame) auth?.Next();
         }
 
         void CloseKeys()
@@ -282,7 +359,7 @@ namespace ZombieTag.UI
             if (down.WasPressedThisFrame() || (flicked && move.y < -0.65f)) panel.Move(new Vector2(0, 1));
             if (left.WasPressedThisFrame() || (flicked && move.x < -0.65f)) Side(-1);
             if (right.WasPressedThisFrame() || (flicked && move.x > 0.65f)) Side(1);
-            if (page != Page.Home && back.WasPressedThisFrame())
+            if (page != Page.Home && page != Page.Auth && back.WasPressedThisFrame())
             {
                 Back();
                 return;
@@ -361,6 +438,7 @@ namespace ZombieTag.UI
         void OnDestroy()
         {
             if (Keyboard.current != null) Keyboard.current.onTextInput -= TypedOnKeyboard;
+            ProfileStore.Loaded -= ProfileArrived;
             CloseKeys();
             editor?.Close();
             foreach (var a in new[] { press, point, trigger, up, down, left, right, back, leftStick, rightStick }) a?.Dispose();
