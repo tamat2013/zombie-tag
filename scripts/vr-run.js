@@ -2,6 +2,7 @@
 // F5 test runs for the VR version (used by .vscode/launch.json).
 //   node scripts/vr-run.js play    Open Unity (or reuse the open editor) and press Play on the Menu scene.
 //                                  A Quest 3 on Link / Air Link shows it in the headset; otherwise desktop test mode.
+//   node scripts/vr-run.js play obstacle_saw   The same, but straight into that obstacle course.
 //   node scripts/vr-run.js quest   Build the Quest APK, install it on a Quest connected by USB and start it.
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -47,15 +48,19 @@ function sendRequest(request) {
   fs.writeFileSync(REQUEST, request);
 }
 
-function play() {
+function play(course) {
+  if (course && !/^obstacle_[a-z]+$/.test(course)) fail(`Unknown course "${course}".`);
+  const what = course ? `to start the course ${course}` : 'to press Play on the Menu scene';
   if (editorIsOpen()) {
-    sendRequest('play');
-    console.log('Unity is already open: asked it to press Play on the Menu scene.');
+    sendRequest(course ? `play ${course}` : 'play');
+    console.log(`Unity is already open: asked it ${what}.`);
     return;
   }
   const unity = findUnity();
-  console.log(`Starting Unity ${EDITOR_VERSION} and pressing Play (first start can take a few minutes)...`);
-  spawn(unity, ['-projectPath', PROJECT, '-executeMethod', 'ZombieTag.EditorTools.PlayTest.Run'], { detached: true, stdio: 'ignore' }).unref();
+  console.log(`Starting Unity ${EDITOR_VERSION} ${what} (first start can take a few minutes)...`);
+  const args = ['-projectPath', PROJECT, '-executeMethod', 'ZombieTag.EditorTools.PlayTest.Run'];
+  if (course) args.push('-zt-course', course);
+  spawn(unity, args, { detached: true, stdio: 'ignore' }).unref();
 }
 
 async function waitForResult(timeoutMs) {
@@ -117,6 +122,6 @@ const exp = spawnSync(process.execPath, ['--experimental-strip-types', '--no-war
 if (exp.status !== 0) fail('Exporting the game data for VR failed.');
 
 const mode = process.argv[2] || 'play';
-if (mode === 'play') play();
+if (mode === 'play') play(process.argv[3]);
 else if (mode === 'quest') quest().catch((e) => fail(e.message));
 else fail(`Unknown mode "${mode}". Use "play" or "quest".`);

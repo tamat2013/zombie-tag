@@ -1,11 +1,34 @@
 {
   "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "vrCourse",
+      "type": "pickString",
+      "description": "איזה מסלול לבדוק?",
+      "options": [
+        { "label": "Rookie Course - מסלול למתחילים", "value": "obstacle_rookie" },
+        { "label": "Saw Valley - עמק המסורים", "value": "obstacle_saw" },
+        { "label": "The Snake - הנחש", "value": "obstacle_snake" },
+        { "label": "Mud Marsh - ביצת הבוץ", "value": "obstacle_marsh" },
+        { "label": "Saw Gauntlet - מסדרון המסורים", "value": "obstacle_gauntlet" }
+      ],
+      "default": "obstacle_rookie"
+    }
+  ],
   "configurations": [
     {
       "name": "VR - בדיקה ב-Unity (משקפת דרך Link או מצב מחשב)",
       "type": "node-terminal",
       "request": "launch",
       "command": "node scripts/vr-run.js play",
+      "cwd": "${workspaceFolder}",
+      "env": { "PATH": "${env:PATH};${env:ProgramFiles}\\nodejs" }
+    },
+    {
+      "name": "VR - בדיקת מסלול מכשולים (בוחרים מרשימה)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "node scripts/vr-run.js play ${input:vrCourse}",
       "cwd": "${workspaceFolder}",
       "env": { "PATH": "${env:PATH};${env:ProgramFiles}\\nodejs" }
     },
