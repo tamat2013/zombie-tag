@@ -164,6 +164,11 @@ namespace ZombieTag.UI
 
         bool Knockout => TournamentId != null;
 
+        JToken Map => Settings.Data.Maps["maps"].First(m => (string)m["id"] == MapId);
+
+        /** An obstacle course is a run against the clock: nothing to set up and nobody online. */
+        public bool Course => (string)Map["kind"] == "obstacle";
+
         Tournament Tournament => Knockout ? ProfileStore.Tournaments.ById(TournamentId, ProfileStore.Now) : null;
 
         string Status()
@@ -181,13 +186,13 @@ namespace ZombieTag.UI
 
         public void Build(VisualElement content, Action back)
         {
-            Shell.Header(content, Knockout ? "Lobby · Tournament" : "Lobby · Classic", back);
+            Shell.Header(content, Course ? "Obstacle Course" : Knockout ? "Lobby · Tournament" : "Lobby · Classic", back);
             var split = Row(content);
             split.Flex();
             var left = Box(split).Size(320, -1);
             var right = Box(split);
             right.Flex();
-            if (RoomService.Available)
+            if (RoomService.Available && !Course)
                 Tabs(left, "lobby", new[] { "bots", "online" }, new[] { T("Vs bots"), T("Online") },
                     Online == null ? "bots" : "online", Pick, Toxic);
             if (Online != null) Online.Build(left, right, Summary);
@@ -195,7 +200,8 @@ namespace ZombieTag.UI
             {
                 Summary(Box(left));
                 left.Gap(10);
-                Setup(right);
+                if (Course) RaceNote(right);
+                else Setup(right);
             }
             split.Gap(28);
         }
@@ -203,7 +209,7 @@ namespace ZombieTag.UI
         void Summary(VisualElement column)
         {
             var profile = ProfileStore.Current;
-            var map = MapSelectScreen.Maps.First(m => (string)m["id"] == MapId);
+            var map = Map;
             var card = Card(column);
             card.style.alignItems = Align.Center;
             MapPreview.Draw(card, map, Mathf.Min(288, 200f * (int)map["width"] / (int)map["height"]));
@@ -247,6 +253,17 @@ namespace ZombieTag.UI
             var open = !Knockout || drawnStatus == "live";
             PushButton(column, "Start match", "Start match", Look.Primary, open ? Start : (Action)null,
                 lead: face => Glyph(face, "▶️", 18, Ink));
+        }
+
+        void RaceNote(VisualElement column)
+        {
+            var note = Card(column);
+            Text(note, "Race the clock", 18, 900);
+            Text(note, "Reach the finish line. Traps and saws send you back to the last checkpoint. Faster time = better medal.", 14, 400, Dim).Top(8);
+            var times = Map["medalTimes"];
+            if (times != null) Text(note, $"Gold {times[0]}s · Silver {times[1]}s · Bronze {times[2]}s", 14, 400, Main).Top(8);
+            Box(column).Flex();
+            PushButton(column, "Start run", "Start run", Look.Primary, start, lead: face => Glyph(face, "🏁", 18, Ink));
         }
 
         void KnockoutNote(VisualElement column)

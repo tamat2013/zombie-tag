@@ -856,6 +856,20 @@ namespace ZombieTag.Run
                     var from = e.PlayerId == me && thrownFrom is Vector3 hand ? hand : PositionOf(Engine.GetPlayer(e.PlayerId));
                     StartCoroutine(Fly(from, Level.World(e.X, e.Y, 0.08f), volume));
                     break;
+                case "checkpoint":
+                    if (e.PlayerId != Engine.LocalId) break;
+                    Level.ReachCheckpoint(Engine.Local.Checkpoint);
+                    Haptic(0.5f, 0.15f);
+                    sound.Play("checkpoint");
+                    hud.Push(T("Checkpoint!"), Toxic);
+                    break;
+                case "hazard":
+                    if (e.PlayerId != Engine.LocalId) break;
+                    Haptic(1f, 0.4f);
+                    sound.Play("hurt");
+                    hud.Flash(new Color(1f, 0.42f, 0f, 0.5f), 0.3f);
+                    hud.Push(T("Ouch! Back to the checkpoint"), Blood);
+                    break;
                 case "released":
                     Haptic(0.5f, 0.3f);
                     sound.Play("released");
@@ -916,7 +930,7 @@ namespace ZombieTag.Run
         public void PreviewEnd()
         {
             Frozen = false;
-            clockBase += Engine.EndsAt - NowMs + 1000;
+            if (!Obstacle) clockBase += Engine.EndsAt - NowMs + 1000;
         }
 
         /** Footsteps, heartbeat, zombie groans, the release countdown and the frozen player's beep. */
@@ -939,6 +953,8 @@ namespace ZombieTag.Run
                 }
                 else if (Settings.Sound.Footsteps) sound.Play(zombie ? "zstep" : foot ? "step1" : "step2", zombie ? 0.55 : 0.4);
             }
+
+            if (Obstacle) return; // alone on the course: no countdown, nobody to hear
 
             var left = (int)Math.Ceiling((Engine.ReleaseAt - now) / 1000);
             if (left >= 1 && left <= 5 && left != lastTick)
@@ -992,6 +1008,7 @@ namespace ZombieTag.Run
             var head = rig.Head.transform;
             Level.SoftLight = local.Role == Core.Role.Zombie;
             Level.Tick(head.position, Time.time);
+            if (Obstacle) Level.MoveSaws(Engine.SawPositions, Time.time);
             Chomp(bites.Tick());
             body.Update(Engine, Engine.Local, Level.World(Engine.Local.X, Engine.Local.Y, 0.9f * Hop(Engine.Local)), Time.deltaTime);
             Hands();
@@ -1005,6 +1022,7 @@ namespace ZombieTag.Run
             var zombie = local.Role == Core.Role.Zombie;
             // The engine's vision radius becomes fog: what is farther than that fades into the dark.
             var vision = (float)(Engine.VisionRadius(local) / rules.TILE) * LevelBuilder.MetersPerTile;
+            if (Obstacle) vision = CourseSight; // nothing hunts here: see the traps coming
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, 1.15f / vision, 1 - Mathf.Exp(-Time.deltaTime * 4));
             RenderSettings.ambientLight = zombie ? new Color(0.52f, 0.62f, 0.48f) : new Color(0.15f, 0.165f, 0.195f);
             RenderSettings.fogColor = rig.Head.backgroundColor = zombie ? ZombieFog : SurvivorFog;
@@ -1084,6 +1102,7 @@ namespace ZombieTag.Run
 
         void Texts(EnginePlayer local, double now)
         {
+            if (Obstacle) { CourseTexts(local, now); return; }
             var zombie = local.Role == Core.Role.Zombie;
             hud.Role.text = zombie ? T("Zombie") : local.Doctor ? T("Survivor · Doctor") : T("Survivor");
             hud.Role.color = zombie ? Zombie : Survivor;
@@ -1126,6 +1145,27 @@ namespace ZombieTag.Run
             hud.Stone.text = zombie ? "" : local.StoneUsed ? $"<color=#808080>{T("Thrown")}</color>" : $"[{(XRRig.HeadsetActive ? "Trigger over shoulder" : "G")}] {T("Stone")}";
             hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · F task (mouse) · hold G stone · C fists · Space jump · 1 2 3 abilities · Esc menu";
             if (panel != null) hud.Stone.text = hud.Controls.text = ""; // keep the panel clear
+        }
+
+        bool Obstacle => Engine.Mode == "obstacle";
+        const float CourseSight = 22f; // meters
+
+        /** An obstacle course: the time so far, how often a trap sent you back, and the three medal times. */
+        void CourseTexts(EnginePlayer local, double now)
+        {
+            hud.Role.text = T("Obstacle Course");
+            hud.Role.color = Survivor;
+            var passed = now < Engine.StartTime ? 0 : (local.FinishedAt ?? now) - Engine.StartTime;
+            hud.Timer.text = ShopLogic.FormatSeconds(passed / 1000);
+            hud.Timer.color = Color.white;
+            var times = data.Maps["maps"].First(m => (string)m["id"] == Engine.Map.Id)["medalTimes"];
+            var medals = times == null ? "" : $"\n<color=#ffd23f>{times[0]}s</color>  <color=#d6dbe6>{times[1]}s</color>  <color=#d98a4a>{times[2]}s</color>";
+            hud.Counts.text = $"<color=#b4b4c0>✖ {local.Deaths}</color>{medals}";
+            hud.Center.text = Engine.Ended ? $"<color=#ffd23f>{T("Finished!")}</color>" : "";
+            hud.Prompt.text = hud.Stone.text = "";
+            hud.SetProgress(0);
+            for (int i = 0; i < 3; i++) hud.Ability(i, "", "", 0, 0);
+            hud.Controls.text = XRRig.HeadsetActive ? "" : "WASD move · mouse drag / Q E turn · Space jump · Esc menu";
         }
 
         // ---- Helpers ---------------------------------------------------------------------------------

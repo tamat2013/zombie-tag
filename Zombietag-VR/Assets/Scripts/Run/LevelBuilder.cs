@@ -1,6 +1,7 @@
 // Builds the 3D level of a map from its tiles: textured walls, floor and ceiling, crates, task consoles, the
 // decorations of the map's theme and the ceiling lamps. The furniture is solid too (Grid.AddObstacle).
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using ZombieTag.Art;
@@ -275,6 +276,42 @@ namespace ZombieTag.Run
             Furniture = new[] { ("campus_books", .17f), ("campus_books", .17f), ("campus_desk", .3f), ("campus_lectern", .22f), ("campus_chairs", .21f), ("campus_skeleton", .2f), ("bin", .24f) },
         };
 
+        // The obstacle courses have no furniture, crates or task consoles: the route is exactly what the tiles say.
+        static readonly Theme TrainingHall = new Theme
+        {
+            Wall = "RookieWall", Floor = "RookieFloor", Ceiling = "RookieCeiling", Litter = "rookie_litter",
+            Lamp = new Color(.95f, .97f, 1f), Relief = .16f, Hang = "rookie_hang",
+            Run = new[] { "rookie_pads", "rookie_pads", "rookie_target", "rookie_pads", null, "rookie_pads", "rookie_board", null },
+        };
+
+        static readonly Theme TimberYard = new Theme
+        {
+            Wall = "SawyardWall", Floor = "SawyardFloor", Litter = "sawyard_litter",
+            Lamp = new Color(1f, .82f, .52f), Relief = .2f, Lamps = "sawyard",
+            Run = new[] { "sawyard_lumber", "sawyard_logs", null, "sawyard_blades", "sawyard_lumber", null, "sawyard_logs", null },
+        };
+
+        static readonly Theme SnakeTemple = new Theme
+        {
+            Wall = "SnakeWall", Floor = "SnakeFloor", Ceiling = "SnakeCeiling", Litter = "snake_litter",
+            Lamp = new Color(1f, .74f, .4f), Relief = .2f, Hang = "snake_hang",
+            Run = new[] { "snake_carving", null, "snake_vines", "snake_torch", "snake_carving", "snake_vines", null, "snake_torch" },
+        };
+
+        static readonly Theme Bog = new Theme
+        {
+            Wall = "MarshWall", Floor = "MarshFloor", Litter = "marsh_litter",
+            Lamp = new Color(.75f, .95f, .62f), Relief = .2f, Lamps = "marsh",
+            Run = new[] { "marsh_reeds", "marsh_fence", "marsh_reeds", "marsh_roots", null, "marsh_reeds", "marsh_roots", null },
+        };
+
+        static readonly Theme Gauntlet = new Theme
+        {
+            Wall = "GauntletWall", Floor = "GauntletFloor", Ceiling = "GauntletCeiling", Litter = "gauntlet_litter",
+            Lamp = new Color(1f, .62f, .52f), Relief = .22f, Hang = "gauntlet_hang",
+            Run = new[] { "gauntlet_blade", null, "gauntlet_spikes", null, "gauntlet_alarm", "gauntlet_blade", null, "gauntlet_spikes" },
+        };
+
         static Theme ThemeOf(string map)
         {
             switch (map)
@@ -301,6 +338,11 @@ namespace ZombieTag.Run
                 case "sewer": return Sewers;
                 case "airport": return Airport;
                 case "campus": return Campus;
+                case "obstacle_rookie": return TrainingHall;
+                case "obstacle_saw": return TimberYard;
+                case "obstacle_snake": return SnakeTemple;
+                case "obstacle_marsh": return Bog;
+                case "obstacle_gauntlet": return Gauntlet;
                 default: return Hospital;
             }
         }
@@ -318,6 +360,7 @@ namespace ZombieTag.Run
         readonly Dictionary<int, Renderer> screens = new Dictionary<int, Renderer>();
         Transform props;
         Sludge sludge;
+        Course course; // obstacle courses only
 
         sealed class MeshData
         {
@@ -479,6 +522,7 @@ namespace ZombieTag.Run
             else WallDamage();
             if (theme.Hang != null) Hanging();
             Lamps();
+            if (map.Kind == "obstacle") course = new Course(art, grid, map, props, Root);
             StaticBatchingUtility.Combine(props.gameObject);
         }
 
@@ -609,7 +653,7 @@ namespace ZombieTag.Run
                         var away = new Vector3(-dx, 0, -dy);
                         var onWall = Center(x, y) - away * (MetersPerTile / 2);
                         var yaw = Quaternion.LookRotation(away).eulerAngles.y;
-                        if (!narrow && !keepClear.Contains((x, y)) && rng.NextDouble() < 0.28)
+                        if (theme.Furniture != null && !narrow && !keepClear.Contains((x, y)) && rng.NextDouble() < 0.28)
                         {
                             var (model, depth) = theme.Furniture[rng.Next(theme.Furniture.Length)];
                             Block(art.Spawn(model, props, onWall + away * (depth + theme.Relief), yaw));
@@ -619,7 +663,7 @@ namespace ZombieTag.Run
                     }
 
                     if (rng.NextDouble() < 0.045) art.Spawn(theme.Litter, props, Center(x, y), rng.Next(360));
-                    if (rng.NextDouble() < 0.05)
+                    if (theme.Furniture != null && rng.NextDouble() < 0.05) // no blood on a course
                     {
                         var jitter = new Vector3((float)rng.NextDouble() - 0.5f, 0, (float)rng.NextDouble() - 0.5f);
                         Flat("Blood", Center(x, y, 0.006f + (float)rng.NextDouble() * 0.003f) + jitter,
@@ -844,6 +888,13 @@ namespace ZombieTag.Run
 
         /** Zombie eyes see an even light: the lamps glare less (their glow in the air does the rest). */
         public bool SoftLight { get; set; }
+
+        /** The saws, where the engine has them this frame. */
+        public void MoveSaws(IReadOnlyList<Vec> positions, float time) =>
+            course?.Tick(positions.Select(p => World(p.X, p.Y)).ToList(), time);
+
+        /** The player will now return to the checkpoint at this engine position. */
+        public void ReachCheckpoint(Vec at) => course?.Reach(new Vector2Int(grid.ToTile(at.X), grid.ToTile(at.Y)));
 
         /** Flickering, and only the lamps near the player stay lit (the fog hides the rest anyway). */
         public void Tick(Vector3 viewer, float time)

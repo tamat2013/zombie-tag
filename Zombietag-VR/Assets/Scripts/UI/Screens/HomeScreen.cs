@@ -15,7 +15,7 @@ namespace ZombieTag.UI
         /** The two things that bob up and down. */
         public VisualElement Face, Art;
 
-        public void Build(VisualElement content, Action play, Action leaderboard, Action tournaments)
+        public void Build(VisualElement content, Action play, Action leaderboard, Action tournaments, Action obstacle)
         {
             PlayerCard(content);
             if (!Account.Online) Text(content, "Offline mode · playing against bots", 12, 400, Muted).Top(4);
@@ -23,7 +23,7 @@ namespace ZombieTag.UI
             var desk = Row(content).Top(14);
             desk.Flex();
             Hero(desk, play);
-            Modes(desk, tournaments);
+            Modes(desk, tournaments, obstacle);
             desk.Gap(20);
 
             var quick = Row(content).Top(14);
@@ -119,14 +119,14 @@ namespace ZombieTag.UI
             Drawings.Zombie(Art);
         }
 
-        static void Modes(VisualElement desk, Action tournaments)
+        static void Modes(VisualElement desk, Action tournaments, Action obstacle)
         {
             var list = Box(desk);
             list.Flex();
             var now = ProfileStore.Now;
             var live = ProfileStore.Tournaments.List(now).Any(t => Logic.Tournaments.Status(t, now) == "live");
             Mode(list, "Tournaments", "Scheduled competitions with prizes", "trophy-outline", Gold, tournaments, live);
-            Mode(list, "Obstacle Course", "Race the clock, collect medals", "flag-outline", Blue);
+            Mode(list, "Obstacle Course", "Race the clock, collect medals", "flag-outline", Blue, obstacle);
             Mode(list, "Training", "Practice against bots, no pressure", "target", Purple);
             list.Gap(12);
         }

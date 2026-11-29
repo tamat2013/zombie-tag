@@ -154,6 +154,23 @@ namespace ZombieTag.Run
                 menu.PressByName("Menu");
                 yield return Frames(15);
 
+                // The way into an obstacle course, in both reading directions.
+                foreach (var (suffix, shown) in new[] { ("", language), ("-he", "he") })
+                {
+                    Settings.Language = shown;
+                    menu.Open(Page.Home);
+                    yield return Frames(15);
+                    menu.PressByName("Obstacle Course");
+                    yield return Frames(15);
+                    menu.PressByName("Continue to map select");
+                    yield return Frames(15);
+                    yield return Shot("12-course-select" + suffix);
+                    menu.PressByName("Continue to lobby");
+                    yield return Frames(15);
+                    yield return Shot("12b-course-lobby" + suffix);
+                }
+                Settings.Language = language;
+
                 // Enough of everything for every mission, so the claim buttons can be tried.
                 var rich = (JObject)ProfileStore.Current.DeepClone();
                 foreach (var stat in ((JObject)rich["stats"]).Properties().ToList()) rich["stats"][stat.Name] = (int)stat.Value + 1000;
@@ -803,11 +820,68 @@ namespace ZombieTag.Run
                         yield return Shot("10-" + id + "-sky");
                     }
                 }
+                yield return Courses();
                 MatchChoice.MapId = "hospital";
+                MatchChoice.Mode = "classic";
                 yield return Results();
 
                 Debug.Log($"[ScreenshotTour] Saved to {dir}");
                 Application.Quit();
+            }
+
+            /** The 5 obstacle courses: the HUD, each kind of trap, and one run to the finish and its results. */
+            IEnumerator Courses()
+            {
+                var saved = PlayerPrefs.GetString(ProfileStore.Key, "");
+                MatchChoice.Mode = "obstacle";
+                foreach (var id in new[] { "rookie", "saw", "snake", "marsh", "gauntlet" })
+                {
+                    MatchChoice.MapId = "obstacle_" + id;
+                    SceneManager.LoadScene("Run");
+                    yield return new WaitForSeconds(5f);
+                    match = FindAnyObjectByType<MatchRunner>();
+                    origin = FindAnyObjectByType<XROrigin>();
+                    var engine = match.Engine;
+                    var grid = engine.Grid;
+                    Debug.Log($"[ScreenshotTour] Course {grid.Map.Id}: {engine.Mode}, {grid.Saws().Count()} saws");
+                    yield return Shot("13-" + id + "-start");
+                    match.Frozen = true;
+                    (double X, double Y)? Find(int code)
+                    {
+                        for (int y = 0; y < grid.Map.Height; y++)
+                            for (int x = 0; x < grid.Map.Width; x++)
+                                if (grid.TileAt(x, y) == code) { var c = grid.TileCenter(x, y); return (c.X, c.Y); }
+                        return null;
+                    }
+                    var saw = grid.Saws().Select(w => ((double X, double Y)?)(w.OriginX, w.Y)).FirstOrDefault();
+                    foreach (var (name, at) in new[] { ("spikes", Find(T.HAZARD)), ("saws", saw), ("checkpoint", Find(T.CHECKPOINT)), ("finish", Find(T.FINISH)) })
+                    {
+                        if (at == null) continue;
+                        Stand(at.Value.X, at.Value.Y, 3.6f);
+                        yield return new WaitForSeconds(0.8f);
+                        yield return Shot("13-" + id + "-" + name);
+                    }
+                    if (id != "rookie") continue;
+
+                    // Step on a checkpoint, then on the finish line: the engine does the rest.
+                    foreach (var code in new[] { T.CHECKPOINT, T.FINISH })
+                    {
+                        var at = Find(code).Value;
+                        engine.Local.X = at.X;
+                        engine.Local.Y = at.Y;
+                        match.Frozen = false;
+                        yield return new WaitForSeconds(0.4f);
+                        yield return Shot("14-" + (code == T.FINISH ? "finished" : "reached"));
+                    }
+                    yield return new WaitForSeconds(3.5f);
+                    var menu = FindAnyObjectByType<MenuBootstrap>();
+                    Debug.Log($"[ScreenshotTour] After the course the page is {menu?.Current}, best {ProfileStore.Current["bestObstacleTimes"]}");
+                    yield return Shot("14b-course-results");
+                    menu.PressByName("again");
+                    yield return Frames(15);
+                    yield return Shot("14c-course-again");
+                }
+                if (saved.Length > 0) ProfileStore.Save(JObject.Parse(saved));
             }
 
             static IEnumerator Keys(Keyboard keyboard, params Key[] keys)

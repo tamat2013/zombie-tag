@@ -193,7 +193,7 @@ namespace ZombieTag.UI
         {
             page = Page.MapSelect;
             CloseLobby();
-            maps = new MapSelectScreen(this, flow == "tournament");
+            maps = new MapSelectScreen(this, flow == "tournament", flow == "obstacle");
             Show(null);
         }
 
@@ -270,7 +270,7 @@ namespace ZombieTag.UI
             }
             if (result.Mode != "tournament")
             {
-                OpenLobby(result.MapId, "classic");
+                OpenLobby(result.MapId, result.Mode == "obstacle" ? "obstacle" : "classic");
                 return;
             }
             if (Tournaments.Outcome(result)?.Kind == "advance")
@@ -360,7 +360,7 @@ namespace ZombieTag.UI
             else if (page == Page.Lobby)
             {
                 lobby.Build(content, Back);
-                first = "Start match";
+                first = lobby.Course ? "Start run" : "Start match";
             }
             else if (page == Page.Tournaments)
             {
@@ -384,7 +384,7 @@ namespace ZombieTag.UI
             else
             {
                 home = new HomeScreen();
-                home.Build(content, () => StartFlow("classic"), () => Open(Page.Leaderboard), () => Open(Page.Tournaments));
+                home.Build(content, () => StartFlow("classic"), () => Open(Page.Leaderboard), () => Open(Page.Tournaments), () => StartFlow("obstacle"));
                 first = "Play now";
             }
             scroller = content.Query<VisualElement>().Where(e => e.userData is Scroller).First()?.userData as Scroller;

@@ -193,6 +193,14 @@ namespace ZombieTag.EditorTools
                 lib.materials.Add(Lit(cap + "Floor", Color.white, floorShine, 0, theme + "_floor"));
                 if (hasCeiling) lib.materials.Add(Lit(cap + "Ceiling", new Color(.8f, .8f, .8f), .08f, 0, theme + "_ceiling"));
             }
+            // The 5 obstacle courses (Tools/blender_make_courses.py).
+            foreach (var (theme, floorShine, hasCeiling) in new[] { ("rookie", .35f, true), ("sawyard", .08f, false), ("snake", .2f, true), ("marsh", .5f, false), ("gauntlet", .45f, true) })
+            {
+                var cap = char.ToUpperInvariant(theme[0]) + theme.Substring(1);
+                lib.materials.Add(Lit(cap + "Wall", Color.white, .15f, 0, theme + "_wall"));
+                lib.materials.Add(Lit(cap + "Floor", Color.white, floorShine, 0, theme + "_floor"));
+                if (hasCeiling) lib.materials.Add(Lit(cap + "Ceiling", new Color(.8f, .8f, .8f), .08f, 0, theme + "_ceiling"));
+            }
             lib.materials.Add(Lit("White", new Color(.78f, .78f, .75f), .35f, 0, null));
             lib.materials.Add(Lit("Water", new Color(.03f, .12f, .14f), .95f, .2f, null));
             lib.materials.Add(Lit("Leaf", new Color(.11f, .24f, .06f), .15f, 0, null));
