@@ -25,6 +25,7 @@ namespace ZombieTag.UI
         MapSelectScreen maps;
         AuthScreen auth;
         ResultsScreen results;
+        LeaderboardScreen board;
         // Play flow: the mode being started, and the one to return to after a visit to the shop.
         string flow, resume;
         Scroller scroller;
@@ -137,6 +138,7 @@ namespace ZombieTag.UI
             maps = null;
             auth = null;
             results = null;
+            board = null;
             if (next != Page.Results) MatchChoice.Finished = null;
             flow = null;
             resume = null;
@@ -258,6 +260,12 @@ namespace ZombieTag.UI
                 first = "Continue to lobby";
             }
             else if (page == Page.Missions) first = MissionsScreen.Build(content, this, Back);
+            else if (page == Page.Leaderboard)
+            {
+                board ??= new LeaderboardScreen(this, screen => this != null && page == Page.Leaderboard && board == screen);
+                board.Build(content, Back);
+                first = "board/xp";
+            }
             else if (page == Page.Profile)
             {
                 profile ??= new ProfileScreen(this);
@@ -267,7 +275,7 @@ namespace ZombieTag.UI
             else
             {
                 home = new HomeScreen();
-                home.Build(content, () => StartFlow("classic"));
+                home.Build(content, () => StartFlow("classic"), () => Open(Page.Leaderboard));
                 first = "Play now";
             }
             scroller = content.Children().Select(c => c.userData).OfType<Scroller>().FirstOrDefault();

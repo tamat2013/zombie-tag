@@ -14,7 +14,7 @@ namespace ZombieTag.UI
         /** The two things that bob up and down. */
         public VisualElement Face, Art;
 
-        public void Build(VisualElement content, Action play)
+        public void Build(VisualElement content, Action play, Action leaderboard)
         {
             PlayerCard(content);
             if (!Account.Online) Text(content, "Offline mode · playing against bots", 12, 400, Muted).Top(4);
@@ -28,7 +28,7 @@ namespace ZombieTag.UI
             var quick = Row(content).Top(14);
             Quick(quick, "Skin designer", "pencil-outline");
             Quick(quick, "Map creator", "map-outline");
-            Quick(quick, "Leaderboard", "podium");
+            Quick(quick, "Leaderboard", "podium", leaderboard);
             quick.Gap(10);
         }
 
@@ -144,7 +144,7 @@ namespace ZombieTag.UI
             row.NotYet();
         }
 
-        static void Quick(VisualElement row, string title, string icon)
+        static void Quick(VisualElement row, string title, string icon, Action open = null)
         {
             var button = Row(row, Align.Center).Size(-1, 48).Round(12);
             button.Flex();
@@ -153,7 +153,8 @@ namespace ZombieTag.UI
             Icon(button, icon, 18, Dim);
             Text(button, title, 14, 500, Dim, false, false);
             button.Gap(8);
-            button.NotYet();
+            if (open != null) button.Button(title, open);
+            else button.NotYet();
         }
     }
 }

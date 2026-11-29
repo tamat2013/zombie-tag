@@ -119,6 +119,15 @@ namespace ZombieTag.Run
                 yield return Frames(15);
                 yield return Shot("11d-missions-he");
                 Settings.Language = language;
+                menu.Open(Page.Leaderboard);
+                yield return Frames(20);
+                yield return Shot("11e-leaderboard");
+                menu.PressByName("board/wins");
+                Settings.Language = "he";
+                menu.Redraw();
+                yield return Frames(20);
+                yield return Shot("11f-leaderboard-he");
+                Settings.Language = language;
                 menu.Open(Page.Home);
                 yield return Frames(15);
 

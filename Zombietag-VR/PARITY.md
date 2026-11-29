@@ -32,6 +32,7 @@ The definition of done is `PROMPT.md` section 12. A line is checked only when it
 
 - A finished match is saved to the profile as in the regular game (XP, coins, medals, level, stats, achievements, obstacle bests, tournament entry), the moment it ends; leaving a match before the end gives nothing. About two seconds later the results screen comes up (outcome, level up, rewards, new achievements, scoreboard, play again, menu). "Play again" starts the same map at once (there is no lobby yet). The reward rules, missions reset and tournament schedule are checked against recorded results of the regular game (`ProgressionTests`). The results screen was built from `ResultsScreen.tsx` and checked with the screenshot tour in English and Hebrew; it has no reference screenshot of the regular game yet, and was not tried on a headset.
 - Missions: daily and weekly side by side with progress, reset countdowns, claiming, and the count of claimable missions in the side bar, as in `MissionsScreen.tsx`. Checked with the screenshot tour in English and Hebrew; no reference screenshot of the regular game yet, not tried on a headset.
+- Leaderboard (from the Leaderboard button of Home): XP, wins, infections and tasks tabs, your rank, medals for the first three, pages, simulated players offline, as in `LeaderboardScreen.tsx`. The server queries are checked against the local emulators; the screen with the screenshot tour (offline) in English and Hebrew; no reference screenshot of the regular game yet, not tried on a headset.
 
 ## Parity checklist
 

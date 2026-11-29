@@ -2,6 +2,8 @@
 // StreamingAssets/firebase.json, written by the build from the repository's .env and never committed. Without that file
 // the game runs offline, like the regular game without its keys.
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -10,6 +12,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
+using ZombieTag.Logic;
 
 namespace ZombieTag.Services
 {
@@ -89,6 +92,50 @@ namespace ZombieTag.Services
         public static Task<Reply> PatchDocument(string path, JObject document, string mask, string idToken) =>
             Send("PATCH", Documents + path + (string.IsNullOrEmpty(mask) ? "" : "?" + mask), document.ToString(Formatting.None), "application/json", idToken);
 
+        static JObject Query(string collection) =>
+            new JObject { ["from"] = new JArray(new JObject { ["collectionId"] = collection }) };
+
+        static Task<Reply> Post(string method, JObject body, string idToken) =>
+            Send("POST", Documents.TrimEnd('/') + method, body.ToString(Formatting.None), "application/json", idToken);
+
+        /** The documents of a collection with the highest `field`, or null when the server refused or was not reached. */
+        public static async Task<List<JObject>> Top(string collection, string field, int limit, string idToken)
+        {
+            var query = Query(collection);
+            query["orderBy"] = new JArray(new JObject { ["field"] = new JObject { ["fieldPath"] = field }, ["direction"] = "DESCENDING" });
+            query["limit"] = limit;
+            var reply = await Post(":runQuery", new JObject { ["structuredQuery"] = query }, idToken);
+            return !reply.Ok || reply.Body?["items"] == null
+                ? null
+                : reply.Body["items"].Select(i => i["document"] as JObject).Where(d => d != null).Select(CloudData.Read).ToList();
+        }
+
+        /** How many documents have a higher `field` than `value`; -1 when that could not be asked. */
+        public static async Task<long> CountAbove(string collection, string field, long value, string idToken)
+        {
+            var query = Query(collection);
+            query["where"] = new JObject
+            {
+                ["fieldFilter"] = new JObject
+                {
+                    ["field"] = new JObject { ["fieldPath"] = field },
+                    ["op"] = "GREATER_THAN",
+                    ["value"] = new JObject { ["integerValue"] = value.ToString(CultureInfo.InvariantCulture) },
+                },
+            };
+            var body = new JObject
+            {
+                ["structuredAggregationQuery"] = new JObject
+                {
+                    ["structuredQuery"] = query,
+                    ["aggregations"] = new JArray(new JObject { ["alias"] = "n", ["count"] = new JObject() }),
+                },
+            };
+            var reply = await Post(":runAggregationQuery", body, idToken);
+            var counted = reply.Ok ? reply.Body?["items"]?.FirstOrDefault()?["result"]?["aggregateFields"]?["n"]?["integerValue"] : null;
+            return counted == null ? -1 : long.Parse((string)counted, CultureInfo.InvariantCulture);
+        }
+
         static async Task<Reply> Send(string method, string url, string body, string type, string idToken)
         {
             using var request = new UnityWebRequest(url, method)
@@ -108,7 +155,9 @@ namespace ZombieTag.Services
             try
             {
                 var text = request.downloadHandler.text;
-                if (!string.IsNullOrEmpty(text)) reply.Body = JObject.Parse(text);
+                // Queries answer with a list; it is put under "items".
+                if (!string.IsNullOrEmpty(text))
+                    reply.Body = text.TrimStart().StartsWith("[") ? new JObject { ["items"] = JArray.Parse(text) } : JObject.Parse(text);
             }
             catch (JsonException)
             {

@@ -134,6 +134,15 @@ namespace ZombieTag.Tests
             Account.SignOut();
             PlayerPrefs.DeleteKey(key);
 
+            // The leaderboard queries: the best rows first, and a count of those ahead.
+            var again = await Account.SignIn(email, "secret-pass");
+            var rows = await Cloud.Top("leaderboard", "xp", 50, await Account.Token());
+            Assert.IsNotNull(rows, "The query was refused");
+            Assert.IsTrue(rows.Exists(r => (string)r["uid"] == again.Uid), "This player is not on the board");
+            Assert.GreaterOrEqual(await Cloud.CountAbove("leaderboard", "xp", -1, await Account.Token()), 1);
+            Account.SignOut();
+            PlayerPrefs.DeleteKey(key);
+
             var guest = await Account.SignInGuest();
             Assert.IsTrue(guest.IsCloud);
             await ProfileStore.Load();
