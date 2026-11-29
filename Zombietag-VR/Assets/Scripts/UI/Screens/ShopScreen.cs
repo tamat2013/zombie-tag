@@ -484,7 +484,7 @@ namespace ZombieTag.UI
                     pips.Gap(4);
                 }, foot =>
                 {
-                    if (current >= max) Tag(foot, "Max");
+                    if (current >= max) Tag(foot, "MAX");
                     else
                         PriceButton(foot, "item/" + id, (int)u["prices"][current], false, (int)u["minLevels"][current],
                             () => Apply(Logic.BuyUpgrade(Me, id), $"{(string)u["name"]} upgraded to level {current + 1}", (string)u["icon"]));

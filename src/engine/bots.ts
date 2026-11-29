@@ -28,7 +28,7 @@ export const BOT_LEVELS: Record<BotDifficulty, BotLevel> = {
   hard: { speed: 0.98, vision: 1, think: 0.25, abilityChance: 0.95, panicDistance: 300 },
 };
 
-export const BOT_NAMES = ['Rex', 'Noa', 'Botty', 'Ziggy', 'Max', 'Leah', 'Turbo', 'Pixel', 'Shadow', 'Ori', 'Scar', 'Mika', 'Grim', 'Dana', 'Wolf'];
+export const BOT_NAMES = ['Rex', 'Noa', 'Botty', 'Ziggy', 'Max', 'Leah', 'Turbo', 'Pixel', 'Shade', 'Ori', 'Scar', 'Mika', 'Grim', 'Dana', 'Wolf'];
 
 export const TASK_DURATION_SEC: Record<string, number> = {
   wires: 4,

@@ -544,7 +544,7 @@ function upgradeEntry(id: UpgradeId, color: string, { profile, apply, big }: Ctx
       </View>
     ),
     action: max ? (
-      <Tag text="Max" color={colors.toxic} tilt={3} />
+      <Tag text="MAX" color={colors.toxic} tilt={3} />
     ) : (
       <PriceButton price={upgradePrice(u, cur)} needLevel={upgradeMinLevel(cur)} onPress={() => apply(buyUpgrade(profile, u.id), `${u.name} upgraded to level ${cur + 1}`, u.icon)} />
     ),

@@ -5,6 +5,7 @@ import { ROWS_CATALOG } from './strings.catalog.ts';
 import { ROWS_GAME } from './strings.game.ts';
 import { ROWS_SCREENS } from './strings.screens.ts';
 import { ROWS_UPDATE } from './strings.update.ts';
+import { ROWS_PROGRESS } from './strings.progress.ts';
 import { ROWS_EXTRA1 } from './strings.extra1.ts';
 import { ROWS_EXTRA2 } from './strings.extra2.ts';
 import { ROWS_EXTRA3 } from './strings.extra3.ts';
@@ -156,7 +157,7 @@ const BASE: readonly (readonly string[])[] = [
   ['Selected', 'נבחר', 'Elegido', 'Choisi', 'Gewählt', 'Escolhido', 'Выбрано', 'محدد', 'Selezionato', 'Seçildi', '已选择', '選択中', '선택됨', 'चयनित', 'Wybrano', 'Gekozen'],
   ['Active', 'פעיל', 'Activo', 'Actif', 'Aktiv', 'Ativo', 'Активно', 'نشط', 'Attivo', 'Etkin', '已启用', '使用中', '사용 중', 'सक्रिय', 'Aktywny', 'Actief'],
   ['Use', 'הפעל', 'Usar', 'Utiliser', 'Benutzen', 'Usar', 'Использовать', 'استخدام', 'Usa', 'Kullan', '使用', '使う', '사용', 'इस्तेमाल करें', 'Użyj', 'Gebruiken'],
-  ['Max', 'מקסימום', 'Máx.', 'Max', 'Max', 'Máx.', 'Макс.', 'الأقصى', 'Max', 'Maks.', '已满级', '最大', '최대', 'अधिकतम', 'Maks.', 'Max'],
+  ['MAX', 'מקסימום', 'Máx.', 'Max', 'Max', 'Máx.', 'Макс.', 'الأقصى', 'Max', 'Maks.', '已满级', '最大', '최대', 'अधिकतम', 'Maks.', 'Max'],
   ['Not enough coins', 'אין מספיק מטבעות', 'No tienes suficientes monedas', 'Pas assez de pièces', 'Nicht genug Münzen', 'Moedas insuficientes', 'Недостаточно монет', 'لا تملك عملات كافية', 'Monete insufficienti', 'Yeterli madeni para yok', '金币不足', 'コインが足りません', '코인이 부족합니다', 'पर्याप्त सिक्के नहीं हैं', 'Za mało monet', 'Niet genoeg munten'],
   ['Stats', 'סטטיסטיקה', 'Estadísticas', 'Statistiques', 'Statistiken', 'Estatísticas', 'Статистика', 'الإحصائيات', 'Statistiche', 'İstatistikler', '统计', '統計', '통계', 'आँकड़े', 'Statystyki', 'Statistieken'],
   ['Achievements', 'הישגים', 'Logros', 'Succès', 'Erfolge', 'Conquistas', 'Достижения', 'الإنجازات', 'Obiettivi', 'Başarımlar', '成就', '実績', '업적', 'उपलब्धियाँ', 'Osiągnięcia', 'Prestaties'],
@@ -175,4 +176,4 @@ const BASE: readonly (readonly string[])[] = [
   ['Tap to skip', 'הקש כדי לדלג', 'Toca para saltar', 'Touche pour passer', 'Tippen zum Überspringen', 'Toque para pular', 'Нажмите, чтобы пропустить', 'المس للتخطي', 'Tocca per saltare', 'Geçmek için dokun', '点击跳过', 'タップでスキップ', '탭하여 건너뛰기', 'छोड़ने के लिए टैप करें', 'Dotknij, aby pominąć', 'Tik om over te slaan'],
 ];
 
-export const ROWS: readonly (readonly string[])[] = [...BASE, ...ROWS_SCREENS, ...ROWS_GAME, ...ROWS_CATALOG, ...ROWS_UPDATE, ...ROWS_EXTRA1, ...ROWS_EXTRA2, ...ROWS_EXTRA3];
+export const ROWS: readonly (readonly string[])[] = [...BASE, ...ROWS_SCREENS, ...ROWS_GAME, ...ROWS_CATALOG, ...ROWS_UPDATE, ...ROWS_EXTRA1, ...ROWS_EXTRA2, ...ROWS_EXTRA3, ...ROWS_PROGRESS];
