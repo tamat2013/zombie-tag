@@ -522,4 +522,5 @@ def main():
     print("[make] done")
 
 
-main()
+if __name__ == "__main__":
+    main()

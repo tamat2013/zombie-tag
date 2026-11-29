@@ -388,7 +388,7 @@ namespace ZombieTag.Run
                 yield return Shot("9-map-overview", true); // flipped so row 0 is on top, like the regular game's 2D map
 
                 // Other maps than the hospital, as chosen on the map screen: a view in a room of each.
-                foreach (var id in new[] { "school", "mall" })
+                foreach (var id in new[] { "lab", "prison", "school", "mall" })
                 {
                     MatchChoice.MapId = id;
                     SceneManager.LoadScene("Run");
@@ -401,9 +401,7 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(1.5f);
                     Debug.Log($"[ScreenshotTour] Map {match.Engine.Grid.Map.Id}: {match.Engine.Stations.Count} tasks, {match.Engine.Grid.Obstacles.Count} pieces of furniture");
                     yield return Shot("10-map-" + id);
-                    if (id != "mall") continue;
-
-                    // The mall's own art: a row of shops, a stall of boxes and some of what stands around.
+                    // The theme's own art: a stretch of wall, a crate tile and some of what stands around.
                     var grid = match.Engine.Grid;
                     double tile = match.Engine.R.TILE;
                     var views = new List<(string Name, double X, double Y, float Meters)>();
@@ -414,7 +412,7 @@ namespace ZombieTag.Run
                             for (int i = -2; i <= 2; i++)
                                 shops &= grid.TileAt(x + i, y - 1) == T.WALL && grid.TileAt(x + i, y) == T.FLOOR
                                     && grid.TileAt(x + i, y + 3) == T.FLOOR;
-                            if (shops) views.Add(("shops", (x + 0.5) * tile, (y + 0.3) * tile, 4.2f));
+                            if (shops) views.Add(("walls", (x + 0.5) * tile, (y + 0.3) * tile, 4.2f));
                         }
                     for (int y = 0; y < grid.Map.Height && views.Count < 2; y++)
                         for (int x = 0; x < grid.Map.Width && views.Count < 2; x++)
@@ -429,7 +427,7 @@ namespace ZombieTag.Run
                     {
                         Stand(view.X, view.Y, view.Meters);
                         yield return new WaitForSeconds(0.8f);
-                        yield return Shot("10-mall-" + view.Name);
+                        yield return Shot("10-" + id + "-" + view.Name);
                     }
                 }
                 MatchChoice.MapId = "hospital";

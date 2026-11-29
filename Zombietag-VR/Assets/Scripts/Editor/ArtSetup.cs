@@ -108,9 +108,46 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("TileShard", new Color(0.55f, 0.7f, 0.66f), 0.4f, 0, "grime"));
 
             Mall(lib);
+            Themes(lib);
 
             lib.post = PostProfile();
             EditorUtility.SetDirty(lib);
+        }
+
+        /** The Secret Lab, prison and school themes (Tools/blender_make_themes.py). */
+        static void Themes(ArtLibrary lib)
+        {
+            lib.materials.Add(Lit("LabWall", Color.white, 0.2f, 0f, "lab_wall"));
+            lib.materials.Add(Lit("LabFloor", Color.white, 0.6f, 0f, "lab_floor"));
+            lib.materials.Add(Lit("LabCeiling", new Color(0.8f, 0.8f, 0.8f), 0.05f, 0f, "lab_ceiling"));
+            lib.materials.Add(Lit("PrisonWall", Color.white, 0.2f, 0f, "prison_wall"));
+            lib.materials.Add(Lit("PrisonFloor", Color.white, 0.25f, 0f, "prison_floor"));
+            lib.materials.Add(Lit("PrisonCeiling", new Color(0.8f, 0.8f, 0.8f), 0.05f, 0f, "prison_ceiling"));
+            lib.materials.Add(Lit("SchoolWall", Color.white, 0.2f, 0f, "school_wall"));
+            lib.materials.Add(Lit("SchoolFloor", Color.white, 0.4f, 0f, "school_floor"));
+            lib.materials.Add(Lit("SchoolCeiling", new Color(0.8f, 0.8f, 0.8f), 0.05f, 0f, "school_ceiling"));
+            lib.materials.Add(Lit("LabWhite", new Color(0.6f, 0.64f, 0.66f), 0.55f, 0.1f, null));
+            lib.materials.Add(Lit("LabSteel", new Color(0.55f, 0.59f, 0.62f), 0.55f, 0.75f, null));
+            lib.materials.Add(Lit("LabDark", new Color(0.025f, 0.032f, 0.038f), 0.8f, 0.2f, null));
+            lib.materials.Add(Lit("LabTeal", new Color(0.04f, 0.34f, 0.36f), 0.5f, 0.2f, null));
+            lib.materials.Add(Glow("Specimen", new Color(0.05f, 0.34f, 0.14f), new Color(0.03f, 0.3f, 0.1f), null));
+            lib.materials.Add(Lit("SpecimenBody", new Color(0.015f, 0.07f, 0.035f), 0.3f, 0f, null));
+            lib.materials.Add(Glow("LedRed", new Color(0.8f, 0.05f, 0.03f), new Color(1.9f, 0.1f, 0.06f), null));
+            lib.materials.Add(Glow("LedGreen", new Color(0.08f, 0.8f, 0.25f), new Color(0.15f, 1.5f, 0.45f), null));
+            lib.materials.Add(Glow("LedBlue", new Color(0.08f, 0.4f, 0.8f), new Color(0.12f, 0.7f, 1.6f), null));
+            lib.materials.Add(Lit("Concrete", new Color(0.62f, 0.6f, 0.55f), 0.1f, 0f, "mall_stone"));
+            lib.materials.Add(Lit("Bars", new Color(0.16f, 0.17f, 0.19f), 0.5f, 0.8f, "metal"));
+            lib.materials.Add(Lit("Rust", new Color(0.38f, 0.15f, 0.06f), 0.2f, 0.4f, "metal"));
+            lib.materials.Add(Lit("Orange", new Color(0.85f, 0.3f, 0.03f), 0.08f, 0f, "fabric"));
+            lib.materials.Add(Lit("CellDark", new Color(0.016f, 0.014f, 0.013f), 0.05f, 0f, null));
+            lib.materials.Add(Lit("LockerBlue", new Color(0.1f, 0.27f, 0.45f), 0.45f, 0.4f, "metal"));
+            lib.materials.Add(Lit("Chalkboard", new Color(0.02f, 0.085f, 0.055f), 0.15f, 0f, null));
+            lib.materials.Add(Lit("Chalk", new Color(0.78f, 0.79f, 0.76f), 0.05f, 0f, null));
+            lib.materials.Add(Lit("Cork", new Color(0.55f, 0.34f, 0.15f), 0.05f, 0f, "mall_stone"));
+            lib.materials.Add(Lit("BookRed", new Color(0.45f, 0.05f, 0.05f), 0.2f, 0f, null));
+            lib.materials.Add(Lit("BookGreen", new Color(0.05f, 0.27f, 0.11f), 0.2f, 0f, null));
+            lib.materials.Add(Lit("BookBlue", new Color(0.05f, 0.12f, 0.38f), 0.2f, 0f, null));
+            lib.materials.Add(Lit("NightGlass", new Color(0.012f, 0.028f, 0.065f), 0.95f, 0.3f, null));
         }
 
         /** The Dead Mall theme (Tools/blender_make_mall.py). */

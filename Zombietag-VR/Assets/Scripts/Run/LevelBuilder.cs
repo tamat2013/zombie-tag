@@ -31,6 +31,10 @@ namespace ZombieTag.Run
             // How far what covers the walls stands out of them, in meters.
             public float Relief;
             public bool Mall;
+            // What stands along the walls, one model per tile, repeating (null leaves the wall bare).
+            public string[] Run;
+            // What hangs from the ceiling over open ground.
+            public string Hang;
             // Model name and how far its middle stands from the wall (half its depth).
             public (string Model, float Depth)[] Furniture;
         }
@@ -49,7 +53,7 @@ namespace ZombieTag.Run
         static readonly Theme DeadMall = new Theme
         {
             Wall = "MallWall", Floor = "MallFloor", Ceiling = "MallCeiling", Crate = "mall_stock", Console = "mall_kiosk",
-            Litter = "mall_litter", Lamp = new Color(1f, 0.9f, 0.76f), Relief = 0.17f, Mall = true,
+            Litter = "mall_litter", Lamp = new Color(1f, 0.9f, 0.76f), Relief = 0.17f, Mall = true, Hang = "mall_banner",
             Furniture = new[]
             {
                 ("mall_cart", 0.33f), ("mall_cart", 0.33f), ("mall_mannequin", 0.24f), ("mall_rack", 0.27f),
@@ -57,6 +61,56 @@ namespace ZombieTag.Run
                 ("mall_table", 0.31f), ("bin", 0.24f),
             },
         };
+
+        static readonly Theme SecretLab = new Theme
+        {
+            Wall = "LabWall", Floor = "LabFloor", Ceiling = "LabCeiling", Crate = "lab_stock", Console = "lab_terminal",
+            Litter = "lab_litter", Lamp = new Color(0.78f, 0.95f, 1f), Relief = 0.17f, Hang = "lab_hang",
+            Run = new[] { "lab_window", "lab_panel", null, "lab_pod", "lab_pod", null, "lab_door", null },
+            Furniture = new[]
+            {
+                ("lab_bench", 0.29f), ("lab_bench", 0.29f), ("lab_server", 0.27f), ("lab_server", 0.27f),
+                ("lab_tank", 0.31f), ("lab_barrels", 0.34f), ("lab_trolley", 0.26f), ("bin", 0.24f),
+            },
+        };
+
+        static readonly Theme Prison = new Theme
+        {
+            Wall = "PrisonWall", Floor = "PrisonFloor", Ceiling = "PrisonCeiling", Crate = "prison_stock",
+            Console = "prison_terminal", Litter = "prison_litter", Lamp = new Color(1f, 0.82f, 0.58f), Relief = 0.18f,
+            Hang = "prison_hang",
+            Run = new[] { "prison_cell", "prison_cell", "prison_pillar", "prison_cell_open", "prison_cell", null, "prison_door", null },
+            Furniture = new[]
+            {
+                ("prison_bunk", 0.33f), ("prison_bunk", 0.33f), ("prison_table", 0.62f), ("prison_toilet", 0.26f),
+                ("prison_weights", 0.51f), ("prison_bench", 0.18f), ("prison_bench", 0.18f), ("bin", 0.24f),
+            },
+        };
+
+        static readonly Theme School = new Theme
+        {
+            Wall = "SchoolWall", Floor = "SchoolFloor", Ceiling = "SchoolCeiling", Crate = "school_stock",
+            Console = "school_terminal", Litter = "school_litter", Lamp = new Color(1f, 0.94f, 0.74f), Relief = 0.12f,
+            Hang = "school_hang",
+            Run = new[] { "school_lockers", "school_lockers", null, "school_board", null, "school_door", "school_notice", "school_window" },
+            Furniture = new[]
+            {
+                ("school_desk", 0.5f), ("school_desk", 0.5f), ("school_desk", 0.5f), ("school_shelf", 0.2f),
+                ("school_teacher", 0.32f), ("school_cubbies", 0.2f), ("school_cubbies", 0.2f), ("bin", 0.24f),
+            },
+        };
+
+        static Theme ThemeOf(string map)
+        {
+            switch (map)
+            {
+                case "mall": return DeadMall;
+                case "lab": return SecretLab;
+                case "prison": return Prison;
+                case "school": return School;
+                default: return Hospital;
+            }
+        }
 
         static readonly string[] Shops = { "fashion", "toys", "cafe", "shoes", "books", "games" };
 
@@ -93,7 +147,7 @@ namespace ZombieTag.Run
             this.art = art;
             this.grid = grid;
             this.map = map;
-            theme = map.Id == "mall" ? DeadMall : Hospital;
+            theme = ThemeOf(map.Id);
             // Seeded by the map name so a map looks the same every time.
             int seed = 17;
             foreach (var c in map.Id) seed = unchecked(seed * 31 + c);
@@ -224,8 +278,10 @@ namespace ZombieTag.Run
             Objects();
             sludge = new Sludge(art, grid, map, Root, props);
             Decorations();
-            if (theme.Mall) { ShopFronts(); Banners(); }
+            if (theme.Mall) ShopFronts();
+            else if (theme.Run != null) WallRun();
             else WallDamage();
+            if (theme.Hang != null) Hanging();
             Lamps();
             StaticBatchingUtility.Combine(props.gameObject);
         }
@@ -362,7 +418,7 @@ namespace ZombieTag.Run
                             var (model, depth) = theme.Furniture[rng.Next(theme.Furniture.Length)];
                             Block(art.Spawn(model, props, onWall + away * (depth + theme.Relief), yaw));
                         }
-                        if (!theme.Mall && ((dy != 0 ? y % 7 == 1 || y % 7 == 5 : x % 7 == 1) || rng.NextDouble() < 0.12))
+                        if (theme == Hospital && ((dy != 0 ? y % 7 == 1 || y % 7 == 5 : x % 7 == 1) || rng.NextDouble() < 0.12))
                             art.Spawn("pipes", props, onWall, yaw);
                     }
 
@@ -456,8 +512,31 @@ namespace ZombieTag.Run
                 }
         }
 
-        /** Sale banners over the open halls, between the lamps. */
-        void Banners()
+        // ---- The other themes ------------------------------------------------------------------------
+
+        /** The theme's wall pieces, one per tile, in the order they repeat along a wall. */
+        void WallRun()
+        {
+            var sides = new[] { (0, -1), (0, 1), (-1, 0), (1, 0) };
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    if (Wall(x, y)) continue;
+                    foreach (var (dx, dy) in sides)
+                    {
+                        if (!Wall(x + dx, y + dy)) continue;
+                        var away = new Vector3(-dx, 0, -dy);
+                        var onWall = Center(x, y) - away * (MetersPerTile / 2);
+                        int along = dy != 0 ? x : y, line = dy != 0 ? y : x;
+                        // Each wall starts somewhere else in the order. (+8 keeps the number positive.)
+                        var model = theme.Run[(along + line * 3 + dx * 2 + dy + 8) % theme.Run.Length];
+                        if (model != null) art.Spawn(model, props, onWall, Quaternion.LookRotation(away).eulerAngles.y);
+                    }
+                }
+        }
+
+        /** Banners, signs or ducts over the open halls, between the lamps. */
+        void Hanging()
         {
             for (int y = 2; y < map.Height - 2; y++)
                 for (int x = 2; x < map.Width - 2; x++)
@@ -466,7 +545,7 @@ namespace ZombieTag.Run
                     var open = true;
                     for (int dy = -1; dy <= 1; dy++)
                         for (int dx = -1; dx <= 1; dx++) open &= !Wall(x + dx, y + dy);
-                    if (open) art.Spawn("mall_banner", props, Center(x, y, WallHeight), (x + y) % 2 * 90);
+                    if (open) art.Spawn(theme.Hang, props, Center(x, y, WallHeight), (x + y) % 2 * 90);
                 }
         }
 
