@@ -15,7 +15,14 @@ namespace ZombieTag.UI
         readonly IMenu menu;
         int page;
 
-        public SkinsScreen(IMenu menu) => this.menu = menu;
+        /** The mode being started, or null when this is the "My skins" page itself. */
+        readonly string flow;
+
+        public SkinsScreen(IMenu menu, string flow = null)
+        {
+            this.menu = menu;
+            this.flow = flow;
+        }
 
         static JObject Me => ProfileStore.Current;
 
@@ -39,7 +46,7 @@ namespace ZombieTag.UI
 
         public void Build(VisualElement content, Action back)
         {
-            Shell.Header(content, "My skins", back);
+            Shell.Header(content, flow == null ? "My skins" : "Choose skin · Classic", back);
             var row = Row(content);
             row.Flex();
             Preview(row);
@@ -80,6 +87,10 @@ namespace ZombieTag.UI
             // VR only: the 3D body, face, hair and clothes seen in a match.
             PushButton(left, "My character", "My character", Look.Dark, menu.EditCharacter, false, f => Icon(f, "account-outline", 20, Main));
             left.Gap(10);
+            if (flow == null) return;
+            Box(left).Flex();
+            PushButton(left, "Continue to map select", "Continue to map select", Look.Primary, menu.ChooseMap, false, null,
+                f => Icon(f, "map-outline", 18, Ink));
         }
 
         void Grid(VisualElement right)

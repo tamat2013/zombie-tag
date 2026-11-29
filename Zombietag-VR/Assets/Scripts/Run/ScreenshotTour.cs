@@ -54,6 +54,12 @@ namespace ZombieTag.Run
                     ("Profile", "2o-profile-he"), ("Skins", null), ("My character", "1k-character-he"), ("Back", null),
                     ("Settings", null), ("General", null), ("lang-ja", "1l-settings-ja"), ("lang-hi", "1m-settings-hi"),
                     ("lang-ar", "1n-settings-ar"), ("lang-" + language, null), ("Home", null),
+                    // The play flow: skin, then map.
+                    ("Play now", "1o-play-skins"), ("Continue to map select", "1p-map-select"), ("source/mine", "1q-map-mine"),
+                    ("source/builtin", null), ("Next page", null), ("map/school", "1r-map-picked"), ("Back", null), ("Back", null),
+                    ("Settings", null), ("lang-he", null), ("Home", null), ("Play now", null),
+                    ("Continue to map select", "1s-map-select-he"), ("Back", null), ("Back", null), ("Settings", null),
+                    ("lang-" + language, null), ("Home", null),
                 };
                 foreach (var (press, shot) in steps)
                 {
@@ -124,9 +130,8 @@ namespace ZombieTag.Run
                 PlayerPrefs.SetString(AvatarLook.SaveKey, chosen);
                 menu.PressByName("Home");
                 yield return Frames(5);
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
-                yield return Frames(5);
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                // Play now, continue to the map, continue to the match: the selected button each time.
+                yield return Keys(keyboard, Key.Space, Key.Space, Key.Space);
                 yield return Frames(5);
                 Debug.Log($"[ScreenshotTour] After Space the scene is {SceneManager.GetActiveScene().name}");
                 if (SceneManager.GetActiveScene().name != "Run") SceneManager.LoadScene("Run");
@@ -380,6 +385,23 @@ namespace ZombieTag.Run
                 cam.backgroundColor = Color.black;
                 yield return Frames(10);
                 yield return Shot("9-map-overview", true); // flipped so row 0 is on top, like the regular game's 2D map
+
+                // Other maps than the hospital, as chosen on the map screen: a view in a room of each.
+                foreach (var id in new[] { "school", "mall" })
+                {
+                    MatchChoice.MapId = id;
+                    SceneManager.LoadScene("Run");
+                    yield return new WaitForSeconds(1.2f);
+                    match = FindAnyObjectByType<MatchRunner>();
+                    origin = FindAnyObjectByType<XROrigin>();
+                    match.Frozen = true;
+                    var at = match.Engine.Stations[0];
+                    Stand(at.X, at.Y, 4f);
+                    yield return new WaitForSeconds(1.5f);
+                    Debug.Log($"[ScreenshotTour] Map {match.Engine.Grid.Map.Id}: {match.Engine.Stations.Count} tasks, {match.Engine.Grid.Obstacles.Count} pieces of furniture");
+                    yield return Shot("10-map-" + id);
+                }
+                MatchChoice.MapId = "hospital";
 
                 Debug.Log($"[ScreenshotTour] Saved to {dir}");
                 Application.Quit();

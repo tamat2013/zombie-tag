@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { colors, radius } from '../src/theme.ts';
+import { colors, radius, tileColors } from '../src/theme.ts';
 import { GLYPH_MAP } from '../src/components/glyphMap.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,5 +41,5 @@ function musicGains(): Record<string, number> {
 }
 
 export function buildVrUi() {
-  return { colors, radius, icons: icons(), emojiIcons: GLYPH_MAP, guestName: guestName(), musicGains: musicGains() };
+  return { colors, radius, tileColors, icons: icons(), emojiIcons: GLYPH_MAP, guestName: guestName(), musicGains: musicGains() };
 }

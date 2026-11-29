@@ -7,7 +7,7 @@ using static ZombieTag.UI.Kit;
 
 namespace ZombieTag.UI
 {
-    public enum Look { Primary, Danger, Gold, Dark }
+    public enum Look { Primary, Danger, Gold, Dark, Blue }
 
     public static class Widgets
     {
@@ -16,12 +16,12 @@ namespace ZombieTag.UI
          * `run` is shown disabled: it can still be selected (so the selection stays put) but does nothing.
          */
         public static VisualElement PushButton(VisualElement parent, string name, string title, Look look, Action run, bool small = false,
-            Action<VisualElement> lead = null)
+            Action<VisualElement> lead = null, Action<VisualElement> trail = null)
         {
             var round = small ? Radius("sm") : Radius("md") + 4;
             var outer = Box(parent).Fill(Black(0.38f)).Round(round).Button(name, run, run == null ? 0 : 0.7f);
             outer.style.paddingBottom = small ? 4 : 6;
-            var fill = look == Look.Primary ? Toxic : look == Look.Danger ? Blood : look == Look.Gold ? Gold : PanelLight;
+            var fill = look == Look.Primary ? Toxic : look == Look.Danger ? Blood : look == Look.Gold ? Gold : look == Look.Blue ? Blue : PanelLight;
             var face = Row(outer, Align.Center).Fill(fill).Round(round).Pad(small ? 16 : 24, small ? 8 : 14);
             face.style.justifyContent = Justify.Center;
             face.style.minHeight = small ? 40 : 56;
@@ -29,6 +29,7 @@ namespace ZombieTag.UI
             lead?.Invoke(face);
             var label = Text(face, title, small ? 13 : 18, 900, color, true, false);
             label.style.overflow = Overflow.Visible;
+            trail?.Invoke(face);
             face.Gap(8);
             if (run == null) outer.style.opacity = 0.45f;
             return outer;

@@ -22,6 +22,9 @@ namespace ZombieTag.UI
         ShopScreen shop;
         SkinsScreen skins;
         ProfileScreen profile;
+        MapSelectScreen maps;
+        // Play flow: the mode being started, and the one to return to after a visit to the shop.
+        string flow, resume;
         Scroller scroller;
         TouchScreenKeyboard headsetKeys;
         Page page = Page.Home;
@@ -77,12 +80,17 @@ namespace ZombieTag.UI
             shop = null;
             skins = null;
             profile = null;
+            maps = null;
+            flow = null;
+            resume = null;
             CloseKeys();
         }
 
         public void OpenShop(string tab)
         {
+            var from = flow;
             Reset(Page.Shop);
+            resume = from;
             shop = new ShopScreen(this, tab);
             Show(null);
         }
@@ -103,6 +111,36 @@ namespace ZombieTag.UI
 
         void Home() => Open(Page.Home);
 
+        /** The first step of the play flow: the skin to play with. */
+        void StartFlow(string mode)
+        {
+            Reset(Page.Skins);
+            flow = mode;
+            Show(null);
+        }
+
+        public void ChooseMap()
+        {
+            page = Page.MapSelect;
+            maps = new MapSelectScreen(this);
+            Show(null);
+        }
+
+        void StartMatch(string mapId)
+        {
+            MatchChoice.MapId = mapId;
+            SceneManager.LoadScene("Run");
+        }
+
+        /** One step back, for the arrow of the header and the back button. */
+        void Back()
+        {
+            if (editor != null) CloseCharacter();
+            else if (page == Page.MapSelect) StartFlow(flow);
+            else if (page == Page.Shop && resume != null) StartFlow(resume);
+            else Home();
+        }
+
         /** Builds the current page again, keeping `keep` selected. */
         void Show(string keep)
         {
@@ -113,7 +151,8 @@ namespace ZombieTag.UI
             Kit.Refresh();
             panel.Select(null);
             panel.Page.Clear();
-            var content = Shell.Build(panel.Page, page, Open);
+            var inFlow = page == Page.MapSelect || (page == Page.Skins && flow != null && !editingCharacter);
+            var content = inFlow ? Shell.Plain(panel.Page) : Shell.Build(panel.Page, page, Open);
             var first = "Back";
             if (page == Page.Settings)
             {
@@ -121,13 +160,13 @@ namespace ZombieTag.UI
                 {
                     vrTab = tab;
                     Redraw();
-                }, Redraw, id => sound.Play(id), Home);
+                }, Redraw, id => sound.Play(id), Back);
                 first = vrTab ? "VR" : "General";
             }
             else if (page == Page.Shop)
             {
                 shop ??= new ShopScreen(this);
-                shop.Build(content, Home);
+                shop.Build(content, Back);
                 first = ShopScreen.TabKey(shop.Tab);
             }
             else if (page == Page.Skins && editingCharacter)
@@ -138,20 +177,25 @@ namespace ZombieTag.UI
             }
             else if (page == Page.Skins)
             {
-                skins ??= new SkinsScreen(this);
-                skins.Build(content, Home);
-                first = "item/" + (string)Shell.Profile["selectedSkinId"];
+                skins ??= new SkinsScreen(this, flow);
+                skins.Build(content, Back);
+                first = flow != null ? "Continue to map select" : "item/" + (string)Shell.Profile["selectedSkinId"];
+            }
+            else if (page == Page.MapSelect)
+            {
+                maps.Build(content, Back, StartMatch);
+                first = "Continue to lobby";
             }
             else if (page == Page.Profile)
             {
                 profile ??= new ProfileScreen(this);
-                profile.Build(content, Home);
+                profile.Build(content, Back);
                 first = profile.Editing != null ? "Save" : "tab/stats";
             }
             else
             {
                 home = new HomeScreen();
-                home.Build(content, () => SceneManager.LoadScene("Run"));
+                home.Build(content, () => StartFlow("classic"));
                 first = "Play now";
             }
             scroller = content.Children().Select(c => c.userData).OfType<Scroller>().FirstOrDefault();
@@ -240,8 +284,7 @@ namespace ZombieTag.UI
             if (right.WasPressedThisFrame() || (flicked && move.x > 0.65f)) Side(1);
             if (page != Page.Home && back.WasPressedThisFrame())
             {
-                if (editor != null) CloseCharacter();
-                else Home();
+                Back();
                 return;
             }
 

@@ -42,6 +42,9 @@ namespace ZombieTag.UI
 
         public static Color Theme(string name) => Hex((string)ui["colors"][name]);
 
+        /** A tile in the drawing of a map; a saw (10) is grey on its rail, as in src/components/MapPreview.tsx. */
+        public static Color TileColor(int code) => code == 10 ? Hex("#888888") : Hex((string)ui["tileColors"][code.ToString()]);
+
         public static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.magenta;
 
         public static Color Black(float alpha) => new Color(0, 0, 0, alpha);

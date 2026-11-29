@@ -20,8 +20,6 @@ namespace ZombieTag.Run
 {
     public sealed class MatchRunner : MonoBehaviour
     {
-        public string mapId = "hospital";
-
         static readonly Color Zombie = new Color(0.6f, 1f, 0.35f), Blood = new Color(1f, 0.35f, 0.3f),
             Survivor = new Color(0.45f, 0.75f, 1f), Gold = new Color(1f, 0.82f, 0.25f), Toxic = new Color(0.5f, 1f, 0.55f);
 
@@ -86,7 +84,7 @@ namespace ZombieTag.Run
 
             var seed = SeedFromArgs() ?? UnityEngine.Random.Range(1, int.MaxValue);
             clockBase = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Time.timeAsDouble * 1000;
-            var map = GameMap.BuiltIn(data, mapId);
+            var map = GameMap.BuiltIn(data, MatchChoice.MapId);
             var me = LocalEntry();
             var cfg = MatchSetup.Local(rules, me, "classic", map, (int)data.Num("DEFAULT_BOT_COUNT"), "normal", seed,
                 NowMs + data.Num("COUNTDOWN_MS"));

@@ -13,6 +13,9 @@ namespace ZombieTag.UI
 
         void OpenShop(string tab);
 
+        /** The map choice, the step of the play flow after the skin. */
+        void ChooseMap();
+
         /** The VR-only editor of the 3D character. */
         void EditCharacter();
     }

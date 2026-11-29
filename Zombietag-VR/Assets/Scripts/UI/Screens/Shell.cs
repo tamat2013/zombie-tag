@@ -10,7 +10,7 @@ using static ZombieTag.UI.Kit;
 
 namespace ZombieTag.UI
 {
-    public enum Page { Home, Shop, Missions, Skins, Profile, Settings }
+    public enum Page { Home, Shop, Missions, Skins, Profile, Settings, MapSelect }
 
     public static class Shell
     {
@@ -26,6 +26,10 @@ namespace ZombieTag.UI
             var content = Box(row).Flex().Pad(28);
             return content;
         }
+
+        /** A screen of the play flow: no side bar, the page has the whole panel. */
+        public static VisualElement Plain(VisualElement root) =>
+            Box(root).Size(MenuPanel.Width, MenuPanel.Height).Fill(Bg).Pad(28);
 
         static void SideBar(VisualElement parent, Page active, Action<Page> open)
         {
