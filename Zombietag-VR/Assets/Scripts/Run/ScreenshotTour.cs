@@ -56,10 +56,12 @@ namespace ZombieTag.Run
                     ("Settings", null), ("General", null), ("lang-ja", "1l-settings-ja"), ("lang-hi", "1m-settings-hi"),
                     ("lang-ar", "1n-settings-ar"), ("lang-" + language, null), ("Home", null),
                     // The play flow: skin, then map.
-                    ("Play now", "1o-play-skins"), ("Continue to map select", "1p-map-select"), ("source/mine", "1q-map-mine"),
+                    ("Play now", "1o-play-skins"), ("Continue to map select", "1p-map-select"), ("Continue to lobby", "1t-lobby-classic"),
+                    ("minutes/3", null), ("speed/Fast", null), ("zombies/2", "1u-lobby-rules"), ("Back", null), ("source/mine", "1q-map-mine"),
                     ("source/builtin", null), ("Next page", null), ("map/school", "1r-map-picked"), ("Back", null), ("Back", null),
                     ("Settings", null), ("lang-he", null), ("Home", null), ("Play now", null),
-                    ("Continue to map select", "1s-map-select-he"), ("Back", null), ("Back", null), ("Settings", null),
+                    ("Continue to map select", "1s-map-select-he"), ("Continue to lobby", "1v-lobby-he"),
+                    ("Back", null), ("Back", null), ("Back", null), ("Settings", null),
                     ("lang-" + language, null), ("Home", null),
                 };
                 foreach (var (press, shot) in steps)

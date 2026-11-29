@@ -12,6 +12,7 @@ import { STORIES } from '../src/data/stories.ts';
 import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
 import { VR_FLASHLIGHT } from '../src/data/vrFlashlight.ts';
 import { VR_JUMP } from '../src/data/vrJump.ts';
+import { CLASSIC_MINUTES, DIFFICULTIES, DOCTOR_COUNTS, RELEASE_DELAYS, ZOMBIE_COUNTS, ZOMBIE_SPEEDS } from '../src/data/lobbyOptions.ts';
 import { VR_ROOMS } from '../src/data/vrRooms.ts';
 import { MAX_ROOM_PLAYERS, PUBLIC_ROOM_MAX_AGE_MS, ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, ROOM_ERRORS, ROOM_LIST_LIMIT } from '../src/logic/rooms.ts';
 import { VR_SETTINGS } from '../src/data/vrSettings.ts';
@@ -136,6 +137,16 @@ export function buildVrData(): Record<string, string> {
     'character.json': json(VR_CHARACTER),
     'auth.json': json({ errors: AUTH_ERRORS, localGuestUid: LOCAL_GUEST_UID }),
     'jump.json': json(VR_JUMP),
+    'lobby.json': json({
+      // A match against bots needs at least one bot.
+      botCounts: Array.from({ length: MAX_ROOM_PLAYERS - 1 }, (_, i) => i + 1),
+      difficulties: DIFFICULTIES,
+      zombieCounts: ZOMBIE_COUNTS,
+      releaseDelays: RELEASE_DELAYS,
+      zombieSpeeds: ZOMBIE_SPEEDS,
+      doctorCounts: DOCTOR_COUNTS,
+      classicMinutes: CLASSIC_MINUTES,
+    }),
     'rooms.json': json({
       ...VR_ROOMS,
       maxPlayers: MAX_ROOM_PLAYERS,

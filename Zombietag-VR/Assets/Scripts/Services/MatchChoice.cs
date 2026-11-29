@@ -12,6 +12,10 @@ namespace ZombieTag.Services
         public static string Mode = "classic";
         public static string TournamentId;
         public static string Difficulty = "normal";
+        /** What the classic lobby chose; null for the usual number of bots, length and rules. */
+        public static int? BotCount;
+        public static double? DurationSec;
+        public static MatchRules Rules;
         /** The players of the next knockout round; null for a match that starts afresh. */
         public static List<RosterEntry> Roster;
 

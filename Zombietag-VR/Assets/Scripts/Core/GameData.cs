@@ -30,6 +30,7 @@ namespace ZombieTag.Core
         public JObject Jump { get; private set; }
         /** Online rooms: their limits, codes and error texts. */
         public JObject Rooms { get; private set; }
+        public JObject Lobby { get; private set; }
         /** VR only: the flashlight lenses of the shop. */
         public JObject Flashlight { get; private set; }
         /** VR only: defaults and choices of the VR settings. */
@@ -46,7 +47,7 @@ namespace ZombieTag.Core
         {
             "constants.json", "abilities.json", "upgrades.json", "skins.json", "outfits.json", "filters.json",
             "maps.json", "missions.json", "achievements.json", "tournaments.json", "rewards.json",
-            "settings.json", "languages.json", "stories.json", "bots.json", "tasks.json", "character.json", "jump.json", "rooms.json", "flashlight.json", "auth.json", "profile.json", "ui.json", "vr.json",
+            "settings.json", "languages.json", "stories.json", "bots.json", "tasks.json", "character.json", "jump.json", "rooms.json", "lobby.json", "flashlight.json", "auth.json", "profile.json", "ui.json", "vr.json",
         };
 
         /** `files` maps a path inside Assets/Shared (e.g. "maps.json", "strings/he.json") to its text. */
@@ -80,6 +81,7 @@ namespace ZombieTag.Core
                 Character = Get("character.json"),
                 Jump = Get("jump.json"),
                 Rooms = Get("rooms.json"),
+                Lobby = Get("lobby.json"),
                 Profile = Get("profile.json"),
                 Ui = Get("ui.json"),
                 Vr = Get("vr.json"),

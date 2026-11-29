@@ -200,27 +200,28 @@ namespace ZombieTag.UI
             StartFlow("tournament");
         }
 
-        /** The map is chosen: a tournament goes through its lobby, a classic match (which has no lobby yet) starts. */
-        void MapChosen(string mapId)
-        {
-            if (flow == "tournament") OpenLobby(mapId);
-            else StartMatch(mapId, "classic");
-        }
+        void MapChosen(string mapId) => OpenLobby(mapId, flow);
 
-        void OpenLobby(string mapId)
+        void OpenLobby(string mapId, string mode)
         {
             Reset(Page.Lobby);
-            flow = "tournament";
-            lobby = new LobbyScreen(this, tournamentId, mapId, () => StartMatch(mapId, "tournament", lobby.Difficulty));
+            flow = mode;
+            LobbyScreen opened = null;
+            opened = new LobbyScreen(this, mode == "tournament" ? tournamentId : null, mapId, () => StartMatch(mapId, mode, opened));
+            lobby = opened;
             Show(null);
         }
 
-        void StartMatch(string mapId, string mode, string difficulty = "normal")
+        void StartMatch(string mapId, string mode, LobbyScreen setup)
         {
+            var classic = mode == "classic";
+            MatchChoice.BotCount = classic ? setup.BotCount : (int?)null;
+            MatchChoice.DurationSec = classic ? setup.Minutes * 60 : (double?)null;
+            MatchChoice.Rules = classic ? setup.Rules : null;
             MatchChoice.MapId = mapId;
             MatchChoice.Mode = mode;
             MatchChoice.TournamentId = mode == "tournament" ? tournamentId : null;
-            MatchChoice.Difficulty = difficulty;
+            MatchChoice.Difficulty = setup.Difficulty;
             MatchChoice.Roster = null;
             MatchChoice.Finished = null;
             SceneManager.LoadScene("Run");
@@ -233,7 +234,7 @@ namespace ZombieTag.UI
             var result = finished.Result;
             if (result.Mode != "tournament")
             {
-                StartMatch(result.MapId, "classic");
+                OpenLobby(result.MapId, "classic");
                 return;
             }
             if (Tournaments.Outcome(result)?.Kind == "advance")
@@ -248,7 +249,7 @@ namespace ZombieTag.UI
                 }
             }
             tournamentId = MatchChoice.TournamentId;
-            OpenLobby(result.MapId);
+            OpenLobby(result.MapId, "tournament");
         }
 
         /** One step back, for the arrow of the header and the back button. */

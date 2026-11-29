@@ -23,6 +23,7 @@ import { friendService } from '../services/friendService';
 import type { FriendMatch } from '../services/friendService';
 import type { Friend } from '../types';
 import { TOURNAMENT_GROUPS, getTournamentById, nextGroup, openGroup, roundName, tournamentGroup, tournamentStatus } from '../logic/tournaments';
+import { CLASSIC_MINUTES, DIFFICULTIES, DOCTOR_COUNTS, RELEASE_DELAYS, ZOMBIE_COUNTS, ZOMBIE_SPEEDS } from '../data/lobbyOptions';
 import { localSetup, makeBots, onlineSetup, roomMap, seededRng } from '../utils/matchSetup';
 import { Glyph, Icon } from '../components/Icon';
 import type { IconName } from '../components/Icon';
@@ -36,24 +37,8 @@ type Opt = { key: string; label: string; active: boolean; onPress: () => void; c
 /** One setting: its title and current value, and the options to pick from. */
 type Tile = { icon: IconName; title: string; color: string; value?: string; opts: Opt[] };
 
-const DIFFICULTIES: { id: BotDifficulty; label: string }[] = [
-  { id: 'dummy', label: 'Dummies' },
-  { id: 'easy', label: 'Easy' },
-  { id: 'normal', label: 'Normal' },
-  { id: 'hard', label: 'Hard' },
-];
-
 const MODE_TITLE = { classic: 'Lobby · Classic', tournament: 'Lobby · Tournament', obstacle: 'Obstacle Course', training: 'Training' } as const;
 
-const ZOMBIE_COUNTS = [0, 1, 2, 3];
-const RELEASE_DELAYS = [3, 5, 10, 20];
-const ZOMBIE_SPEEDS: { v: number; label: string }[] = [
-  { v: 0.85, label: 'Slow' },
-  { v: 1, label: 'Normal' },
-  { v: 1.15, label: 'Fast' },
-];
-const DOCTOR_COUNTS = [0, 1, 2, 3];
-const CLASSIC_MINUTES = [3, 5, 10, 15];
 const BOT_COUNTS = Array.from({ length: MAX_ROOM_PLAYERS }, (_, i) => i);
 
 /** The widest preview of a map that still fits a box of maxWidth × maxHeight, keeping the map's shape. */

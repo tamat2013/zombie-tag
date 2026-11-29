@@ -6,6 +6,39 @@ using Newtonsoft.Json.Linq;
 
 namespace ZombieTag.Core
 {
+    /** The house rules of a classic match (MatchRules of src/types.ts). */
+    public sealed class MatchRules
+    {
+        /** 0 starting zombies means automatic. */
+        public int Zombies, ReleaseDelaySec, Doctors;
+        public double ZombieSpeed;
+        public bool FastAbilities;
+
+        /** The rules as the shared data and the rooms write them. */
+        public static MatchRules From(JToken json) => new MatchRules
+        {
+            Zombies = (int)json["zombies"],
+            ReleaseDelaySec = (int)json["releaseDelaySec"],
+            ZombieSpeed = (double)json["zombieSpeed"],
+            FastAbilities = (bool)json["fastAbilities"],
+            Doctors = (int)json["doctors"],
+        };
+
+        public JObject ToJson() => new JObject
+        {
+            ["zombies"] = Zombies, ["releaseDelaySec"] = ReleaseDelaySec, ["zombieSpeed"] = ZombieSpeed,
+            ["fastAbilities"] = FastAbilities, ["doctors"] = Doctors,
+        };
+
+        public void Apply(EngineConfig cfg)
+        {
+            cfg.RulesReleaseDelaySec = ReleaseDelaySec;
+            cfg.ZombieSpeed = ZombieSpeed;
+            cfg.FastAbilities = FastAbilities;
+            cfg.Doctors = Doctors;
+        }
+    }
+
     public static class MatchSetup
     {
         public static RosterEntry Entry(Rules r, string id, string name, bool isBot, Role role, string skinId)
@@ -62,7 +95,7 @@ namespace ZombieTag.Core
 
         /** A match against bots on this device (also used for training and obstacle runs). */
         public static EngineConfig Local(Rules r, RosterEntry me, string mode, GameMap map, int botCount, string difficulty,
-            long seed, double startTime, Role? trainingRole = null, double? durationSec = null)
+            long seed, double startTime, Role? trainingRole = null, double? durationSec = null, MatchRules house = null)
         {
             var rng = JsMath.Mulberry32(seed);
             var cfg = new EngineConfig
@@ -77,6 +110,9 @@ namespace ZombieTag.Core
                 return cfg;
             }
             var knockout = mode == "tournament";
+            // A knockout is always played by the same rules.
+            if (knockout) house = null;
+            var zombieCount = house?.Zombies ?? 0;
             var bots = MakeBots(r, knockout ? (int)r.KNOCKOUT_SIZE - 1 : botCount, rng);
             var botIds = bots.Select(b => b.Id).ToList();
             var all = new[] { me.Id }.Concat(botIds).ToList();
@@ -84,7 +120,7 @@ namespace ZombieTag.Core
             if (knockout) roles = KnockoutRoles(all, rng);
             else if (mode == "training" && trainingRole == Role.Survivor)
             {
-                roles = GameEngine.AssignRoles(botIds, rng);
+                roles = GameEngine.AssignRoles(botIds, rng, zombieCount);
                 roles[me.Id] = Role.Survivor;
             }
             else if (mode == "training" && trainingRole == Role.Zombie)
@@ -92,12 +128,13 @@ namespace ZombieTag.Core
                 roles = botIds.ToDictionary(id => id, _ => Role.Survivor);
                 roles[me.Id] = Role.Zombie;
             }
-            else roles = GameEngine.AssignRoles(all, rng);
+            else roles = GameEngine.AssignRoles(all, rng, zombieCount);
             me.Role = roles[me.Id];
             foreach (var b in bots) b.Role = roles[b.Id];
             cfg.Roster = new List<RosterEntry> { me };
             cfg.Roster.AddRange(bots);
             cfg.DurationSec = knockout ? r.TOURNAMENT_ROUND_SEC : durationSec;
+            house?.Apply(cfg);
             return cfg;
         }
     }

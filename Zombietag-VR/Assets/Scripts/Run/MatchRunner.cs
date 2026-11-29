@@ -102,8 +102,8 @@ namespace ZombieTag.Run
             var start0 = NowMs + data.Num("COUNTDOWN_MS");
             var cfg = MatchChoice.Roster != null
                 ? MatchSetup.Round(rules, MatchChoice.Roster.Select(e => e.Copy()).ToList(), "me", map, MatchChoice.Difficulty, seed, start0)
-                : MatchSetup.Local(rules, LocalEntry(), MatchChoice.Mode, map, (int)data.Num("DEFAULT_BOT_COUNT"), MatchChoice.Difficulty,
-                    seed, start0);
+                : MatchSetup.Local(rules, LocalEntry(), MatchChoice.Mode, map, MatchChoice.BotCount ?? (int)data.Num("DEFAULT_BOT_COUNT"),
+                    MatchChoice.Difficulty, seed, start0, null, MatchChoice.DurationSec, MatchChoice.Rules);
             roster = cfg.Roster;
             Engine = new GameEngine(rules, cfg);
 

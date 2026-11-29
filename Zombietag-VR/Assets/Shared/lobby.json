@@ -1,0 +1,69 @@
+{
+  "botCounts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "difficulties": [
+    {
+      "id": "dummy",
+      "label": "Dummies"
+    },
+    {
+      "id": "easy",
+      "label": "Easy"
+    },
+    {
+      "id": "normal",
+      "label": "Normal"
+    },
+    {
+      "id": "hard",
+      "label": "Hard"
+    }
+  ],
+  "zombieCounts": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "releaseDelays": [
+    3,
+    5,
+    10,
+    20
+  ],
+  "zombieSpeeds": [
+    {
+      "v": 0.85,
+      "label": "Slow"
+    },
+    {
+      "v": 1,
+      "label": "Normal"
+    },
+    {
+      "v": 1.15,
+      "label": "Fast"
+    }
+  ],
+  "doctorCounts": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "classicMinutes": [
+    3,
+    5,
+    10,
+    15
+  ]
+}
