@@ -1,4 +1,4 @@
-// Port of the local (bots) part of src/utils/matchSetup.ts and of knockoutRoles.
+// Port of src/utils/matchSetup.ts (matches against bots and in a room) and of knockoutRoles.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -84,6 +84,61 @@ namespace ZombieTag.Core
                 next.Role = roles[e.Id];
                 return next;
             }).ToList();
+        }
+
+        /**
+         * The match of a room, as player `uid` sees it (onlineSetup). Null when the match has not started or the player
+         * is not in it. Everyone is listed in the order of their ids, so every device spawns them in the same places.
+         */
+        public static EngineConfig Online(Rules r, JObject room, string uid)
+        {
+            if (!(room?["match"] is JObject match) || !(match["roles"] is JObject roles)) return null;
+            var started = match["startedAt"];
+            if (started == null || (started.Type != JTokenType.Integer && started.Type != JTokenType.Float)) return null;
+            Role RoleOf(string id) => (string)roles[id] == "zombie" ? Role.Zombie : Role.Survivor;
+            IEnumerable<JProperty> Sorted(JToken map) =>
+                (map as JObject)?.Properties().OrderBy(p => p.Name, StringComparer.Ordinal) ?? Enumerable.Empty<JProperty>();
+
+            var roster = new List<RosterEntry>();
+            foreach (var p in Sorted(room["players"]))
+            {
+                if (roles[p.Name] == null) continue;
+                var player = p.Value;
+                var skin = player["skin"] as JObject;
+                var entry = Entry(r, p.Name, (string)player["name"], false, RoleOf(p.Name), (string)skin?["id"]);
+                entry.SkinPower = (string)skin?["power"] ?? entry.SkinPower;
+                // The database drops empty lists: the engine then uses the default loadout.
+                if (player["loadout"]?["survivor"] is JArray survivor && player["loadout"]["zombie"] is JArray zombie)
+                {
+                    entry.SurvivorLoadout = survivor.Values<string>().ToList();
+                    entry.ZombieLoadout = zombie.Values<string>().ToList();
+                }
+                entry.Upgrades = (player["upgrades"] as JObject)?.ToObject<Dictionary<string, int>>();
+                entry.Filter = (string)player["filter"];
+                roster.Add(entry);
+            }
+            foreach (var b in Sorted(match["bots"]))
+            {
+                var skin = b.Value["skin"] as JObject;
+                var entry = Entry(r, b.Name, (string)b.Value["name"], true, RoleOf(b.Name), (string)skin?["id"]);
+                roster.Add(entry);
+            }
+            if (roster.All(e => e.Id != uid)) return null;
+
+            var cfg = new EngineConfig
+            {
+                Map = GameMap.BuiltIn(r.Data, (string)room["mapId"]),
+                Mode = (string)room["mode"] ?? "classic",
+                Roster = roster,
+                LocalId = uid,
+                IsAuthority = (string)room["hostId"] == uid,
+                StartTime = (double)started + r.Data.Num("COUNTDOWN_MS"),
+                DurationSec = (double?)match["durationSec"],
+                Difficulty = (string)room["difficulty"] ?? "normal",
+                Seed = (long)match["seed"],
+            };
+            if (match["rules"] is JObject rules) MatchRules.From(rules).Apply(cfg);
+            return cfg;
         }
 
         /** A knockout round after the first one: the players who moved on, on the same map. */

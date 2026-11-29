@@ -2,6 +2,7 @@
 // -zt-firebase <config file>) two players meeting in a VR room, under the repository's own rules.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -9,6 +10,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using ZombieTag.Core;
 using ZombieTag.Logic;
 using ZombieTag.Services;
 
@@ -116,6 +118,72 @@ namespace ZombieTag.Tests
             Assert.IsNull(EventStream.Apply(room, "put", "/", JValue.CreateNull()));
         }
 
+        /** Two devices of one room: they spawn the same match and tell each other what happens to their players. */
+        [Test]
+        public void TwoDevicesPlayTheSameMatch()
+        {
+            var rules = new Core.Rules(Settings.Data);
+            var room = new JObject
+            {
+                ["code"] = "ABCDE", ["mode"] = "classic", ["mapId"] = "hospital", ["hostId"] = "h", ["status"] = "playing",
+                ["players"] = new JObject
+                {
+                    ["h"] = new JObject { ["name"] = "Dana", ["skin"] = Settings.Data.Skins["skins"][0].DeepClone() },
+                    ["g"] = new JObject { ["name"] = "Noa", ["skin"] = Settings.Data.Skins["skins"][0].DeepClone() },
+                },
+                ["match"] = new JObject
+                {
+                    ["seed"] = 7, ["startedAt"] = 1_000_000, ["durationSec"] = 300,
+                    ["bots"] = new JObject { ["bot-0"] = new JObject { ["name"] = "Bot", ["skin"] = Settings.Data.Skins["skins"][0].DeepClone() } },
+                    ["roles"] = new JObject { ["h"] = "zombie", ["g"] = "survivor", ["bot-0"] = "survivor" },
+                },
+            };
+            Assert.IsNull(MatchSetup.Online(rules, room, "stranger"));
+            var host = new GameEngine(rules, MatchSetup.Online(rules, room, "h"));
+            var guest = new GameEngine(rules, MatchSetup.Online(rules, room, "g"));
+            Assert.AreEqual(1_000_000 + Settings.Data.Num("COUNTDOWN_MS"), guest.StartTime);
+            CollectionAssert.AreEqual(host.Players.Select(p => $"{p.Id} {p.X} {p.Y} {p.Doctor}"), guest.Players.Select(p => $"{p.Id} {p.X} {p.Y} {p.Doctor}"));
+            CollectionAssert.AreEquivalent(new[] { "h", "bot-0" }, host.OwnedPlayers().Select(p => p.Id));
+            CollectionAssert.AreEquivalent(new[] { "g" }, guest.OwnedPlayers().Select(p => p.Id));
+
+            // Movement: what one device publishes is where the other draws the player.
+            var now = host.ReleaseAt + 1000;
+            var buffs = new List<OutgoingBuff>();
+            void Step()
+            {
+                now += 50;
+                host.Update(now, default);
+                guest.Update(now, default);
+                foreach (var p in host.OwnedPlayers().ToList()) guest.ApplyRemoteState(p.Id, host.Serialize(p));
+                foreach (var p in guest.OwnedPlayers().ToList()) host.ApplyRemoteState(p.Id, guest.Serialize(p));
+                buffs.AddRange(host.DrainOutbox());
+            }
+            host.Now = guest.Now = now;
+            var victim = guest.GetPlayer("g");
+            victim.X += 20;
+            for (var i = 0; i < 20; i++) Step();
+            Assert.AreEqual(victim.X, host.GetPlayer("g").X, 2);
+
+            // A touch on the other device's player is sent there, and comes back as a zombie.
+            buffs.Clear();
+            host.Local.X = victim.X;
+            host.Local.Y = victim.Y;
+            Step();
+            var bite = buffs.FirstOrDefault(b => b.Kind == "infect" && b.TargetId == "g");
+            Assert.IsNotNull(bite, "The infection was not sent");
+            guest.ApplyBuff(bite.TargetId, bite.Kind, bite.DurationMs, bite.FromId);
+            Assert.AreEqual(Core.Role.Zombie, guest.GetPlayer("g").Role);
+            Step();
+            Assert.AreEqual(Core.Role.Zombie, host.GetPlayer("g").Role);
+            Assert.AreEqual(1, host.Local.Infections);
+            host.DrainEvents();
+
+            // A packet without the fields the database drops is fine, and a leaver is gone.
+            host.ApplyRemoteState("g", new JObject { ["x"] = 100, ["y"] = 100, ["r"] = "z" });
+            host.RemovePlayer("g");
+            Assert.IsNull(host.GetPlayer("g"));
+        }
+
         /** Needs `firebase emulators:start --only auth,database` and -zt-firebase with its address. */
         [UnityTest]
         public IEnumerator TwoPlayersMeetInAVrRoomOnTheEmulator()
@@ -194,6 +262,8 @@ namespace ZombieTag.Tests
                     Assert.AreEqual("The match in this room has already started", e.Message);
                 }
 
+                await MatchTraffic(code, guest, (double)heard["match"]["startedAt"]);
+
                 await RoomService.BackToLobby(code);
                 await Until(() => (string)heard["status"] == "lobby" && heard["match"] == null, "the lobby again");
 
@@ -201,7 +271,12 @@ namespace ZombieTag.Tests
                 var silenced = await Realtime.Patch($"{Rules.Root}/{code}/players/{host}", new JObject { ["seen"] = 1 }, await Account.Token());
                 Assert.IsTrue(silenced.Ok);
                 await Until(() => (long)heard["players"][host]["seen"] == 1, "the old signature");
+                var left = new List<string>();
+                using var watching = new MatchTransport(code, guest, 0, id => false) { Left = left.Add };
+                watching.Open();
+                await Task.Delay(1000);
                 await RoomService.Heartbeat(code, heard, guest);
+                await Until(() => left.Contains(host), "the match hearing of the leaver");
                 await Until(() => heard["players"][host] == null, "the removal");
                 Assert.AreEqual(guest, (string)heard["hostId"]);
 
@@ -219,6 +294,34 @@ namespace ZombieTag.Tests
                 await RoomService.Leave(made, guest);
                 Assert.IsNull(await RoomService.Read(made));
             }
+        }
+
+        /** What a match sends and hears, as the player who is signed in. */
+        static async Task MatchTraffic(string code, string uid, double startedAt)
+        {
+            var buffs = new List<OutgoingBuff>();
+            string winner = null;
+            using (var net = new MatchTransport(code, uid, startedAt, id => id == uid) { Buff = buffs.Add, End = w => winner = w })
+            {
+                net.Open();
+                net.Publish(new Dictionary<string, JObject> { [uid] = new JObject { ["x"] = 3, ["y"] = 4, ["r"] = "s" } });
+                net.SendBuff(new OutgoingBuff { TargetId = uid, Kind = "shield", DurationMs = 500, FromId = uid });
+                await Until(() => buffs.Count > 0, "the buff");
+                Assert.AreEqual("shield", buffs[0].Kind);
+                Assert.AreEqual(500, buffs[0].DurationMs);
+                await Task.Delay(500);
+                var room = await RoomService.Read(code);
+                Assert.AreEqual(3, (int)room["live"][uid]["x"]);
+                Assert.IsNull(room["buffs"], "A taken buff is removed");
+                Assert.AreEqual(1, buffs.Count);
+
+                net.AnnounceEnd("survivor");
+                await Until(() => winner == "survivor", "the winner");
+            }
+            await Task.Delay(500);
+            var after = await RoomService.Read(code);
+            Assert.IsNull(after["live"]);
+            Assert.AreEqual("ended", (string)after["status"]);
         }
 
         static async Task Until(Func<bool> done, string what)

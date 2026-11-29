@@ -148,6 +148,13 @@ namespace ZombieTag.UI
             menu.Redraw();
         }
 
+        /** Opens on the online tab, in the room the player is still in. */
+        public void ReturnTo(string room)
+        {
+            Online ??= new OnlinePanel(menu, TournamentId, MapId, playing);
+            Online.Return(room);
+        }
+
         /** Leaving the lobby also leaves the online room. */
         public void Close()
         {

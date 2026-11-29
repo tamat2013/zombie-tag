@@ -1,6 +1,6 @@
 // Screenshot tour for reviews and reference images: start the player with  -zt-shots <folder>
 // and it saves the menu, the role reveal, views from inside a running match and a top-down overview, then quits.
-// With  -zt-online -zt-firebase <emulator config>  it walks through the online lobby instead (never a real project).
+// With  -zt-online -zt-firebase <emulator config>  it walks through the online lobby and an online match instead (never a real project).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -204,7 +204,7 @@ namespace ZombieTag.Run
                 ProfileStore.Reload();
             }
 
-            /** The online tab against the local emulators: a room is created, looked at, started and left. */
+            /** The online tab against the local emulators: a room is created, looked at, played in and left. */
             IEnumerator Online()
             {
                 var args = Environment.GetCommandLineArgs();
@@ -252,8 +252,24 @@ namespace ZombieTag.Run
                 yield return Step(null, "o8-join-code", 1f);
                 yield return Step("online/join", "o9-join-wrong", 2f);
                 yield return Step("Create room", null, 4f);
-                yield return Step("Start match", "o10-started", 3f);
-                yield return Step("Back", null, 2f);
+                // The match of the room, ended early, and from its results back into the same room.
+                yield return Step("Start match", null, 8f);
+                match = FindAnyObjectByType<MatchRunner>();
+                var engine = match != null ? match.Engine : null;
+                if (engine == null) Debug.LogError("[ScreenshotTour] The online match did not start.");
+                else
+                {
+                    Debug.Log($"[ScreenshotTour] Online match: {engine.Mode}, {engine.Players.Count} players");
+                    yield return Shot("o10-match");
+                    match.PreviewEnd();
+                    yield return new WaitForSeconds(3f);
+                    menu = FindAnyObjectByType<MenuBootstrap>();
+                    Debug.Log($"[ScreenshotTour] After the online match the page is {menu.Current}, room held {RoomPresence.Code != null}");
+                    yield return Shot("o11-results");
+                    yield return Step("again", "o12-room-again", 4f);
+                    yield return Step("Leave room", null, 3f);
+                    yield return Step("Back", null, 2f);
+                }
 
                 Settings.Language = language;
                 if (session.Length > 0) PlayerPrefs.SetString("zt.session", session);

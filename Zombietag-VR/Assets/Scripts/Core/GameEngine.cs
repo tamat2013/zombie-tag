@@ -1,5 +1,5 @@
-// Port of src/engine/GameEngine.ts. The network packet code (serialize / applyRemoteState) is added
-// together with the VR rooms; everything a match against bots needs is here.
+// Port of src/engine/GameEngine.ts. The network packet code (serialize / applyRemoteState) is in
+// GameEngineNet.cs.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +41,7 @@ namespace ZombieTag.Core
         public int? RoundSize, Advancing;
     }
 
-    public sealed class GameEngine
+    public sealed partial class GameEngine
     {
         /** Extra infection distance (px) so near-touches count. */
         const double INFECT_SLACK = 34;
@@ -259,6 +259,7 @@ namespace ZombieTag.Core
         public void ApplyEffect(EnginePlayer target, string kind, double durationMs, EnginePlayer from)
         {
             if (target.Control != Control.Remote) ApplyBuff(target.Id, kind, durationMs, from.Id);
+            else outbox.Add(new OutgoingBuff { TargetId = target.Id, Kind = kind, DurationMs = durationMs, FromId = from.Id });
         }
 
         public void ApplyBuff(string targetId, string kind, double durationMs, string fromId)
@@ -439,10 +440,12 @@ namespace ZombieTag.Core
                     if (ClosestApproach(victim, z) <= reach)
                     {
                         if (!remoteVictim) Infect(victim, z);
+                        else pendingInfect[victim.Id] = (z.Id, Now + 1200);
                         break;
                     }
                 }
             }
+            ResendInfections();
             foreach (var p in Players) prevPos[p.Id] = new Vec(p.X, p.Y);
         }
 
@@ -529,6 +532,7 @@ namespace ZombieTag.Core
             {
                 if (p.Control == Control.Local) MovePlayer(p, input, dt);
                 else if (p.Control == Control.Ai) MovePlayer(p, Bots.Update(this, p, now), dt);
+                else FollowNet(p, dt);
                 if (Mode == "obstacle" && p.Control != Control.Remote) ObstacleInteractions(p);
             }
 

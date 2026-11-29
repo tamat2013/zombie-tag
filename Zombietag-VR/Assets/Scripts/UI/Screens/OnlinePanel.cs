@@ -227,6 +227,9 @@ namespace ZombieTag.UI
                 ignoreStart = started;
                 if ((string)value["hostId"] == Uid && (string)value["status"] != "lobby") Send(RoomService.BackToLobby(code));
             }
+            // The match is over and the room is now this player's to run (they hosted it, or took over from who did).
+            else if ((string)value["hostId"] == Uid && (string)value["status"] == "ended" && (string)room?["status"] != "ended")
+                Send(RoomService.BackToLobby(code));
             room = value;
             if ((string)value["status"] == "playing" && started != null && started != ignoreStart && !leavingToGame)
                 playing?.Invoke(value);
@@ -276,6 +279,9 @@ namespace ZombieTag.UI
             subscription = null;
             if (code != null && !leavingToGame) Send(RoomService.Leave(code, Uid));
         }
+
+        /** Back in the room after its match. */
+        public void Return(string at) => Watch(at);
 
         /** The room goes on without this screen: the player is heading into its match. */
         public void Keep() => leavingToGame = true;

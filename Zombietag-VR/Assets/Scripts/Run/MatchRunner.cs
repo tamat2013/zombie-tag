@@ -1,8 +1,10 @@
-// Run scene: a full classic match against bots, first person. The rules are the shared engine (Scripts/Core);
-// this file only turns headset input into engine input and shows, sounds and vibrates what the engine says.
+// Run scene: a full match, first person, against bots or in an online room. The rules are the shared engine
+// (Scripts/Core); this file only turns headset input into engine input and shows, sounds and vibrates what the
+// engine says. In a room it also passes the players between the engine and the network (MatchTransport).
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
@@ -88,6 +90,11 @@ namespace ZombieTag.Run
         bool foot;
 
         List<RosterEntry> roster;
+        // Online only; `net` is null against bots and once the room is done with.
+        MatchTransport net;
+        string roomCode;
+        bool isHost, announced;
+        double nextPublish;
         double NowMs => clockBase + Time.timeAsDouble * 1000;
 
         void Start()
@@ -96,15 +103,20 @@ namespace ZombieTag.Run
             rules = new Rules(data);
             art = ArtLibrary.Load();
 
-            var seed = SeedFromArgs() ?? UnityEngine.Random.Range(1, int.MaxValue);
-            clockBase = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Time.timeAsDouble * 1000;
-            var map = GameMap.BuiltIn(data, MatchChoice.MapId);
-            var start0 = NowMs + data.Num("COUNTDOWN_MS");
-            var cfg = MatchChoice.Roster != null
-                ? MatchSetup.Round(rules, MatchChoice.Roster.Select(e => e.Copy()).ToList(), "me", map, MatchChoice.Difficulty, seed, start0)
-                : MatchSetup.Local(rules, LocalEntry(), MatchChoice.Mode, map, MatchChoice.BotCount ?? (int)data.Num("DEFAULT_BOT_COUNT"),
-                    MatchChoice.Difficulty, seed, start0, null, MatchChoice.DurationSec, MatchChoice.Rules);
+            var room = MatchChoice.Room;
+            MatchChoice.Room = null;
+            // Everyone in a room plays by the server's clock.
+            clockBase = (room != null ? RoomService.Now : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) - Time.timeAsDouble * 1000;
+            var cfg = room != null ? MatchSetup.Online(rules, room, (string)ProfileStore.Current["uid"]) : AgainstBots();
+            if (cfg == null)
+            {
+                RoomPresence.Leave();
+                SceneManager.LoadScene("Menu");
+                return;
+            }
+            var map = cfg.Map;
             roster = cfg.Roster;
+            isHost = cfg.IsAuthority;
             Engine = new GameEngine(rules, cfg);
 
             Level = new LevelBuilder(art, Engine.Grid, map);
@@ -153,6 +165,116 @@ namespace ZombieTag.Run
             hud = new Hud(rig.Head);
             sound = new MatchAudio(rig.Head.transform, Level.SoundReach);
             Bind();
+            if (room != null) Connect((string)room["code"], cfg.LocalId, (double)room["match"]["startedAt"]);
+        }
+
+        EngineConfig AgainstBots()
+        {
+            var seed = SeedFromArgs() ?? UnityEngine.Random.Range(1, int.MaxValue);
+            var map = GameMap.BuiltIn(data, MatchChoice.MapId);
+            var start = NowMs + data.Num("COUNTDOWN_MS");
+            return MatchChoice.Roster != null
+                ? MatchSetup.Round(rules, MatchChoice.Roster.Select(e => e.Copy()).ToList(), "me", map, MatchChoice.Difficulty, seed, start)
+                : MatchSetup.Local(rules, LocalEntry(), MatchChoice.Mode, map, MatchChoice.BotCount ?? (int)data.Num("DEFAULT_BOT_COUNT"),
+                    MatchChoice.Difficulty, seed, start, null, MatchChoice.DurationSec, MatchChoice.Rules);
+        }
+
+        // ---- Online ----------------------------------------------------------------------------------
+
+        void Connect(string code, string uid, double startedAt)
+        {
+            roomCode = code;
+            net = new MatchTransport(code, uid, startedAt, id => Engine.GetPlayer(id) is { } p && p.Control != Control.Remote)
+            {
+                State = Engine.ApplyRemoteState,
+                Buff = b => Engine.ApplyBuff(b.TargetId, b.Kind, b.DurationMs, b.FromId),
+                End = Engine.ForceEnd,
+                Left = PlayerLeft,
+            };
+            net.Open();
+        }
+
+        /** Sends what this device's players did; the host also says when the match is over. */
+        void Send(double now)
+        {
+            if (net == null) return;
+            foreach (var buff in Engine.DrainOutbox()) net.SendBuff(buff);
+            if (now >= nextPublish)
+            {
+                nextPublish = now + 1000 / data.Num("NETWORK_SEND_HZ");
+                net.Publish(Engine.OwnedPlayers().ToDictionary(p => p.Id, Engine.Serialize));
+            }
+            if (!Engine.Ended || !isHost || announced || Engine.Winner == "finish") return;
+            announced = true;
+            net.AnnounceEnd(Engine.Winner);
+        }
+
+        void PlayerLeft(string id)
+        {
+            var p = Engine.GetPlayer(id);
+            if (p == null || p.Control != Control.Remote) return;
+            hud.Push(T("{1} left the match", p.Name), Blood);
+            Engine.RemovePlayer(id);
+            var view = views.Find(v => v.Id == id);
+            if (view != null)
+            {
+                views.Remove(view);
+                Destroy(view.Root.gameObject);
+            }
+            if (beams.TryGetValue(id, out var beam))
+            {
+                Destroy(beam.gameObject);
+                beams.Remove(id);
+            }
+            waded.Remove(id);
+        }
+
+        /** The match is over for this device: the host notes who moves on in a knockout, and the match goes quiet. */
+        void Disconnect()
+        {
+            if (net == null) return;
+            if (Engine.Ended && isHost && Engine.Mode == "tournament") SaveKnockout();
+            net.Dispose();
+            net = null;
+        }
+
+        /** Players whose starting team won move on; if the host is out, the room goes to one who is still in. */
+        async void SaveKnockout()
+        {
+            var winner = Engine.Winner == "zombie" ? Core.Role.Zombie : Core.Role.Survivor;
+            var alive = roster.Where(e => e.Role == winner).ToList();
+            var humans = alive.Where(e => !e.IsBot).ToList();
+            var local = Engine.LocalId;
+            JObject knockout = null;
+            string newHost = null;
+            if (alive.Count >= 2 && humans.Count > 0)
+            {
+                var bots = new JObject();
+                foreach (var bot in alive.Where(e => e.IsBot))
+                    bots[bot.Id] = new JObject
+                    {
+                        ["name"] = bot.Name,
+                        ["skin"] = data.Skins["skins"].First(s => (string)s["id"] == bot.SkinId).DeepClone(),
+                    };
+                knockout = new JObject { ["alive"] = new JArray(alive.Select(e => e.Id)), ["bots"] = bots };
+                if (humans.All(e => e.Id != local)) newHost = humans[0].Id;
+            }
+            try
+            {
+                await RoomService.SetKnockout(roomCode, knockout, newHost);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Match] " + e.Message);
+            }
+        }
+
+        /** The menu button: back to the menu. Leaving before the end also leaves the room. */
+        void Quit()
+        {
+            if (net != null && !Engine.Ended) RoomPresence.Leave();
+            Disconnect();
+            SceneManager.LoadScene("Menu");
         }
 
         static long? SeedFromArgs()
@@ -190,6 +312,7 @@ namespace ZombieTag.Run
 
         void OnDestroy()
         {
+            net?.Dispose();
             foreach (var a in new[] { move, turn, back, use, stone, jump, rightGrip, rightTrigger, leftGrip, leftTrigger, rightPull, leftPull, fistKey }.Concat(abilityKeys ?? new InputAction[0])) a?.Dispose();
         }
 
@@ -197,7 +320,8 @@ namespace ZombieTag.Run
 
         void Update()
         {
-            if (back.WasPressedThisFrame()) { SceneManager.LoadScene("Menu"); return; }
+            if (Engine == null) return; // the room's match could not be set up: the menu is loading
+            if (back.WasPressedThisFrame()) { Quit(); return; }
             var local = Engine.Local;
             var now = NowMs;
             Sit();
@@ -213,13 +337,14 @@ namespace ZombieTag.Run
                 Engine.Update(now, input);
                 Follow(local, before);
                 foreach (var e in Engine.DrainEvents()) Handle(e);
+                Send(now);
                 if (!Engine.Ended)
                 {
                     Actions(local);
                     Ambient(local, now);
                 }
                 else if (!over) Finish(local);
-                else if (Time.time >= resultsAt) { SceneManager.LoadScene("Menu"); return; }
+                else if (Time.time >= resultsAt) { Quit(); return; }
             }
             else if (Frozen)
             {
@@ -233,6 +358,7 @@ namespace ZombieTag.Run
         /** Bones are posed after the animation has run. */
         void LateUpdate()
         {
+            if (Engine == null) return;
             body?.LateUpdate();
             foreach (var view in views) view.LateUpdate();
         }
@@ -668,7 +794,12 @@ namespace ZombieTag.Run
                     sound.Play("task");
                     hud.Push(T("{1} done · timer cut by {2}s", T((string)data.Tasks["tasks"][e.TaskType]["title"]), data.Num("TASK_TIME_BONUS_SEC")), Toxic);
                     break;
+                case "teamTask":
+                    if (e.PlayerId == me) break;
+                    hud.Push(T("{1} finished a task · timer cut by {2}s for everyone", NameOf(e.PlayerId), data.Num("TASK_TIME_BONUS_SEC")), Toxic);
+                    break;
                 case "stone":
+                    if (Engine.GetPlayer(e.PlayerId) == null) break; // left meanwhile
                     var dist = Distance(local, e.X, e.Y);
                     var range = data.Num("NOISE_HEAR_RADIUS");
                     var hears = local.Role == Core.Role.Zombie && dist <= range;
@@ -733,6 +864,7 @@ namespace ZombieTag.Run
                 Applied = applied,
                 Roster = roster,
                 LocalId = local.Id,
+                RoomCode = roomCode,
                 Players = Engine.Players.Select(p => new FinishedPlayer
                 {
                     Name = p.Name,

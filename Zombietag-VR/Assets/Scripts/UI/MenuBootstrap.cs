@@ -1,5 +1,6 @@
 // Menu scene: the menus of the regular game on a big screen in front of the player. Everything is pressed by pointing
 // (right controller or mouse) or by moving with the stick / arrow keys and pressing the trigger, A, Space or Enter.
+using Newtonsoft.Json.Linq;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -148,6 +149,8 @@ namespace ZombieTag.UI
             tournaments = null;
             CloseLobby();
             if (next != Page.Results) MatchChoice.Finished = null;
+            // Leaving the results for anything but the room's lobby leaves the room.
+            if (next != Page.Results && next != Page.Lobby) RoomPresence.Leave();
             flow = null;
             resume = null;
             CloseKeys();
@@ -208,13 +211,20 @@ namespace ZombieTag.UI
 
         void MapChosen(string mapId) => OpenLobby(mapId, flow);
 
-        void OpenLobby(string mapId, string mode)
+        /** `room` is the code of an online room to go back into. */
+        void OpenLobby(string mapId, string mode, string room = null)
         {
             Reset(Page.Lobby);
             flow = mode;
             LobbyScreen opened = null;
-            opened = new LobbyScreen(this, mode == "tournament" ? tournamentId : null, mapId, () => StartMatch(mapId, mode, opened));
+            opened = new LobbyScreen(this, mode == "tournament" ? tournamentId : null, mapId, () => StartMatch(mapId, mode, opened),
+                value => PlayRoom(opened, value));
             lobby = opened;
+            if (room != null)
+            {
+                RoomPresence.Release();
+                opened.ReturnTo(room);
+            }
             Show(null);
         }
 
@@ -233,11 +243,31 @@ namespace ZombieTag.UI
             SceneManager.LoadScene("Run");
         }
 
+        /** The match of the room the player is in has started. */
+        void PlayRoom(LobbyScreen from, JObject room)
+        {
+            from.Online.Keep();
+            RoomPresence.Hold((string)room["code"], (string)ProfileStore.Current["uid"]);
+            MatchChoice.MapId = (string)room["mapId"];
+            MatchChoice.Mode = (string)room["mode"];
+            MatchChoice.TournamentId = (string)room["tournamentId"];
+            MatchChoice.Room = room;
+            MatchChoice.Roster = null;
+            MatchChoice.Finished = null;
+            SceneManager.LoadScene("Run");
+        }
+
         /** The first button of the results: the next knockout round, the tournament lobby, or the same map again. */
         void PlayAgain()
         {
             var finished = MatchChoice.Finished;
             var result = finished.Result;
+            if (finished.RoomCode != null)
+            {
+                if (result.Mode == "tournament") tournamentId = MatchChoice.TournamentId;
+                OpenLobby(result.MapId, result.Mode, finished.RoomCode);
+                return;
+            }
             if (result.Mode != "tournament")
             {
                 OpenLobby(result.MapId, "classic");

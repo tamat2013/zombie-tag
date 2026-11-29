@@ -114,6 +114,8 @@ namespace ZombieTag.Core
         public Noise Noise;
         public Vec Checkpoint;
         public Vec? NetTarget;
+        /** The last packet of a remote player: where it was and when it was sent. */
+        public (double X, double Y, double T)? NetPrev;
         public BotBrain Brain;
 
         public bool IsActive(Effect e, double now) => Effects[(int)e] > now;

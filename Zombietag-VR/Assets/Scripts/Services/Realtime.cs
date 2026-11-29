@@ -36,6 +36,9 @@ namespace ZombieTag.Services
 
         public static Task<Reply> Patch(string path, JObject values, string idToken) => Send("PATCH", path, values, idToken, false, null);
 
+        /** Adds a child with a new key. */
+        public static Task<Reply> Post(string path, JToken value, string idToken) => Send("POST", path, value, idToken, false, null);
+
         public static Task<Reply> Delete(string path, string idToken) => Send("DELETE", path, null, idToken, false, null);
 
         static string Url(string path, string idToken)
