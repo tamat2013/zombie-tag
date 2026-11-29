@@ -52,7 +52,8 @@ namespace ZombieTag.UI
             var items = Box(bar).Top(16);
             Item(items, active, open, Page.Home, "Home", "home-variant-outline", true);
             Item(items, active, open, Page.Shop, "Shop", "shopping-outline", true);
-            Item(items, active, open, Page.Missions, "Missions", "clipboard-check-outline", false);
+            Item(items, active, open, Page.Missions, "Missions", "clipboard-check-outline", true,
+                ProfileStore.Missions.ClaimableCount(Profile, ProfileStore.Now));
             Item(items, active, open, Page.Skins, "Skins", "tshirt-crew-outline", true);
             Item(items, active, open, Page.Profile, "Profile", "account-outline", true);
             items.Gap(6);
@@ -61,7 +62,7 @@ namespace ZombieTag.UI
             Item(bar, active, open, Page.Settings, "Settings", "cog-outline", true);
         }
 
-        static void Item(VisualElement parent, Page active, Action<Page> open, Page page, string title, string icon, bool ready)
+        static void Item(VisualElement parent, Page active, Action<Page> open, Page page, string title, string icon, bool ready, int badge = 0)
         {
             var item = Row(parent, Align.Center).Size(-1, 48).Pad(14, 0).Round(Radius("md"));
             var on = page == active;
@@ -69,6 +70,14 @@ namespace ZombieTag.UI
             Icon(item, icon, 22, on ? Ink : Dim);
             Text(item, title, 15, 800, on ? Ink : Dim);
             item.Gap(12);
+            if (badge > 0)
+            {
+                var mark = Box(item).Size(-1, 22).Round(11).Fill(Blood).Border(2, BgAlt).Pad(5, 0).Center();
+                mark.style.minWidth = 22;
+                if (Kit.Rtl) mark.style.marginRight = StyleKeyword.Auto;
+                else mark.style.marginLeft = StyleKeyword.Auto;
+                Raw(mark, badge.ToString(), 12, 900, Main, true);
+            }
             if (ready) item.Button(title, () => open(page));
             else item.NotYet();
         }

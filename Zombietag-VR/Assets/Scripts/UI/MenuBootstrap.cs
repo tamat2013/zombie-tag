@@ -257,6 +257,7 @@ namespace ZombieTag.UI
                 maps.Build(content, Back, StartMatch);
                 first = "Continue to lobby";
             }
+            else if (page == Page.Missions) first = MissionsScreen.Build(content, this, Back);
             else if (page == Page.Profile)
             {
                 profile ??= new ProfileScreen(this);

@@ -54,6 +54,13 @@ namespace ZombieTag.Services
         /** Daily and weekly missions start over when their day or week has passed, as in the regular game. */
         static JObject Renewed(JObject profile) => Missions.Ensure(profile, Now);
 
+        /** Saves the new day or week of the missions when one started while the game was open. */
+        public static void Renew()
+        {
+            var renewed = Renewed(Current);
+            if (renewed != Current) Save(renewed);
+        }
+
         public static string Name
         {
             get

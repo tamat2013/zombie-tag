@@ -102,6 +102,26 @@ namespace ZombieTag.Run
                 menu.PressByName("Menu");
                 yield return Frames(15);
 
+                // Enough of everything for every mission, so the claim buttons can be tried.
+                var rich = (JObject)ProfileStore.Current.DeepClone();
+                foreach (var stat in ((JObject)rich["stats"]).Properties().ToList()) rich["stats"][stat.Name] = (int)stat.Value + 1000;
+                ProfileStore.Save(rich);
+                menu.Open(Page.Missions);
+                yield return Frames(15);
+                yield return Shot("11c-missions");
+                var coins = (int)ProfileStore.Current["coins"];
+                menu.PressByName("claim/daily/" + ProfileStore.Missions.Current("daily", ProfileStore.Now)
+                    .Where(m => Logic.Missions.CanClaim(ProfileStore.Current, m, "daily")).Select(m => (string)m["id"]).FirstOrDefault());
+                yield return Frames(15);
+                Debug.Log($"[ScreenshotTour] Claimed a mission: {coins} -> {ProfileStore.Current["coins"]} coins");
+                Settings.Language = "he";
+                menu.Redraw();
+                yield return Frames(15);
+                yield return Shot("11d-missions-he");
+                Settings.Language = language;
+                menu.Open(Page.Home);
+                yield return Frames(15);
+
                 if (saved.Length > 0) PlayerPrefs.SetString(ProfileStore.Key, saved);
                 else PlayerPrefs.DeleteKey(ProfileStore.Key);
                 ProfileStore.Reload();
