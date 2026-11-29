@@ -14,9 +14,9 @@ namespace ZombieTag.UI
 
     public static class Shell
     {
-        /** The player shown by the menus. Accounts are not ported yet, so this is a new guest. */
-        public static JObject Profile => Settings.Data.Profile;
-        public static string PlayerName => (string)Settings.Data.Ui["guestName"];
+        /** The player shown by the menus: the one saved on this device. */
+        public static JObject Profile => ProfileStore.Current;
+        public static string PlayerName => ProfileStore.Name;
 
         /** Builds the side bar into `root` and returns the area of the page. */
         public static VisualElement Build(VisualElement root, Page page, Action<Page> open)
@@ -47,10 +47,10 @@ namespace ZombieTag.UI
 
             var items = Box(bar).Top(16);
             Item(items, active, open, Page.Home, "Home", "home-variant-outline", true);
-            Item(items, active, open, Page.Shop, "Shop", "shopping-outline", false);
+            Item(items, active, open, Page.Shop, "Shop", "shopping-outline", true);
             Item(items, active, open, Page.Missions, "Missions", "clipboard-check-outline", false);
             Item(items, active, open, Page.Skins, "Skins", "tshirt-crew-outline", true);
-            Item(items, active, open, Page.Profile, "Profile", "account-outline", false);
+            Item(items, active, open, Page.Profile, "Profile", "account-outline", true);
             items.Gap(6);
 
             Box(bar).Flex();
@@ -76,11 +76,11 @@ namespace ZombieTag.UI
             var button = Box(header).Size(48, 48).Round(24).Fill(PanelLight).BorderBottom(4, Black(0.3f)).Center().Button("Back", back);
             Icon(button, "arrow-left", 24, Main, true);
             Text(header, title, 28, 900).Flex();
-            var coins = Pill(header);
+            var coins = Widgets.Pill(header);
             Coin(coins);
             Raw(coins, Number((int)Profile["coins"]), 14, 800, Theme("coin"));
             coins.Gap(6);
-            var medals = Pill(header);
+            var medals = Widgets.Pill(header);
             Icon(medals, "medal-outline", 15, Theme("medal"));
             Raw(medals, Number((int)Profile["medals"]), 14, 800, Theme("medal"));
             medals.Gap(6);
@@ -88,8 +88,5 @@ namespace ZombieTag.UI
             medals.style.marginLeft = Kit.Rtl ? 0 : 6;
             medals.style.marginRight = Kit.Rtl ? 6 : 0;
         }
-
-        static VisualElement Pill(VisualElement parent) =>
-            Row(parent, Align.Center).Fill(new Color(13 / 255f, 10 / 255f, 31 / 255f, 0.55f)).Round(20).Pad(12, 6).Border(2, White(0.14f));
     }
 }

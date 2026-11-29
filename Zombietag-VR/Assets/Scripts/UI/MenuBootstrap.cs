@@ -1,6 +1,7 @@
 // Menu scene: the menus of the regular game on a big screen in front of the player. Everything is pressed by pointing
 // (right controller or mouse) or by moving with the stick / arrow keys and pressing the trigger, A, Space or Enter.
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -10,15 +11,21 @@ using ZombieTag.XR;
 
 namespace ZombieTag.UI
 {
-    public sealed class MenuBootstrap : MonoBehaviour
+    public sealed class MenuBootstrap : MonoBehaviour, IMenu
     {
+        const float ScrollSpeed = 900;
         XRRig rig;
         MenuPanel panel;
         MenuAudio sound;
         HomeScreen home;
         CharacterScreen editor;
+        ShopScreen shop;
+        SkinsScreen skins;
+        ProfileScreen profile;
+        Scroller scroller;
+        TouchScreenKeyboard headsetKeys;
         Page page = Page.Home;
-        bool vrTab, stickHeld;
+        bool vrTab, stickHeld, editingCharacter;
         LineRenderer beam;
         InputAction press, point, trigger, up, down, left, right, back, leftStick, rightStick;
 
@@ -52,14 +59,47 @@ namespace ZombieTag.UI
                 beam.widthMultiplier = 0.004f;
                 beam.positionCount = 2;
             }
+            if (Keyboard.current != null) Keyboard.current.onTextInput += TypedOnKeyboard;
             Show(null);
         }
 
-        void Open(Page next)
+        /** Opens a page afresh: its tab, filter and place in it start over. */
+        public void Open(Page next)
         {
-            page = next;
+            Reset(next);
             Show(null);
         }
+
+        void Reset(Page next)
+        {
+            page = next;
+            editingCharacter = false;
+            shop = null;
+            skins = null;
+            profile = null;
+            CloseKeys();
+        }
+
+        public void OpenShop(string tab)
+        {
+            Reset(Page.Shop);
+            shop = new ShopScreen(this, tab);
+            Show(null);
+        }
+
+        public void EditCharacter()
+        {
+            editingCharacter = true;
+            Show(null);
+        }
+
+        void CloseCharacter()
+        {
+            editingCharacter = false;
+            Show("My character");
+        }
+
+        public void Toast(string english, bool good, string emoji = null) => panel.Toast(Kit.T(english), good, emoji);
 
         void Home() => Open(Page.Home);
 
@@ -84,11 +124,29 @@ namespace ZombieTag.UI
                 }, Redraw, id => sound.Play(id), Home);
                 first = vrTab ? "VR" : "General";
             }
-            else if (page == Page.Skins)
+            else if (page == Page.Shop)
+            {
+                shop ??= new ShopScreen(this);
+                shop.Build(content, Home);
+                first = ShopScreen.TabKey(shop.Tab);
+            }
+            else if (page == Page.Skins && editingCharacter)
             {
                 editor = new CharacterScreen();
-                editor.Build(content, panel, Home);
+                editor.Build(content, panel, CloseCharacter);
                 first = "height:next";
+            }
+            else if (page == Page.Skins)
+            {
+                skins ??= new SkinsScreen(this);
+                skins.Build(content, Home);
+                first = "item/" + (string)Shell.Profile["selectedSkinId"];
+            }
+            else if (page == Page.Profile)
+            {
+                profile ??= new ProfileScreen(this);
+                profile.Build(content, Home);
+                first = profile.Editing != null ? "Save" : "tab/stats";
             }
             else
             {
@@ -96,10 +154,65 @@ namespace ZombieTag.UI
                 home.Build(content, () => SceneManager.LoadScene("Run"));
                 first = "Play now";
             }
-            panel.Select(panel.Find(keep ?? first) ?? panel.Find(first));
+            scroller = content.Children().Select(c => c.userData).OfType<Scroller>().FirstOrDefault();
+            panel.Select(panel.Find(keep ?? first) ?? panel.Find(first) ?? panel.Find("Back"));
         }
 
-        void Redraw() => Show(panel.Selected?.name);
+        public void Redraw() => Show(panel.Selected?.name);
+
+        // ---- typing the player's name ----
+
+        bool Typing => profile?.Editing != null;
+
+        void TypedOnKeyboard(char c)
+        {
+            if (!Typing || headsetKeys != null) return;
+            if (c == '\b') profile.Type(profile.Editing.Length > 0 ? profile.Editing.Substring(0, profile.Editing.Length - 1) : "");
+            else if (!char.IsControl(c)) profile.Type(profile.Editing + c);
+        }
+
+        /** Keys while the name is edited: a headset shows its own keyboard, a PC types straight into the field. */
+        void UpdateTyping()
+        {
+            if (XRRig.HeadsetActive && TouchScreenKeyboard.isSupported)
+            {
+                if (headsetKeys == null)
+                    headsetKeys = TouchScreenKeyboard.Open(profile.Editing, TouchScreenKeyboardType.Default, false, false, false, false, "", ProfileScreen.NameLength);
+                var status = headsetKeys.status;
+                if (status == TouchScreenKeyboard.Status.Visible) profile.Type(headsetKeys.text);
+                else if (status == TouchScreenKeyboard.Status.Done)
+                {
+                    profile.Type(headsetKeys.text);
+                    headsetKeys = null;
+                    profile.SaveName();
+                }
+                else
+                {
+                    headsetKeys = null;
+                    profile.CancelEditing();
+                }
+                return;
+            }
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) profile.SaveName();
+            else if (keys.escapeKey.wasPressedThisFrame) profile.CancelEditing();
+        }
+
+        void CloseKeys()
+        {
+            if (headsetKeys != null) headsetKeys.active = false;
+            headsetKeys = null;
+        }
+
+        void Scroll()
+        {
+            if (scroller == null) return;
+            var stick = XRRig.HeadsetActive ? rightStick.ReadValue<Vector2>().y : 0;
+            if (Mathf.Abs(stick) > 0.3f) scroller.By(-stick * ScrollSpeed * Time.unscaledDeltaTime);
+            var wheel = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0;
+            if (wheel != 0) scroller.By(-Mathf.Sign(wheel) * 80);
+        }
 
         void Update()
         {
@@ -107,6 +220,16 @@ namespace ZombieTag.UI
             sound.Update();
             home?.Animate(Time.time);
             editor?.Update(XRRig.HeadsetActive ? rightStick.ReadValue<Vector2>().x : 0);
+            Scroll();
+            if (Typing)
+            {
+                // Keys belong to the name now; only pointing still presses buttons.
+                var at = Pointed();
+                if (point.WasPressedThisFrame() || trigger.WasPressedThisFrame()) Activate(at);
+                if (Typing) UpdateTyping();
+                else CloseKeys();
+                return;
+            }
 
             var move = XRRig.HeadsetActive ? leftStick.ReadValue<Vector2>() : Vector2.zero;
             var flicked = move.magnitude > 0.65f && !stickHeld;
@@ -117,7 +240,8 @@ namespace ZombieTag.UI
             if (right.WasPressedThisFrame() || (flicked && move.x > 0.65f)) Side(1);
             if (page != Page.Home && back.WasPressedThisFrame())
             {
-                Home();
+                if (editor != null) CloseCharacter();
+                else Home();
                 return;
             }
 
@@ -166,6 +290,11 @@ namespace ZombieTag.UI
             // The arrow on that side of the row; right-to-left pages have "next" on the left.
             var next = (delta > 0) != Kit.Rtl;
             var arrow = panel.Find(name.Substring(0, split) + (next ? ":next" : ":prev"));
+            if (arrow == null)
+            {
+                panel.Move(new Vector2(delta, 0));
+                return;
+            }
             panel.Select(arrow);
             Activate(arrow);
         }
@@ -183,11 +312,13 @@ namespace ZombieTag.UI
             if (!(element?.userData is Press pressed)) return;
             panel.Select(element);
             if (pressed.Click > 0) sound.Play("click", pressed.Click);
-            pressed.Run();
+            pressed.Run?.Invoke();
         }
 
         void OnDestroy()
         {
+            if (Keyboard.current != null) Keyboard.current.onTextInput -= TypedOnKeyboard;
+            CloseKeys();
             editor?.Close();
             foreach (var a in new[] { press, point, trigger, up, down, left, right, back, leftStick, rightStick }) a?.Dispose();
         }

@@ -42,7 +42,7 @@ namespace ZombieTag.Run
         bool jumpedForReal;
         float groundY;
         VrPrefs vr;
-        ComfortVignette vignette;
+        ComfortVignette vignette, filterTint;
         float seatLift;
         bool seatMeasured;
         InputAction[] abilityKeys;
@@ -87,7 +87,7 @@ namespace ZombieTag.Run
             var seed = SeedFromArgs() ?? UnityEngine.Random.Range(1, int.MaxValue);
             clockBase = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Time.timeAsDouble * 1000;
             var map = GameMap.BuiltIn(data, mapId);
-            var me = MatchSetup.Entry(rules, "me", "You", false, Core.Role.Survivor, "rookie");
+            var me = LocalEntry();
             var cfg = MatchSetup.Local(rules, me, "classic", map, (int)data.Num("DEFAULT_BOT_COUNT"), "normal", seed,
                 NowMs + data.Num("COUNTDOWN_MS"));
             Engine = new GameEngine(rules, cfg);
@@ -114,6 +114,7 @@ namespace ZombieTag.Run
             vr = Settings.Vr;
             flashlight = Flashlight(!XRRig.HeadsetActive ? rig.Head.transform : vr.LeftFlashlight ? rig.Left : rig.Right);
             vignette = new ComfortVignette(rig.Head.transform, (float)Settings.Data.Vr["vignetteStrength"]);
+            filterTint = Filter();
 
             var xray = Resources.Load<Shader>("Art/XRay");
             markerMat = Overlay(xray, new Color(1f, 0.25f, 0.2f, 0.35f));
@@ -234,12 +235,39 @@ namespace ZombieTag.Run
             rig.Origin.transform.position += Vector3.up * seatLift;
         }
 
+        /** The local player with what the profile has selected: skin, abilities, upgrades and zombie filter. */
+        RosterEntry LocalEntry()
+        {
+            var profile = ProfileStore.Current;
+            var skin = ProfileStore.Shop.FindSkin(profile, (string)profile["selectedSkinId"]);
+            var me = MatchSetup.Entry(rules, "me", "You", false, Core.Role.Survivor, (string)skin["id"]);
+            me.SkinPower = (string)skin["power"];
+            me.SurvivorLoadout = profile["loadout"]["survivor"].Values<string>().ToList();
+            me.ZombieLoadout = profile["loadout"]["zombie"].Values<string>().ToList();
+            me.Upgrades = profile["upgrades"].ToObject<Dictionary<string, int>>();
+            me.Filter = (string)profile["equippedFilter"];
+            return me;
+        }
+
+        /** The colors a zombie sees the world through, from the equipped filter. */
+        ComfortVignette Filter()
+        {
+            var filters = Settings.Data.Filters["filters"];
+            var id = (string)ProfileStore.Current["equippedFilter"];
+            var filter = filters.FirstOrDefault(f => (string)f["id"] == id) ?? filters[0];
+            ColorUtility.TryParseHtmlString((string)filter["vignette"], out var edge);
+            ColorUtility.TryParseHtmlString((string)filter["color"], out var wash);
+            wash.a = (float)filter["opacity"];
+            return new ComfortVignette(rig.Head.transform, 0.94f, edge, wash);
+        }
+
         /** Darkens the edges of the view while the stick moves or smoothly turns the player. */
         void Comfort()
         {
             var moving = XRRig.HeadsetActive && !Engine.Ended
                 && (move.ReadValue<Vector2>().magnitude > 0.15f || (vr.SmoothTurn && Mathf.Abs(turn.ReadValue<Vector2>().x) > 0.2f));
             vignette.Show((vr.Vignette && moving) || PreviewVignette, Time.deltaTime);
+            filterTint.Show(Engine.Local.Role == Core.Role.Zombie, Time.deltaTime);
         }
 
         /** A real hop in the headset, or the button: either one carries the player over low furniture. */

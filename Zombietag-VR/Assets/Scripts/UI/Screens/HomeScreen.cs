@@ -1,7 +1,6 @@
 // The desktop home screen of the regular game (src/screens/HomeScreen.tsx): player card, the classic mode card, the
 // other modes and the three tools. What the VR version does not have yet is shown faded.
 using System;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 using ZombieTag.Logic;
@@ -43,13 +42,12 @@ namespace ZombieTag.UI
         void PlayerCard(VisualElement content)
         {
             var profile = Shell.Profile;
-            var skin = Settings.Data.Skins["skins"].First(s => (string)s["id"] == (string)profile["selectedSkinId"]);
             var level = Progression.Level(Settings.Data.Rewards, (int)profile["xp"]);
 
             var card = Row(content, Align.Center).Fill(Panel).Round(Radius("lg")).Pad(12).Border(2, White(0.12f)).BorderBottom(5, White(0.12f)).Top(14);
             var avatar = Box(card).Size(56, 56).Round(14).Fill(PanelLight).Border(2, White(0.12f)).Center();
             Face = Box(avatar);
-            Drawings.Character(Face, skin, 40);
+            Drawings.Player(Face, profile, 40);
             var badge = Box(avatar).Fill(Toxic).Round(8).Border(2, White(0.12f)).Center().Pad(4, 0).Place(-8, null, null, -8);
             badge.style.minWidth = 26;
             badge.style.height = 26;
@@ -151,51 +149,11 @@ namespace ZombieTag.UI
             var button = Row(row, Align.Center).Size(-1, 48).Round(12);
             button.Flex();
             button.style.justifyContent = Justify.Center;
-            Dashed(button, Line, 12);
+            Widgets.Dashed(button, Line, 12);
             Icon(button, icon, 18, Dim);
             Text(button, title, 14, 500, Dim, false, false);
             button.Gap(8);
             button.NotYet();
-        }
-
-        /** A dashed 2 px outline (UI Toolkit borders are solid only). */
-        static void Dashed(VisualElement e, Color color, float radius)
-        {
-            e.generateVisualContent += context =>
-            {
-                var r = e.contentRect;
-                var p = context.painter2D;
-                p.strokeColor = color;
-                p.lineWidth = 2;
-                var w = e.resolvedStyle.width;
-                var h = e.resolvedStyle.height;
-                void Line(Vector2 from, Vector2 to)
-                {
-                    var length = Vector2.Distance(from, to);
-                    var step = (to - from) / length;
-                    for (var d = 0f; d < length; d += 12)
-                    {
-                        p.BeginPath();
-                        p.MoveTo(from + step * d);
-                        p.LineTo(from + step * Mathf.Min(length, d + 7));
-                        p.Stroke();
-                    }
-                }
-                void Corner(Vector2 center, float start)
-                {
-                    p.BeginPath();
-                    p.Arc(center, radius - 1, new Angle(start), new Angle(start + 90));
-                    p.Stroke();
-                }
-                Line(new Vector2(radius, 1), new Vector2(w - radius, 1));
-                Line(new Vector2(radius, h - 1), new Vector2(w - radius, h - 1));
-                Line(new Vector2(1, radius), new Vector2(1, h - radius));
-                Line(new Vector2(w - 1, radius), new Vector2(w - 1, h - radius));
-                Corner(new Vector2(radius, radius), 180);
-                Corner(new Vector2(w - radius, radius), 270);
-                Corner(new Vector2(w - radius, h - radius), 0);
-                Corner(new Vector2(radius, h - radius), 90);
-            };
         }
     }
 }

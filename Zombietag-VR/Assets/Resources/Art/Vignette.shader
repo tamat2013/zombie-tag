@@ -1,10 +1,12 @@
-// Black toward the edges of the view, clear in the middle (about 25 degrees from straight ahead).
+// A color toward the edges of the view (about 25 degrees from straight ahead), and an optional thin wash over all of it.
 Shader "ZombieTag/Vignette"
 {
     Properties
     {
         _Amount ("Darkness", Range(0, 1)) = 0
         _Tangent ("Quad size / distance", Float) = 8
+        _Color ("Edge color", Color) = (0, 0, 0, 1)
+        _Wash ("Color over the whole view", Color) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -23,6 +25,7 @@ Shader "ZombieTag/Vignette"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             float _Amount, _Tangent;
+            float4 _Color, _Wash;
 
             struct Attributes
             {
@@ -50,7 +53,10 @@ Shader "ZombieTag/Vignette"
             half4 frag(Varyings i) : SV_Target
             {
                 // length(around) is the tangent of the angle away from straight ahead.
-                return half4(0, 0, 0, _Amount * smoothstep(0.47, 1.0, length(i.around)));
+                float edge = _Amount * smoothstep(0.47, 1.0, length(i.around));
+                float wash = _Wash.a * (1 - edge);
+                float alpha = edge + wash;
+                return half4((_Color.rgb * edge + _Wash.rgb * wash) / max(alpha, 0.0001), alpha);
             }
             ENDHLSL
         }

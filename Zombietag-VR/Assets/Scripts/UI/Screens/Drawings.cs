@@ -1,25 +1,41 @@
-// The two flat drawings of the menus: a player from its skin (src/components/Character.tsx, survivor only) and the
+// The two flat drawings of the menus: a player from its skin (src/components/Character.tsx) and the
 // zombie head on the home screen (ZombieArt in src/screens/HomeScreen.tsx).
 using System;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
+using ZombieTag.Services;
 using static ZombieTag.UI.Kit;
 
 namespace ZombieTag.UI
 {
     public static class Drawings
     {
-        public static VisualElement Character(VisualElement parent, JToken skin, float size)
+        /** The player of a profile: its skin, wearing its outfit. */
+        public static VisualElement Player(VisualElement parent, JObject profile, float size)
+        {
+            var worn = (string)profile["equippedOutfit"];
+            var outfit = Settings.Data.Outfits["outfits"].FirstOrDefault(o => (string)o["id"] == worn);
+            return Character(parent, ProfileStore.Shop.FindSkin(profile, (string)profile["selectedSkinId"]), size, (string)outfit?["emoji"]);
+        }
+
+        public static VisualElement Character(VisualElement parent, JToken skin, float size, string outfit = null, bool zombie = false)
         {
             var root = Box(parent).Size(size, size);
             var accent = Hex((string)skin["accent"]);
+            var tint = Hex((string)skin["body"]);
+            if (zombie)
+            {
+                tint = Color.Lerp(tint, Hex("#6b8f3a"), 0.55f);
+                accent = Color.Lerp(accent, Hex("#2d3b16"), 0.5f);
+            }
             var pattern = (string)skin["pattern"];
             var eyes = (string)skin["eyes"];
             var accessory = EmojiIcon((string)skin["accessory"]);
             var edge = Mathf.Max(1.5f, size * 0.07f);
 
-            var body = Box(root).Size(size, size).Round(size / 2).Fill(Hex((string)skin["body"])).Border(edge, accent).Place(0, 0);
+            var body = Box(root).Size(size, size).Round(size / 2).Fill(tint).Border(edge, accent).Place(0, 0);
             body.style.overflow = Overflow.Hidden;
 
             // Positions below are measured on the whole circle; absolute children start inside the border.
@@ -47,11 +63,19 @@ namespace ZombieTag.UI
                 ring.style.opacity = 0.7f;
             }
 
+            if (zombie)
+            {
+                var stitched = Hex("#3a1010");
+                var mouth = Mark(body, size * 0.28f, size * 0.62f, size * 0.44f, size * 0.06f, stitched, edge);
+                for (var i = 0; i < 4; i++)
+                    Mark(mouth, i * size * 0.44f / 4 + size * 0.03f, -size * 0.04f, size * 0.03f, size * 0.14f, stitched, 0);
+            }
+
             var eye = size * 0.2f;
             void Eye(float left, float top, float width, float height, float pupil, bool brow)
             {
-                var white = Box(root).Size(width, height).Round(eye).Fill(Color.white).Center().Place(left, top);
-                Box(white).Size(pupil, pupil).Round(pupil).Fill(Hex("#111111"));
+                var white = Box(root).Size(width, height).Round(eye).Fill(zombie ? Hex("#d4ff3a") : Color.white).Center().Place(left, top);
+                Box(white).Size(pupil, pupil).Round(pupil).Fill(Hex(zombie ? "#ff2a2a" : "#111111"));
                 if (!brow) return;
                 var line = Box(white).Size(eye * 1.1f, size * 0.05f).Fill(accent).Place(null, -size * 0.04f);
                 var turned = (left < size / 2) != Kit.Rtl;
@@ -64,6 +88,8 @@ namespace ZombieTag.UI
                     Eye(left, size * 0.3f, eye, eyes == "sleepy" ? eye * 0.55f : eye, eye * 0.45f, eyes == "angry");
 
             if (accessory != null) Icon(root, accessory, size * 0.42f, Hex("#ffd23f")).Place(size * 0.55f, -size * 0.22f);
+            var worn = EmojiIcon(outfit);
+            if (worn != null) Icon(root, worn, size * 0.5f, Hex("#ffd23f")).Place(size * 0.22f, -size * 0.42f);
             return root;
         }
 

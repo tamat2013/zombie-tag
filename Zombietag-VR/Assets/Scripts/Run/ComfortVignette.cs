@@ -10,9 +10,11 @@ namespace ZombieTag.Run
         readonly MeshRenderer renderer;
         readonly Material material;
         readonly float strength;
+        readonly Color wash;
         float shown;
 
-        public ComfortVignette(Transform head, float strength)
+        /** `edge` and `wash` color the edges and the whole view; the comfort vignette is plain black. */
+        public ComfortVignette(Transform head, float strength, Color? edge = null, Color? wash = null)
         {
             this.strength = strength;
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -23,6 +25,10 @@ namespace ZombieTag.Run
             quad.transform.localScale = new Vector3(Size, Size, 1);
             material = new Material(Resources.Load<Shader>("Art/Vignette"));
             material.SetFloat("_Tangent", Size / Distance);
+            material.SetColor("_Color", edge ?? Color.black);
+            this.wash = wash ?? Color.clear;
+            // A zombie's filter stays under the HUD, as in the regular game.
+            if (wash.HasValue) material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 1;
             renderer = quad.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -35,6 +41,7 @@ namespace ZombieTag.Run
             shown = Mathf.MoveTowards(shown, on ? 1 : 0, seconds * 4);
             renderer.enabled = shown > 0;
             material.SetFloat("_Amount", shown * strength);
+            material.SetColor("_Wash", new Color(wash.r, wash.g, wash.b, wash.a * shown));
         }
     }
 }

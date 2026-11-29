@@ -259,7 +259,8 @@ namespace ZombieTag.UI
         }
 
         /** The icon standing for an emoji the regular game stores (skin accessories, outfits). */
-        public static string EmojiIcon(string emoji) => string.IsNullOrEmpty(emoji) ? null : (string)ui["emojiIcons"][emoji];
+        // The table lists emoji without the "show as emoji" mark, as in src/components/Glyph.tsx.
+        public static string EmojiIcon(string emoji) => string.IsNullOrEmpty(emoji) ? null : (string)ui["emojiIcons"][emoji.Replace("\uFE0F", "")];
 
         // ---- pressing ----
 

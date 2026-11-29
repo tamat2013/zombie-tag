@@ -17,8 +17,10 @@ namespace ZombieTag.UI
         XRRig rig;
         UIDocument document;
         RenderTexture texture;
-        VisualElement page, ring;
+        VisualElement page, ring, toasts;
         VisualElement selected;
+        readonly List<(VisualElement Box, float At)> messages = new List<(VisualElement, float)>();
+        const float ToastSeconds = 2.6f;
         bool curved;
         float centerY;
         Transform dot;
@@ -61,6 +63,12 @@ namespace ZombieTag.UI
             panel.ring.style.position = Position.Absolute;
             panel.ring.pickingMode = PickingMode.Ignore;
             panel.ring.style.display = DisplayStyle.None;
+            panel.toasts = Kit.Box(root, "toasts");
+            panel.toasts.style.position = Position.Absolute;
+            panel.toasts.style.left = panel.toasts.style.right = 0;
+            panel.toasts.style.top = 18;
+            panel.toasts.style.alignItems = Align.Center;
+            panel.toasts.pickingMode = PickingMode.Ignore;
 
             panel.BuildScreen();
             return panel;
@@ -173,8 +181,51 @@ namespace ZombieTag.UI
         public VisualElement Pick(Vector2 point)
         {
             for (var e = document.rootVisualElement.panel?.Pick(point); e != null; e = e.parent)
-                if (e.userData is Press) return e;
+                if (e.userData is Press)
+                {
+                    // What has been scrolled out of its window cannot be pointed at.
+                    var scroller = Scroller.Of(e);
+                    return scroller == null || scroller.View.worldBound.Contains(point) ? e : null;
+                }
             return null;
+        }
+
+        /** Shows a short message at the top of the screen, over whatever page is open. */
+        public void Toast(string text, bool good, string emoji = null)
+        {
+            var color = good ? Kit.Toxic : Kit.Blood;
+            var box = Kit.Row(toasts, Align.Center).Fill(Kit.Panel).Round(22).Pad(18, 12).Border(2, color).BorderBottom(5, color);
+            box.pickingMode = PickingMode.Ignore;
+            box.style.maxWidth = Width * 0.8f;
+            if (Kit.EmojiIcon(emoji) != null) Widgets.Glyph(box, emoji, 18, color);
+            var label = Kit.Raw(box, text, 14, 700, Kit.Main, true);
+            label.style.flexShrink = 1;
+            box.Gap(8);
+            box.style.marginBottom = 6;
+            messages.Add((box, Time.unscaledTime));
+            while (messages.Count > 3) RemoveToast(0);
+        }
+
+        void RemoveToast(int index)
+        {
+            messages[index].Box.RemoveFromHierarchy();
+            messages.RemoveAt(index);
+        }
+
+        void AnimateToasts()
+        {
+            for (var i = messages.Count - 1; i >= 0; i--)
+            {
+                var age = Time.unscaledTime - messages[i].At;
+                if (age >= ToastSeconds)
+                {
+                    RemoveToast(i);
+                    continue;
+                }
+                var shown = Mathf.Clamp01(Mathf.Min(age / 0.2f, (ToastSeconds - age) / 0.3f));
+                messages[i].Box.style.opacity = shown;
+                messages[i].Box.style.translate = new Translate(0, -20 * (1 - Mathf.Clamp01(age / 0.2f)));
+            }
         }
 
         public void ShowPointer(Vector3 at, bool visible)
@@ -201,11 +252,15 @@ namespace ZombieTag.UI
                 return;
             }
             var from = selected.worldBound;
+            var current = Scroller.Of(selected);
             VisualElement best = null;
             var bestScore = float.MaxValue;
             foreach (var e in all)
             {
                 if (e == selected) continue;
+                // Coming from outside a scrolling page, only what shows of it can be reached.
+                var scroller = Scroller.Of(e);
+                if (scroller != null && scroller != current && !scroller.View.worldBound.Overlaps(e.worldBound)) continue;
                 var to = e.worldBound;
                 var delta = to.center - from.center;
                 var along = Vector2.Dot(delta, direction);
@@ -218,18 +273,32 @@ namespace ZombieTag.UI
                 var score = along + across * 3 + side * 0.4f;
                 if (score < bestScore) { bestScore = score; best = e; }
             }
-            if (best != null) selected = best;
+            if (best == null) return;
+            selected = best;
+            Scroller.Of(best)?.Reveal(best);
         }
 
         void LateUpdate()
         {
             if (!curved && rig != null) FitCamera();
+            AnimateToasts();
             if (selected == null || selected.panel == null || float.IsNaN(selected.worldBound.width))
             {
                 ring.style.display = DisplayStyle.None;
                 return;
             }
             var r = selected.worldBound;
+            var scroller = Scroller.Of(selected);
+            if (scroller != null)
+            {
+                var view = scroller.View.worldBound;
+                r = Rect.MinMaxRect(r.xMin, Mathf.Max(r.yMin, view.yMin), r.xMax, Mathf.Min(r.yMax, view.yMax));
+                if (r.height <= 0)
+                {
+                    ring.style.display = DisplayStyle.None;
+                    return;
+                }
+            }
             ring.style.display = DisplayStyle.Flex;
             ring.style.left = r.x - 3;
             ring.style.top = r.y - 3;

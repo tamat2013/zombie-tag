@@ -1,5 +1,5 @@
 // "My character": how the player looks to others in a match. The choices are on the page and the character stands in
-// 3D in front of the other half of the screen. The side bar item "Skins" opens it.
+// 3D in front of the other half of the screen. "My skins" has the button that opens it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -144,7 +144,7 @@ namespace ZombieTag.UI
                 values[id].text = id == "topColor" && avatar["top"] == 0 ? "-" : T((string)choice["options"][avatar[id]]);
             }
             // The shirt is the game skin's own; the editor shows the player's selected skin.
-            var skin = data.Skins["skins"].First(s => (string)s["id"] == (string)Shell.Profile["selectedSkinId"]);
+            var skin = ProfileStore.Shop.FindSkin(Shell.Profile, (string)Shell.Profile["selectedSkinId"]);
             look.Apply(avatar, Kit.Hex((string)skin["body"]), Kit.Hex((string)skin["accent"]));
         }
 

@@ -4,6 +4,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,23 +32,48 @@ namespace ZombieTag.Run
 
         sealed class Runner : MonoBehaviour
         {
-            /** The settings pages and one right-to-left language; the saved language is put back. */
+            /** Every menu page, also right to left and in other scripts; the saved language and profile are put back. */
             IEnumerator MenuPages(MenuBootstrap menu)
             {
                 var language = Settings.Language;
+                var saved = PlayerPrefs.GetString(ProfileStore.Key, "");
+                // A player with something to spend and something owned, so buying and wearing can be seen.
+                var rich = (JObject)ProfileStore.Current.DeepClone();
+                rich["coins"] = 2500;
+                rich["medals"] = 12;
+                ProfileStore.Save(rich);
+
                 var steps = new (string Press, string Shot)[]
                 {
+                    ("Shop", "2a-shop"), ("shop/outfits", "2b-shop-outfits"), ("shop/abilities", "2c-shop-abilities"),
+                    ("shop/upgrades", "2d-shop-upgrades"), ("shop/filters", "2e-shop-filters"), ("shop/coins", "2f-shop-medals"),
+                    ("shop/outfits", null), ("buy-first", "2g-shop-bought"), ("Skins", "2h-skins"), ("Profile", "2i-profile"),
+                    ("tab/achievements", "2j-achievements"), ("tab/loadout", "2k-loadout"), ("Name", "2l-name"),
                     ("Settings", "1f-settings"), ("VR", "1g-settings-vr"), ("General", null), ("lang-he", "1h-settings-he"),
-                    ("VR", "1i-settings-vr-he"), ("Home", "1j-home-he"), ("Skins", "1k-character-he"), ("Back", null),
+                    ("VR", "1i-settings-vr-he"), ("Home", "1j-home-he"), ("Shop", "2m-shop-he"), ("Skins", "2n-skins-he"),
+                    ("Profile", "2o-profile-he"), ("Skins", null), ("My character", "1k-character-he"), ("Back", null),
                     ("Settings", null), ("General", null), ("lang-ja", "1l-settings-ja"), ("lang-hi", "1m-settings-hi"),
                     ("lang-ar", "1n-settings-ar"), ("lang-" + language, null), ("Home", null),
                 };
                 foreach (var (press, shot) in steps)
                 {
-                    menu.PressByName(press);
+                    if (press == "buy-first") BuyFirstOutfit(menu);
+                    else menu.PressByName(press);
                     yield return Frames(15);
                     if (shot != null) yield return Shot(shot);
                 }
+
+                if (saved.Length > 0) PlayerPrefs.SetString(ProfileStore.Key, saved);
+                else PlayerPrefs.DeleteKey(ProfileStore.Key);
+                ProfileStore.Reload();
+                menu.PressByName("Home");
+            }
+
+            static void BuyFirstOutfit(MenuBootstrap menu)
+            {
+                var id = (string)Settings.Data.Outfits["outfits"].First(o => ((int?)o["price"] ?? 0) > 0)["id"];
+                menu.PressByName("item/" + id);
+                Debug.Log($"[ScreenshotTour] Bought {id}: coins {ProfileStore.Current["coins"]}, wearing {ProfileStore.Current["equippedOutfit"]}");
             }
 
             public string dir;
@@ -72,6 +98,8 @@ namespace ZombieTag.Run
                 var chosen = PlayerPrefs.GetString(AvatarLook.SaveKey, "");
                 PlayerPrefs.DeleteKey(AvatarLook.SaveKey);
                 menu.PressByName("Skins");
+                yield return Frames(5);
+                menu.PressByName("My character");
                 yield return Frames(20);
                 yield return Shot("1b-character");
                 // Heavier, long blond hair, a beard, a coat and glasses.
@@ -91,9 +119,11 @@ namespace ZombieTag.Run
                 yield return Frames(20);
                 yield return Shot("1e-scar");
                 yield return PreviewClose("Bite_Neck_L", "1e-scar-close");
-                yield return Keys(keyboard, Key.Escape);
+                yield return Keys(keyboard, Key.Escape); // back to "My skins"
                 yield return Frames(5);
                 PlayerPrefs.SetString(AvatarLook.SaveKey, chosen);
+                menu.PressByName("Home");
+                yield return Frames(5);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
                 yield return Frames(5);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
