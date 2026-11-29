@@ -22,7 +22,9 @@ namespace ZombieTag.Run
             public Animation Anim;
             public AvatarLook Look;
             public Transform Upper, Lower, Wrist;
+            public Vector3 Shoulder; // where the upper arm sits on the body
             public float Closed;
+            public bool Torch; // the flashlight is in this hand and shows
         }
 
         readonly CharacterView view;
@@ -32,10 +34,15 @@ namespace ZombieTag.Run
         readonly Light glow;
         float yaw;
         bool turned, posed;
+        readonly GameObject torch;
+        readonly bool leftTorch;
+        /** Where the beam comes out of the flashlight. */
+        public Transform Lens { get; }
 
-        public PlayerBody(ArtLibrary art, GameData data, Transform parent, EnginePlayer local, XRRig xr, Material marker)
+        public PlayerBody(ArtLibrary art, GameData data, Transform parent, EnginePlayer local, XRRig xr, Material marker, bool torchLeft)
         {
             rig = xr;
+            leftTorch = torchLeft;
             var chosen = AvatarLook.Saved(data);
             view = new CharacterView(art, parent, data, local, marker, chosen);
             if (view.Animation != null) view.Animation.cullingType = AnimationCullingType.AlwaysAnimate;
@@ -45,6 +52,19 @@ namespace ZombieTag.Run
             right = MakeHand(art, data, chosen, skin, 1);
             left = MakeHand(art, data, chosen, skin, -1);
             NoShadows(view.Body);
+
+            // The flashlight lies across the palm, tipped toward the fingers.
+            var holder = leftTorch ? left : right;
+            torch = art.Spawn("flashlight", null, Vector3.zero);
+            torch.transform.SetParent(holder.Pivot, false);
+            torch.transform.localPosition = new Vector3(-0.012f * holder.Side, 0, 0.014f);
+            torch.transform.localRotation = Quaternion.Euler(-60, 0, 0);
+            NoShadows(torch.transform);
+            Lens = new GameObject("Lens").transform;
+            Lens.SetParent(torch.transform, false);
+            Lens.localPosition = new Vector3(0, 0, 0.115f);
+            holder.Torch = true;
+            if (!XRRig.HeadsetActive) Rest(holder);
             // A faint light of their own, so the player can make out their body in the dark.
             glow = new GameObject("Self Light").AddComponent<Light>();
             glow.transform.SetParent(xr.Head.transform, false);
@@ -76,6 +96,7 @@ namespace ZombieTag.Run
                 Lower = Bone("LowerArm." + letter),
                 Wrist = Bone("Hand." + letter),
             };
+            if (hand.Upper != null) hand.Shoulder = hand.Upper.localPosition;
             if (XRRig.HeadsetActive)
             {
                 var controller = side > 0 ? rig.Right : rig.Left;
@@ -114,28 +135,47 @@ namespace ZombieTag.Run
 
         static void Rest(Hand hand)
         {
-            hand.Pivot.localPosition = new Vector3(0.2f * hand.Side, -0.2f, 0.44f);
+            if (hand.Torch)
+            {
+                // Held from below: the arm comes in from the side, the fingers wrap across and the beam points ahead.
+                hand.Pivot.localPosition = new Vector3(0.19f * hand.Side, -0.2f, 0.4f);
+                hand.Pivot.localRotation = Quaternion.LookRotation(new Vector3(-0.757f * hand.Side, 0.42f, 0.5f), new Vector3(0.437f * hand.Side, -0.243f, 0.866f));
+                return;
+            }
+            hand.Pivot.localPosition = new Vector3(0.2f * hand.Side, -0.2f, 0.39f);
             hand.Pivot.localRotation = Quaternion.Euler(-14, -8 * hand.Side, 12 * hand.Side);
         }
 
-        /** Without a headset there are no controllers: the screen test mode moves the right hand itself. */
-        public void DesktopRightHand(Vector3 fromRest, Quaternion turn)
+        /** Without a headset there are no controllers: the screen test mode moves a hand itself. */
+        public void DesktopHand(bool rightHand, Vector3 fromRest, Quaternion turn)
         {
             if (XRRig.HeadsetActive) return;
-            Rest(right);
-            right.Pivot.localPosition += fromRest;
-            right.Pivot.localRotation = turn * right.Pivot.localRotation;
+            var hand = rightHand ? right : left;
+            Rest(hand);
+            hand.Pivot.localPosition += Vector3.Scale(fromRest, new Vector3(hand.Side, 1, 1));
+            hand.Pivot.localRotation = turn * hand.Pivot.localRotation;
         }
 
-        public void RestDesktopHand()
+        public void RestDesktopHand(bool rightHand)
         {
-            if (!XRRig.HeadsetActive) Rest(right);
+            if (!XRRig.HeadsetActive) Rest(rightHand ? right : left);
+        }
+
+        /** Hidden for zombies, and while its hand holds a stone. */
+        public void ShowTorch(bool shown)
+        {
+            foreach (var r in torch.GetComponentsInChildren<Renderer>(true)) r.enabled = shown;
+            var holder = leftTorch ? left : right;
+            if (holder.Torch == shown) return;
+            holder.Torch = shown;
+            if (!XRRig.HeadsetActive) Rest(holder);
         }
 
         /** 0 an open hand, 1 a fist. */
         public void Clench(bool rightHand, float amount)
         {
             var hand = rightHand ? right : left;
+            if (hand.Torch) amount = Mathf.Max(amount, 0.8f); // wrapped around the flashlight
             hand.Closed = Mathf.MoveTowards(hand.Closed, Mathf.Clamp01(amount), Time.deltaTime * 9);
             if (hand.Anim != null && hand.Anim["Clench"] != null)
                 hand.Anim["Clench"].normalizedTime = Mathf.Min(hand.Closed, 0.999f);
@@ -194,19 +234,15 @@ namespace ZombieTag.Run
         void Reach(Hand hand)
         {
             if (hand.Upper == null || hand.Lower == null || hand.Wrist == null) return;
-            var shoulder = hand.Upper.position;
             var target = hand.Pivot.TransformPoint(new Vector3(0.012f * hand.Side, -0.005f, -0.085f));
-            float upper = (hand.Lower.position - shoulder).magnitude, lower = (hand.Wrist.position - hand.Lower.position).magnitude;
-            var to = target - shoulder;
-            var far = Mathf.Clamp(to.magnitude, Mathf.Abs(upper - lower) + 0.01f, upper + lower - 0.001f);
-            var along = to.sqrMagnitude < 0.0001f ? Vector3.down : to.normalized;
-            var body = Quaternion.Euler(0, yaw, 0);
+            // A hand held out far takes the shoulder with it, so the arm never ends short of the hand.
+            hand.Upper.localPosition = hand.Shoulder;
+            var reach = Vector3.Distance(hand.Upper.position, hand.Lower.position) + Vector3.Distance(hand.Lower.position, hand.Wrist.position);
+            var gap = target - hand.Upper.position;
+            var over = gap.magnitude - reach * 0.98f;
+            if (over > 0) hand.Upper.position += gap.normalized * Mathf.Min(over, 0.2f);
             // Elbows hang down, out and a little back.
-            var pole = Vector3.ProjectOnPlane(body * new Vector3(0.7f * hand.Side, -1f, -0.4f), along).normalized;
-            var cos = Mathf.Clamp((upper * upper + far * far - lower * lower) / (2 * upper * far), -1, 1);
-            var elbow = shoulder + (along * cos + pole * Mathf.Sqrt(1 - cos * cos)) * upper;
-            hand.Upper.rotation = Quaternion.FromToRotation(hand.Lower.position - shoulder, elbow - shoulder) * hand.Upper.rotation;
-            hand.Lower.rotation = Quaternion.FromToRotation(hand.Wrist.position - hand.Lower.position, shoulder + along * far - hand.Lower.position) * hand.Lower.rotation;
+            Arms.Reach(hand.Upper, hand.Lower, hand.Wrist, target, Quaternion.Euler(0, yaw, 0) * new Vector3(0.7f * hand.Side, -1f, -0.4f));
             hand.Wrist.localScale = Vector3.one * 0.001f; // the posable hand takes its place
         }
 

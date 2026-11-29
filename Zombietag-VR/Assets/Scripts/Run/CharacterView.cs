@@ -27,6 +27,11 @@ namespace ZombieTag.Run
         readonly bool own;
         /** The player's own body turns with the headset, not with where the engine last walked. */
         public float? Yaw;
+        readonly GameObject torch;
+        readonly Light beam;
+        readonly Transform upperArm, lowerArm, hand;
+        readonly float height;
+        bool holding;
 
         public Transform Root => root.transform;
         public Transform Body => body.transform;
@@ -66,6 +71,50 @@ namespace ZombieTag.Run
             marker.transform.localScale = new Vector3(0.5f, 0.88f, 0.4f);
             marker.GetComponent<Renderer>().sharedMaterial = markerMaterial;
             marker.SetActive(false);
+
+            if (own) return; // the player's own flashlight is in their posable hand (PlayerBody)
+            height = look.HeightScale;
+            Transform Bone(string bone) => body.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == bone);
+            upperArm = Bone("UpperArm.R");
+            lowerArm = Bone("LowerArm.R");
+            hand = Bone("Hand.R");
+            torch = art.Spawn("flashlight", root.transform, Vector3.zero);
+            foreach (var r in torch.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            beam = new GameObject("Beam").AddComponent<Light>();
+            beam.transform.SetParent(torch.transform, false);
+            beam.transform.localPosition = new Vector3(0, 0, 0.115f);
+            beam.type = LightType.Spot;
+            beam.color = new Color(1f, 0.95f, 0.82f);
+            beam.spotAngle = 55;
+            beam.innerSpotAngle = 18;
+            beam.intensity = 9;
+            beam.shadows = LightShadows.None; // the headset affords no more shadows: the range stops at walls instead
+            beam.enabled = false;
+            torch.SetActive(false);
+        }
+
+        /** Whether this player is holding a lit flashlight right now. */
+        public bool HoldsTorch => holding;
+
+        /** Turns on the light itself, reaching `range` meters (0 turns it off). */
+        public void Beam(float range)
+        {
+            if (beam == null) return;
+            beam.enabled = holding && range > 0;
+            beam.range = range;
+        }
+
+        /** After the animation: the right arm comes up and points the flashlight ahead. */
+        public void LateUpdate()
+        {
+            if (!holding || upperArm == null || lowerArm == null || hand == null) return;
+            var turn = Quaternion.Euler(0, yaw, 0);
+            var target = upperArm.position + turn * new Vector3(-0.02f, -0.24f, 0.3f) * height;
+            Arms.Reach(upperArm, lowerArm, hand, target, turn * new Vector3(0.6f, -1f, -0.3f));
+            var along = turn * Quaternion.Euler(6, 0, 0) * Vector3.forward;
+            // In the middle of the palm: a little past the wrist, on the inner side of the hand.
+            var palm = hand.position + (hand.position - lowerArm.position).normalized * 0.075f * height - turn * Vector3.right * 0.012f;
+            torch.transform.SetPositionAndRotation(palm, Quaternion.LookRotation(along));
         }
 
         static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out var c) ? c : Color.gray;
@@ -144,6 +193,14 @@ namespace ZombieTag.Run
                 if (speed < 0.25f) Play(zombie ? "ZombieIdle" : "Idle");
                 else if (speed < full * 0.6f) Play(prefix + "Walk", Mathf.Clamp(speed / 1.5f, 0.7f, 1.8f));
                 else Play(prefix + "Run", Mathf.Clamp(speed / (zombie ? 3.5f : 4.5f), 0.8f, 1.5f));
+            }
+
+            if (torch != null)
+            {
+                // Survivors carry one; both hands are busy at a task.
+                holding = visible && !zombie && clip != "Work";
+                torch.SetActive(holding);
+                if (!holding) beam.enabled = false;
             }
 
             if (tag.gameObject.activeSelf)

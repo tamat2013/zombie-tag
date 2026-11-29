@@ -837,5 +837,18 @@
   "Play sitting down: your view is raised to standing height": "坐着游玩：视角提升到站立高度",
   "Real jumps": "真实跳跃",
   "A real hop jumps over low things": "现实中跳一下即可跃过矮物",
-  "Flashlight hand": "手电筒所在手"
+  "Flashlight hand": "手电筒所在手",
+  "A lens changes the light of your flashlight in the match.": "镜片会改变你在对局中的手电光。",
+  "Standard": "标准",
+  "Focus": "聚光",
+  "Cold white": "冷白",
+  "Amber": "琥珀色",
+  "Violet": "紫色",
+  "Old bulb": "旧灯泡",
+  "Your ordinary flashlight": "你的普通手电",
+  "Narrow and strong: reaches far": "窄而强：照得远",
+  "Wide and soft: lights up around you": "宽而柔：照亮周围",
+  "Colored light": "彩色光",
+  "Warm light that flickers like an old bulb": "像旧灯泡一样闪烁的暖光",
+  "The colors keep changing": "颜色不断变化"
 }

@@ -37,6 +37,7 @@ namespace ZombieTag.EditorTools
             try
             {
                 ProjectSetup.Run();
+                SharedDataPostprocessor.Refresh(); // every shared file ships, a new one too
                 if (EditorUserBuildSettings.activeBuildTarget != target) EditorUserBuildSettings.SwitchActiveBuildTarget(group, target);
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {

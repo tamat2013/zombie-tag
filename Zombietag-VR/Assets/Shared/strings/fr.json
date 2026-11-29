@@ -837,5 +837,18 @@
   "Play sitting down: your view is raised to standing height": "Joue assis : la vue est relevée à hauteur debout",
   "Real jumps": "Vrais sauts",
   "A real hop jumps over low things": "Un petit saut réel franchit les objets bas",
-  "Flashlight hand": "Main de la lampe"
+  "Flashlight hand": "Main de la lampe",
+  "A lens changes the light of your flashlight in the match.": "Une lentille change la lumière de ta lampe pendant la partie.",
+  "Standard": "Standard",
+  "Focus": "Concentrée",
+  "Cold white": "Blanc froid",
+  "Amber": "Ambre",
+  "Violet": "Violet",
+  "Old bulb": "Vieille ampoule",
+  "Your ordinary flashlight": "Ta lampe habituelle",
+  "Narrow and strong: reaches far": "Étroite et puissante : porte loin",
+  "Wide and soft: lights up around you": "Large et douce : éclaire autour de toi",
+  "Colored light": "Lumière colorée",
+  "Warm light that flickers like an old bulb": "Lumière chaude qui vacille comme une vieille ampoule",
+  "The colors keep changing": "Les couleurs changent sans cesse"
 }

@@ -30,6 +30,7 @@ namespace ZombieTag.Run
         Hud hud;
         MatchAudio sound;
         Light flashlight;
+        Lens lens;
         readonly List<CharacterView> views = new List<CharacterView>();
         readonly Dictionary<string, Transform> beams = new Dictionary<string, Transform>();
         readonly Dictionary<string, Vector3> waded = new Dictionary<string, Vector3>();
@@ -126,7 +127,6 @@ namespace ZombieTag.Run
 
             PostProcessing();
             vr = Settings.Vr;
-            flashlight = Flashlight(!XRRig.HeadsetActive ? rig.Head.transform : vr.LeftFlashlight ? rig.Left : rig.Right);
             vignette = new ComfortVignette(rig.Head.transform, (float)Settings.Data.Vr["vignetteStrength"]);
             filterTint = Filter();
 
@@ -141,7 +141,9 @@ namespace ZombieTag.Run
             foreach (var p in Engine.Players)
                 if (p != local) views.Add(new CharacterView(art, actors, data, p, markerMat));
 
-            body = new PlayerBody(art, data, actors, local, rig, markerMat);
+            body = new PlayerBody(art, data, actors, local, rig, markerMat, vr.LeftFlashlight);
+            lens = Lens.Fitted(data.Flashlight, ProfileStore.Current);
+            flashlight = Flashlight(body.Lens, lens);
             hud = new Hud(rig.Head);
             sound = new MatchAudio(rig.Head.transform, Level.SoundReach);
             Bind();
@@ -224,7 +226,40 @@ namespace ZombieTag.Run
         }
 
         /** Bones are posed after the animation has run. */
-        void LateUpdate() => body?.LateUpdate();
+        void LateUpdate()
+        {
+            body?.LateUpdate();
+            foreach (var view in views) view.LateUpdate();
+        }
+
+        /** Real light from the few nearest flashlights in sight; every survivor shows the flashlight itself. */
+        void Beams(EnginePlayer local)
+        {
+            const int Most = 3;
+            const float Reach = 9f;
+            var lit = 0;
+            foreach (var view in views.OrderBy(v => (v.Root.position - rig.Head.transform.position).sqrMagnitude))
+            {
+                var p = Engine.GetPlayer(view.Id);
+                var near = (view.Root.position - rig.Head.transform.position).magnitude < 22;
+                if (!view.HoldsTorch || !near || lit >= Most || !Engine.Grid.HasLineOfSight(local.X, local.Y, p.X, p.Y))
+                {
+                    view.Beam(0);
+                    continue;
+                }
+                lit++;
+                // Without shadows the light would pass through walls: end it at the first one ahead.
+                var tile = Engine.R.TILE;
+                var range = 0.5f;
+                while (range < Reach)
+                {
+                    var at = (range + 0.5f) / LevelBuilder.MetersPerTile * tile;
+                    if (!Engine.Grid.HasLineOfSight(p.X, p.Y, p.X + System.Math.Cos(p.Facing) * at, p.Y + System.Math.Sin(p.Facing) * at)) break;
+                    range += 0.5f;
+                }
+                view.Beam(range + 0.6f);
+            }
+        }
 
         void Turn()
         {
@@ -392,7 +427,7 @@ namespace ZombieTag.Run
                     else if (leftTrigger.WasPressedThisFrame() && OverShoulder(rig.Left)) right = false;
                     else return;
                 }
-                else if (stone.WasPressedThisFrame()) right = true;
+                else if (stone.WasPressedThisFrame()) right = vr.LeftFlashlight;
                 else return;
                 if (!Engine.CanThrowStone(local)) return;
                 stoneRight = right;
@@ -403,7 +438,7 @@ namespace ZombieTag.Run
                 heldStone.transform.SetParent(body.Palm(right), false);
                 // The model stands on its origin: bring its middle into the palm.
                 heldStone.transform.localPosition = PlayerBody.InPalm(right) + Vector3.down * 0.07f * StoneInHand;
-                body.DesktopRightHand(new Vector3(0.06f, 0.2f, -0.02f), Quaternion.Euler(-30, 0, 0));
+                body.DesktopHand(right, new Vector3(0.06f, 0.2f, -0.02f), Quaternion.Euler(-30, 0, 0));
                 swung = 0;
                 swing = new ThrowDetector();
                 Haptic(0.3f, 0.05f);
@@ -426,7 +461,7 @@ namespace ZombieTag.Run
             Destroy(heldStone); // not swung: it goes back on the belt
             heldStone = null;
             if (thrown) swung = SwingS;
-            else body.RestDesktopHand();
+            else body.RestDesktopHand(stoneRight);
         }
 
         const float SwingS = 0.25f, StoneInHand = 0.36f;
@@ -457,8 +492,8 @@ namespace ZombieTag.Run
             if (swung <= 0) return;
             swung -= Time.deltaTime;
             var k = 1 - Mathf.Max(0, swung) / SwingS;
-            body.DesktopRightHand(new Vector3(0.02f, 0.2f - 0.25f * k, 0.25f * Mathf.Sin(k * Mathf.PI)), Quaternion.Euler(-30 + 70 * k, 0, 0));
-            if (swung <= 0) body.RestDesktopHand();
+            body.DesktopHand(stoneRight, new Vector3(0.02f, 0.2f - 0.25f * k, 0.25f * Mathf.Sin(k * Mathf.PI)), Quaternion.Euler(-30 + 70 * k, 0, 0));
+            if (swung <= 0) body.RestDesktopHand(stoneRight);
         }
 
         void Throw(EnginePlayer local, double angle, Vector3 from)
@@ -756,6 +791,7 @@ namespace ZombieTag.Run
                 var p = Engine.GetPlayer(view.Id);
                 view.Update(Engine, p, local, Level.World(p.X, p.Y, 0.9f * Hop(p)), head, Time.deltaTime);
             }
+            Beams(local);
 
             var zombie = local.Role == Core.Role.Zombie;
             // The engine's vision radius becomes fog: what is farther than that fades into the dark.
@@ -766,7 +802,9 @@ namespace ZombieTag.Run
             if (sky != null) sky.SetColor("_Horizon", RenderSettings.fogColor);
             if (zombieGrade != null) zombieGrade.enabled = zombie;
             flashlight.enabled = !zombie;
-            flashlight.intensity = panel == null ? 14f : 1.5f; // at arm's length the full beam burns the task panel white
+            // At arm's length the full beam burns the task panel white.
+            lens.Shine(flashlight, panel == null ? 1f : 1.5f / lens.Intensity, Time.time);
+            body.ShowTorch(!zombie && (heldStone == null || stoneRight == vr.LeftFlashlight));
 
             Markers(local, now);
             Texts(local, now);
@@ -904,19 +942,13 @@ namespace ZombieTag.Run
             zombieGrade.enabled = false;
         }
 
-        static Light Flashlight(Transform parent)
+        static Light Flashlight(Transform parent, Lens lens)
         {
             var l = new GameObject("Flashlight").AddComponent<Light>();
             l.transform.SetParent(parent, false);
-            // The beam starts past the player's own hands, so it does not burn them white.
-            l.transform.localPosition = XRRig.HeadsetActive ? new Vector3(0.02f, 0, 0.12f) : new Vector3(0.12f, -0.15f, 0.5f);
             l.type = LightType.Spot;
-            l.color = new Color(1f, 0.95f, 0.82f);
-            l.range = 17f;
-            l.spotAngle = 62f;
-            l.innerSpotAngle = 20f;
-            l.intensity = 14f;
             l.shadows = LightShadows.Soft;
+            lens.Shine(l, 1, 0);
             return l;
         }
 

@@ -14,9 +14,9 @@ namespace ZombieTag.UI
 {
     public sealed class ShopScreen
     {
-        static readonly string[] TabIds = { "skins", "outfits", "abilities", "upgrades", "filters", "coins" };
-        static readonly string[] TabTitles = { "Skins", "Outfits", "Abilities", "Upgrades", "Zombie filters", "Medal shop" };
-        static readonly string[] TabIcons = { "tshirt-crew-outline", "hat-fedora", "flash-outline", "arrow-up-bold-circle-outline", "virus-outline", "medal-outline" };
+        static readonly string[] TabIds = { "skins", "outfits", "abilities", "upgrades", "filters", "lenses", "coins" };
+        static readonly string[] TabTitles = { "Skins", "Outfits", "Abilities", "Upgrades", "Zombie filters", "Flashlight", "Medal shop" };
+        static readonly string[] TabIcons = { "tshirt-crew-outline", "hat-fedora", "flash-outline", "arrow-up-bold-circle-outline", "virus-outline", "flashlight", "medal-outline" };
         static readonly string[] ShowIds = { "all", "coins", "medals", "owned" };
         static readonly string[] ShowTitles = { "All", "Coins", "Medals", "Owned" };
 
@@ -66,6 +66,7 @@ namespace ZombieTag.UI
                 case "abilities": Abilities(body); break;
                 case "upgrades": Upgrades(body); break;
                 case "filters": Filters(body); break;
+                case "lenses": LensShop(body); break; // VR only
                 case "coins": Medals(body); break;
                 default: Skins(body); break;
             }
@@ -328,6 +329,54 @@ namespace ZombieTag.UI
             var id = (string)s["id"];
             PriceButton(action, "featured", MedalPrice(s), true, 0, () => Apply(Logic.BuySkinWithMedals(Me, id), $"The {(string)s["name"]} skin is yours!"));
             info.Gap(4);
+        }
+
+        // ---- flashlight lenses (VR only) ----
+
+        /** The spot the lens throws on a wall: as wide, bright and colored as the lens. */
+        static void LensArt(VisualElement stage, JToken lens)
+        {
+            var wall = Box(stage).Size(132, 90).Round(14).Fill(Ink).Center();
+            wall.style.overflow = Overflow.Hidden;
+            var size = Mathf.Lerp(30, 118, Mathf.InverseLerp(28, 112, (float)lens["angle"]));
+            var bright = Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(7, 42, (float)lens["intensity"]));
+            var rainbow = (string)lens["effect"] == "cycle";
+            for (var ring = 0; ring < 6; ring++)
+            {
+                var across = size * (1f - ring * 0.14f);
+                var color = rainbow ? Color.HSVToRGB(ring / 6f, 0.7f, 1f) : Hex((string)lens["color"]);
+                color.a = Mathf.Clamp01((rainbow ? 0.55f : 0.16f + ring * 0.05f) * (0.5f + bright));
+                var circle = Box(wall).Size(across, across).Round(across / 2).Fill(color);
+                circle.style.position = Position.Absolute;
+                circle.style.left = (132 - across) / 2;
+                circle.style.top = (90 - across) / 2;
+            }
+        }
+
+        void LensShop(VisualElement body)
+        {
+            var all = Data.Flashlight["lenses"].ToList();
+            var fitted = (string)Lenses.Fitted(Data.Flashlight, Me)["id"];
+            var owned = all.Count(l => Lenses.Owns(Data.Flashlight, Me, (string)l["id"]));
+            var group = Group(body, (string)Data.Flashlight["title"], Gold, $"{owned}/{all.Count}");
+            Text(group, (string)Data.Flashlight["hint"], 13, 400, Dim);
+            var grid = Tiles(group);
+            foreach (var l in all)
+            {
+                var id = (string)l["id"];
+                Tile(TileCell(grid), (string)l["effect"] == "cycle" ? Theme("medal") : Hex((string)l["color"]), null, fitted == id,
+                    stage => LensArt(stage, l), (string)l["name"], (string)l["description"], action =>
+                    {
+                        var name = "item/" + id;
+                        if (Lenses.Owns(Data.Flashlight, Me, id))
+                            PushButton(action, name, fitted == id ? "Selected" : "Select", fitted == id ? Look.Dark : Look.Primary,
+                                fitted == id ? (Action)null : () => Change(p => p[Lenses.FittedKey] = id), true);
+                        else
+                            PriceButton(action, name, (int)l["price"], false, 0,
+                                () => Apply(Lenses.Buy(Data.Flashlight, Me, id), $"Bought {(string)l["name"]}", "🔦"));
+                    });
+            }
+            body.Gap(16);
         }
 
         // ---- outfits ----

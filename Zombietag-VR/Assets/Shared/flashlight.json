@@ -1,0 +1,130 @@
+{
+  "title": "Flashlight",
+  "hint": "A lens changes the light of your flashlight in the match.",
+  "defaultLens": "standard",
+  "lenses": [
+    {
+      "color": "#fff2d1",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 14,
+      "id": "standard",
+      "name": "Standard",
+      "description": "Your ordinary flashlight",
+      "price": 0
+    },
+    {
+      "id": "focus",
+      "name": "Focus",
+      "description": "Narrow and strong: reaches far",
+      "price": 300,
+      "color": "#f4f8ff",
+      "angle": 28,
+      "inner": 12,
+      "range": 30,
+      "intensity": 42
+    },
+    {
+      "id": "wide",
+      "name": "Wide",
+      "description": "Wide and soft: lights up around you",
+      "price": 250,
+      "color": "#fff2d1",
+      "angle": 112,
+      "inner": 60,
+      "range": 11,
+      "intensity": 7
+    },
+    {
+      "color": "#cfe6ff",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 14,
+      "id": "cold",
+      "name": "Cold white",
+      "description": "Colored light",
+      "price": 100
+    },
+    {
+      "color": "#ff4438",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 18,
+      "id": "red",
+      "name": "Red",
+      "description": "Colored light",
+      "price": 150
+    },
+    {
+      "color": "#52ff74",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 18,
+      "id": "green",
+      "name": "Green",
+      "description": "Colored light",
+      "price": 150
+    },
+    {
+      "color": "#4f9dff",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 18,
+      "id": "blue",
+      "name": "Blue",
+      "description": "Colored light",
+      "price": 150
+    },
+    {
+      "color": "#ffab2e",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 18,
+      "id": "amber",
+      "name": "Amber",
+      "description": "Colored light",
+      "price": 150
+    },
+    {
+      "color": "#9b55ff",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 18,
+      "id": "violet",
+      "name": "Violet",
+      "description": "Colored light",
+      "price": 250
+    },
+    {
+      "color": "#ffc37a",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 14,
+      "id": "oldbulb",
+      "name": "Old bulb",
+      "description": "Warm light that flickers like an old bulb",
+      "price": 200,
+      "effect": "flicker"
+    },
+    {
+      "color": "#fff2d1",
+      "angle": 62,
+      "inner": 20,
+      "range": 17,
+      "intensity": 18,
+      "id": "rainbow",
+      "name": "Rainbow",
+      "description": "The colors keep changing",
+      "price": 600,
+      "effect": "cycle"
+    }
+  ]
+}

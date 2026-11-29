@@ -9,6 +9,7 @@ import { ASCII_TO_TILE, BUILT_IN_MAPS, mapToAscii } from '../src/data/maps.ts';
 import { BUILT_IN_SKINS, DEFAULT_SKIN_ID, RARITY_COLORS, SKIN_ACCESSORIES, SKIN_COLOR_PALETTE, SKIN_POWERS, STARTER_SKINS } from '../src/data/skins.ts';
 import { STORIES } from '../src/data/stories.ts';
 import { VR_CHARACTER } from '../src/data/vrCharacter.ts';
+import { VR_FLASHLIGHT } from '../src/data/vrFlashlight.ts';
 import { VR_JUMP } from '../src/data/vrJump.ts';
 import { VR_SETTINGS } from '../src/data/vrSettings.ts';
 import { VR_ROWS } from '../src/data/vrStrings.ts';
@@ -127,6 +128,7 @@ export function buildVrData(): Record<string, string> {
     'stories.json': json({ stories: STORIES }),
     'character.json': json(VR_CHARACTER),
     'jump.json': json(VR_JUMP),
+    'flashlight.json': json(VR_FLASHLIGHT),
     'vr.json': json(VR_SETTINGS),
     'ui.json': json(buildVrUi()),
     // A fresh account. uid, name, email, creation time and the mission period are filled in by the game.

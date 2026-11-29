@@ -47,7 +47,7 @@ namespace ZombieTag.Run
                 var steps = new (string Press, string Shot)[]
                 {
                     ("Shop", "2a-shop"), ("shop/outfits", "2b-shop-outfits"), ("shop/abilities", "2c-shop-abilities"),
-                    ("shop/upgrades", "2d-shop-upgrades"), ("shop/filters", "2e-shop-filters"), ("shop/coins", "2f-shop-medals"),
+                    ("shop/upgrades", "2d-shop-upgrades"), ("shop/filters", "2e-shop-filters"), ("shop/lenses", "2e2-shop-flashlight"), ("shop/coins", "2f-shop-medals"),
                     ("shop/outfits", null), ("buy-first", "2g-shop-bought"), ("Skins", "2h-skins"), ("Profile", "2i-profile"),
                     ("tab/achievements", "2j-achievements"), ("tab/loadout", "2k-loadout"), ("Name", "2l-name"),
                     ("Settings", "1f-settings"), ("VR", "1g-settings-vr"), ("General", null), ("lang-he", "1h-settings-he"),
@@ -188,6 +188,11 @@ namespace ZombieTag.Run
                     survivor.Facing = Math.Atan2(local.Y - survivor.Y, local.X - survivor.X);
                     yield return new WaitForSeconds(0.8f);
                     yield return Shot("7b-survivor-close");
+                    // Their flashlight from the side: turned a quarter away.
+                    survivor.Facing += 1.1;
+                    yield return new WaitForSeconds(0.8f);
+                    yield return Shot("7b2-survivor-flashlight");
+                    survivor.Facing -= 1.1;
                     yield return FaceShot(survivor.Name, "7b-survivor-face");
 
                     // Bitten: down on the knees while frozen, then back on the feet as a zombie.
@@ -256,7 +261,17 @@ namespace ZombieTag.Run
                 Stand(open.X, open.Y, 5f);
                 match.Frozen = false; // the keys only act in a running match
                 yield return Frames(3);
-                // The player's own body and hands.
+                // The player's own body and hands, as a survivor with every zombie sent far away.
+                var exile = engine.Grid.TileCenter(3, 3);
+                foreach (var z in engine.Players.Where(p => p != local && p.Role == Role.Zombie))
+                {
+                    z.X = exile.X;
+                    z.Y = exile.Y;
+                }
+                local.Role = Role.Survivor;
+                local.InfectedAt = null;
+                yield return new WaitForSeconds(0.5f);
+                yield return Shot("hands-flashlight");
                 var eyes = Camera.main.transform;
                 var lookAhead = eyes.localRotation;
                 match.PreviewClench = 1;
