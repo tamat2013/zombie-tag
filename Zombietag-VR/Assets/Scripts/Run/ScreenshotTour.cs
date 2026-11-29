@@ -1,5 +1,6 @@
 // Screenshot tour for reviews and reference images: start the player with  -zt-shots <folder>
 // and it saves the menu, the role reveal, views from inside a running match and a top-down overview, then quits.
+// With  -zt-online -zt-firebase <emulator config>  it walks through the online lobby instead (never a real project).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -203,6 +204,65 @@ namespace ZombieTag.Run
                 ProfileStore.Reload();
             }
 
+            /** The online tab against the local emulators: a room is created, looked at, started and left. */
+            IEnumerator Online()
+            {
+                var args = Environment.GetCommandLineArgs();
+                var i = Array.IndexOf(args, "-zt-firebase");
+                if (i < 0 || i + 1 >= args.Length || !File.ReadAllText(args[i + 1]).Contains("emulatorHost"))
+                {
+                    Debug.LogError("[ScreenshotTour] The online tour only runs against the emulators.");
+                    yield break;
+                }
+                yield return Frames(60);
+                var menu = FindAnyObjectByType<MenuBootstrap>();
+                var session = PlayerPrefs.GetString("zt.session", "");
+                var saved = PlayerPrefs.GetString(ProfileStore.Key, "");
+                var language = Settings.Language;
+                Settings.Language = "en";
+                menu.SignOut();
+                yield return Frames(15);
+                menu.PressByName("guest");
+                yield return new WaitForSeconds(4f);
+
+                IEnumerator Step(string press, string shot, float seconds = 0.5f)
+                {
+                    if (press != null) menu.PressByName(press);
+                    yield return new WaitForSeconds(seconds);
+                    if (shot != null) yield return Shot(shot);
+                }
+
+                yield return Step("Play now", null);
+                yield return Step("Continue to map select", null);
+                yield return Step("Continue to lobby", "o1-lobby-bots");
+                yield return Step("lobby/online", "o2-online", 3f);
+                yield return Step("Create room", "o3-room", 4f);
+                yield return Step("room/settings", "o4-room-settings");
+                yield return Step("bots/3", null, 2f);
+                yield return Step("room/players", "o5-room-players", 1f);
+                Settings.Language = "he";
+                menu.Redraw();
+                yield return Step(null, "o6-room-he");
+                yield return Step("Leave room", "o7-online-he", 3f);
+                Settings.Language = "en";
+                menu.Redraw();
+                yield return Step("field/join", null);
+                var keyboard = Keyboard.current;
+                foreach (var c in "zzzzz") InputSystem.QueueTextEvent(keyboard, c);
+                yield return Step(null, "o8-join-code", 1f);
+                yield return Step("online/join", "o9-join-wrong", 2f);
+                yield return Step("Create room", null, 4f);
+                yield return Step("Start match", "o10-started", 3f);
+                yield return Step("Back", null, 2f);
+
+                Settings.Language = language;
+                if (session.Length > 0) PlayerPrefs.SetString("zt.session", session);
+                else PlayerPrefs.DeleteKey("zt.session");
+                if (saved.Length > 0) PlayerPrefs.SetString(ProfileStore.Key, saved);
+                else PlayerPrefs.DeleteKey(ProfileStore.Key);
+                PlayerPrefs.Save();
+            }
+
             static void BuyFirstOutfit(MenuBootstrap menu)
             {
                 var id = (string)Settings.Data.Outfits["outfits"].First(o => ((int?)o["price"] ?? 0) > 0)["id"];
@@ -217,6 +277,12 @@ namespace ZombieTag.Run
             IEnumerator Start()
             {
                 Directory.CreateDirectory(dir);
+                if (Environment.GetCommandLineArgs().Contains("-zt-online"))
+                {
+                    yield return Online();
+                    Application.Quit();
+                    yield break;
+                }
                 yield return Frames(60);
                 var menu = FindAnyObjectByType<MenuBootstrap>();
                 var session = PlayerPrefs.GetString("zt.session", "");

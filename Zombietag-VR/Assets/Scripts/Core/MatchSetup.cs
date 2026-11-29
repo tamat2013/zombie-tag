@@ -48,9 +48,10 @@ namespace ZombieTag.Core
         }
 
         /** Random bots with distinct names and non-exclusive skins. */
-        public static List<RosterEntry> MakeBots(Rules r, int count, Func<double> rng)
+        public static List<RosterEntry> MakeBots(Rules r, int count, Func<double> rng, ICollection<string> taken = null)
         {
-            var names = JsMath.Shuffle(r.BotNames, rng);
+            var free = taken == null ? r.BotNames : r.BotNames.Where(n => !taken.Contains(n)).ToList();
+            var names = JsMath.Shuffle(free, rng);
             var skins = r.Data.Skins["skins"].Where(s => (string)s["rarity"] != "exclusive").ToList();
             var bots = new List<RosterEntry>();
             for (int i = 0; i < count; i++)

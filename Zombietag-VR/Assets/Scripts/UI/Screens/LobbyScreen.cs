@@ -1,5 +1,5 @@
 // The desktop lobby of the regular game (src/screens/LobbyScreen.tsx): the map and who is playing on one side, the
-// match setup on the other. Online rooms are not there yet.
+// match setup on the other. The online rooms are in OnlinePanel.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,8 +14,14 @@ using static ZombieTag.UI.Widgets;
 
 namespace ZombieTag.UI
 {
-    public sealed class LobbyScreen
+    /** What the setting tiles choose: of a match against bots, or of an online room. */
+    public sealed class LobbySetup
     {
+        public string Difficulty = "normal";
+        public int BotCount = (int)Settings.Data.Num("DEFAULT_BOT_COUNT");
+        public int Minutes = (int)(Settings.Data.Num("CLASSIC_DURATION_SEC") / 60);
+        public MatchRules Rules = MatchRules.From(Settings.Data.Constants["DEFAULT_RULES"]);
+
         sealed class Option
         {
             public string Key, Label;
@@ -24,23 +30,129 @@ namespace ZombieTag.UI
             public Action Pick;
         }
 
+        /** The setting tiles of the regular game: a knockout only lets the bot level be chosen. */
+        public static void Tiles(IMenu menu, VisualElement column, LobbySetup s, bool knockout, string difficultyTitle,
+            Action changed = null)
+        {
+            const float gap = 12;
+            var data = Settings.Data.Lobby;
+            var grid = WrapGrid(column, gap).Top(12);
+            VisualElement Cell() => Widgets.Cell(grid, 230, 230, gap);
+            void Picked()
+            {
+                changed?.Invoke();
+                menu.Redraw();
+            }
+
+            if (!knockout)
+                Tile(Cell(), "robot-outline", "Bots", Theme("blue"), s.BotCount.ToString(),
+                    Numbers("bots", data["botCounts"], s.BotCount, n => s.BotCount = n, n => n.ToString()), Picked);
+            Tile(Cell(), "speedometer", difficultyTitle, Toxic, null,
+                data["difficulties"].Where(d => (string)d["id"] != "dummy").Select(d => new Option
+                {
+                    Key = "difficulty/" + (string)d["id"], Label = (string)d["label"], Active = (string)d["id"] == s.Difficulty,
+                    On = (string)d["id"] == "hard" ? Blood : Toxic, Pick = () => s.Difficulty = (string)d["id"],
+                }), Picked);
+            if (knockout) return;
+            var rules = s.Rules;
+            Tile(Cell(), "timer-outline", "Match length", Gold, $"{s.Minutes} min",
+                Numbers("minutes", data["classicMinutes"], s.Minutes, n => s.Minutes = n, n => n.ToString()), Picked);
+            Tile(Cell(), "virus-outline", "Starting zombies", Theme("zombie"), rules.Zombies == 0 ? "Auto" : rules.Zombies.ToString(),
+                Numbers("zombies", data["zombieCounts"], rules.Zombies, n => rules.Zombies = n, n => n == 0 ? "Auto" : n.ToString()),
+                Picked);
+            Tile(Cell(), "lock-open-outline", "Zombies released after", Theme("blue"), $"{rules.ReleaseDelaySec}s",
+                Numbers("release", data["releaseDelays"], rules.ReleaseDelaySec, n => rules.ReleaseDelaySec = n, n => $"{n}s"), Picked);
+            Tile(Cell(), "run-fast", "Zombie speed", Blood, null,
+                data["zombieSpeeds"].Select(speed => new Option
+                {
+                    Key = "speed/" + (string)speed["label"], Label = (string)speed["label"], Active = rules.ZombieSpeed == (double)speed["v"],
+                    On = (double)speed["v"] > 1 ? Blood : Toxic, Pick = () => rules.ZombieSpeed = (double)speed["v"],
+                }), Picked);
+            Tile(Cell(), "medical-bag", "Doctors", Theme("blue"), rules.Doctors == 0 ? "None" : rules.Doctors.ToString(),
+                Numbers("doctors", data["doctorCounts"], rules.Doctors, n => rules.Doctors = n, n => n == 0 ? "None" : n.ToString()),
+                Picked);
+            Tile(Cell(), "flash-outline", "Ability recharge", Theme("purple"), null, new[]
+            {
+                new Option { Key = "recharge/normal", Label = "Normal", Active = !rules.FastAbilities, Pick = () => rules.FastAbilities = false },
+                new Option { Key = "recharge/fast", Label = "2x faster", Active = rules.FastAbilities, Pick = () => rules.FastAbilities = true },
+            }, Picked);
+        }
+
+        static IEnumerable<Option> Numbers(string prefix, JToken values, int current, Action<int> pick, Func<int, string> label) =>
+            values.Select(v => (int)v).Select(n => new Option
+            {
+                Key = prefix + "/" + n, Label = label(n), Active = n == current, Pick = () => pick(n),
+            });
+
+        /** One setting: icon, title and current value on top, the options as a segmented bar below. */
+        static void Tile(VisualElement cell, string icon, string title, Color color, string value, IEnumerable<Option> options,
+            Action picked)
+        {
+            var tile = Box(cell).Fill(Panel).Round(Radius("lg")).Pad(12).Border(2, White(0.08f)).BorderBottom(5, White(0.08f));
+            tile.style.flexGrow = 1;
+            var head = Row(tile, Align.Center);
+            var badge = Box(head).Size(30, 30).Round(9).Fill(color).Center();
+            Icon(badge, icon, 18, Ink);
+            Text(head, title, 14, 900, null, false, false).Flex();
+            if (value != null) Text(head, value, 18, 900, color, false, false);
+            head.Gap(8);
+            var bar = Row(tile).Fill(BgAlt).Round(12).Pad(3).Top(10);
+            foreach (var option in options)
+            {
+                var chosen = option;
+                var segment = Box(bar).Round(9).Center().Button(chosen.Key, () =>
+                {
+                    chosen.Pick();
+                    picked();
+                });
+                segment.Flex();
+                segment.style.minHeight = 34;
+                if (chosen.Active) segment.Fill(chosen.On ?? color);
+                Text(segment, chosen.Label, 13, 800, chosen.Active ? Ink : Dim, true, false);
+            }
+            bar.Gap(3);
+        }
+    }
+
+    public sealed class LobbyScreen
+    {
         readonly IMenu menu;
         readonly Action start;
         string drawnStatus;
 
         /** The tournament this lobby is for; null for a classic match. */
         public readonly string TournamentId, MapId;
-        public string Difficulty { get; private set; } = "normal";
-        public int BotCount { get; private set; } = (int)Settings.Data.Num("DEFAULT_BOT_COUNT");
-        public int Minutes { get; private set; } = (int)(Settings.Data.Num("CLASSIC_DURATION_SEC") / 60);
-        public MatchRules Rules { get; } = MatchRules.From(Settings.Data.Constants["DEFAULT_RULES"]);
+        readonly LobbySetup setup = new LobbySetup();
+        readonly Action<JObject> playing;
 
-        public LobbyScreen(IMenu menu, string tournamentId, string mapId, Action start)
+        public string Difficulty => setup.Difficulty;
+        public int BotCount => setup.BotCount;
+        public int Minutes => setup.Minutes;
+        public MatchRules Rules => setup.Rules;
+        /** The online tab, while it is the one shown. */
+        public OnlinePanel Online { get; private set; }
+
+        public LobbyScreen(IMenu menu, string tournamentId, string mapId, Action start, Action<JObject> playing = null)
         {
             this.menu = menu;
             TournamentId = tournamentId;
             MapId = mapId;
             this.start = start;
+            this.playing = playing;
+        }
+
+        void Pick(string tab)
+        {
+            if (tab == "online") Online ??= new OnlinePanel(menu, TournamentId, MapId, playing);
+            else Close();
+            menu.Redraw();
+        }
+
+        /** Leaving the lobby also leaves the online room. */
+        public void Close()
+        {
+            Online?.Close();
+            Online = null;
         }
 
         bool Knockout => TournamentId != null;
@@ -56,7 +168,8 @@ namespace ZombieTag.UI
         /** The tournament can start or end while the player waits here. */
         public void Tick()
         {
-            if (Knockout && drawnStatus != null && Status() != drawnStatus) menu.Redraw();
+            if (Online != null) Online.Tick();
+            else if (Knockout && drawnStatus != null && Status() != drawnStatus) menu.Redraw();
         }
 
         public void Build(VisualElement content, Action back)
@@ -64,10 +177,19 @@ namespace ZombieTag.UI
             Shell.Header(content, Knockout ? "Lobby · Tournament" : "Lobby · Classic", back);
             var split = Row(content);
             split.Flex();
-            Summary(Box(split).Size(320, -1));
+            var left = Box(split).Size(320, -1);
             var right = Box(split);
             right.Flex();
-            Setup(right);
+            if (RoomService.Available)
+                Tabs(left, "lobby", new[] { "bots", "online" }, new[] { T("Vs bots"), T("Online") },
+                    Online == null ? "bots" : "online", Pick, Toxic);
+            if (Online != null) Online.Build(left, right, Summary);
+            else
+            {
+                Summary(Box(left));
+                left.Gap(10);
+                Setup(right);
+            }
             split.Gap(28);
         }
 
@@ -112,7 +234,7 @@ namespace ZombieTag.UI
         void Setup(VisualElement column)
         {
             if (Knockout) KnockoutNote(column);
-            Tiles(column);
+            LobbySetup.Tiles(menu, column, setup, Knockout, "Difficulty");
             Box(column).Flex();
             if (Knockout) drawnStatus = Status();
             var open = !Knockout || drawnStatus == "live";
@@ -133,79 +255,6 @@ namespace ZombieTag.UI
             head.Gap(8);
             Text(note, $"{size} players, half zombies and half survivors. You advance only if the team you started on wins (even if you got infected along the way). Quarter-final → Semi-final → a 2-player Final. The champion wins the big prize!", 14, 400, Dim);
             Text(note, $"{minutes} min per round · faster survivors · slower zombies", 14, 400, Dim).Top(8);
-        }
-
-        /** The setting tiles of the regular game: a knockout only lets the bot level be chosen. */
-        void Tiles(VisualElement column)
-        {
-            const float gap = 12;
-            var data = Settings.Data.Lobby;
-            var grid = WrapGrid(column, gap).Top(12);
-            VisualElement Cell() => Widgets.Cell(grid, 230, 230, gap);
-
-            if (!Knockout)
-                Tile(Cell(), "robot-outline", "Bots", Theme("blue"), BotCount.ToString(),
-                    Numbers("bots", data["botCounts"], BotCount, n => BotCount = n, n => n.ToString()));
-            Tile(Cell(), "speedometer", "Difficulty", Toxic, null,
-                data["difficulties"].Where(d => (string)d["id"] != "dummy").Select(d => new Option
-                {
-                    Key = "difficulty/" + (string)d["id"], Label = (string)d["label"], Active = (string)d["id"] == Difficulty,
-                    On = (string)d["id"] == "hard" ? Blood : Toxic, Pick = () => Difficulty = (string)d["id"],
-                }));
-            if (Knockout) return;
-            Tile(Cell(), "timer-outline", "Match length", Gold, $"{Minutes} min",
-                Numbers("minutes", data["classicMinutes"], Minutes, n => Minutes = n, n => n.ToString()));
-            Tile(Cell(), "virus-outline", "Starting zombies", Theme("zombie"), Rules.Zombies == 0 ? "Auto" : Rules.Zombies.ToString(),
-                Numbers("zombies", data["zombieCounts"], Rules.Zombies, n => Rules.Zombies = n, n => n == 0 ? "Auto" : n.ToString()));
-            Tile(Cell(), "lock-open-outline", "Zombies released after", Theme("blue"), $"{Rules.ReleaseDelaySec}s",
-                Numbers("release", data["releaseDelays"], Rules.ReleaseDelaySec, n => Rules.ReleaseDelaySec = n, n => $"{n}s"));
-            Tile(Cell(), "run-fast", "Zombie speed", Blood, null,
-                data["zombieSpeeds"].Select(speed => new Option
-                {
-                    Key = "speed/" + (string)speed["label"], Label = (string)speed["label"], Active = Rules.ZombieSpeed == (double)speed["v"],
-                    On = (double)speed["v"] > 1 ? Blood : Toxic, Pick = () => Rules.ZombieSpeed = (double)speed["v"],
-                }));
-            Tile(Cell(), "medical-bag", "Doctors", Theme("blue"), Rules.Doctors == 0 ? "None" : Rules.Doctors.ToString(),
-                Numbers("doctors", data["doctorCounts"], Rules.Doctors, n => Rules.Doctors = n, n => n == 0 ? "None" : n.ToString()));
-            Tile(Cell(), "flash-outline", "Ability recharge", Theme("purple"), null, new[]
-            {
-                new Option { Key = "recharge/normal", Label = "Normal", Active = !Rules.FastAbilities, Pick = () => Rules.FastAbilities = false },
-                new Option { Key = "recharge/fast", Label = "2x faster", Active = Rules.FastAbilities, Pick = () => Rules.FastAbilities = true },
-            });
-        }
-
-        static IEnumerable<Option> Numbers(string prefix, JToken values, int current, Action<int> pick, Func<int, string> label) =>
-            values.Select(v => (int)v).Select(n => new Option
-            {
-                Key = prefix + "/" + n, Label = label(n), Active = n == current, Pick = () => pick(n),
-            });
-
-        /** One setting: icon, title and current value on top, the options as a segmented bar below. */
-        void Tile(VisualElement cell, string icon, string title, Color color, string value, IEnumerable<Option> options)
-        {
-            var tile = Box(cell).Fill(Panel).Round(Radius("lg")).Pad(12).Border(2, White(0.08f)).BorderBottom(5, White(0.08f));
-            tile.style.flexGrow = 1;
-            var head = Row(tile, Align.Center);
-            var badge = Box(head).Size(30, 30).Round(9).Fill(color).Center();
-            Icon(badge, icon, 18, Ink);
-            Text(head, title, 14, 900, null, false, false).Flex();
-            if (value != null) Text(head, value, 18, 900, color, false, false);
-            head.Gap(8);
-            var bar = Row(tile).Fill(BgAlt).Round(12).Pad(3).Top(10);
-            foreach (var option in options)
-            {
-                var chosen = option;
-                var segment = Box(bar).Round(9).Center().Button(chosen.Key, () =>
-                {
-                    chosen.Pick();
-                    menu.Redraw();
-                });
-                segment.Flex();
-                segment.style.minHeight = 34;
-                if (chosen.Active) segment.Fill(chosen.On ?? color);
-                Text(segment, chosen.Label, 13, 800, chosen.Active ? Ink : Dim, true, false);
-            }
-            bar.Gap(3);
         }
 
         void Start()

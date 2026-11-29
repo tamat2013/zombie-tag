@@ -150,6 +150,29 @@ namespace ZombieTag.Services
                 : reply.Body["items"].Select(i => i["document"] as JObject).Where(d => d != null).Select(CloudData.Read).ToList();
         }
 
+        /** At most `limit` documents whose text `field` is one of `values`, or null when that could not be asked. */
+        public static async Task<List<JObject>> WhereIn(string collection, string field, IEnumerable<string> values, int limit, string idToken)
+        {
+            var query = Query(collection);
+            query["where"] = new JObject
+            {
+                ["fieldFilter"] = new JObject
+                {
+                    ["field"] = new JObject { ["fieldPath"] = field },
+                    ["op"] = "IN",
+                    ["value"] = new JObject
+                    {
+                        ["arrayValue"] = new JObject { ["values"] = new JArray(values.Select(v => new JObject { ["stringValue"] = v })) },
+                    },
+                },
+            };
+            query["limit"] = limit;
+            var reply = await Post(":runQuery", new JObject { ["structuredQuery"] = query }, idToken);
+            return !reply.Ok || reply.Body?["items"] == null
+                ? null
+                : reply.Body["items"].Select(i => i["document"] as JObject).Where(d => d != null).Select(CloudData.Read).ToList();
+        }
+
         /** How many documents have a higher `field` than `value`; -1 when that could not be asked. */
         public static async Task<long> CountAbove(string collection, string field, long value, string idToken)
         {

@@ -38,7 +38,7 @@ namespace ZombieTag.UI
         TouchScreenKeyboard headsetKeys;
         Page page = Page.Home;
         bool vrTab, stickHeld, editingCharacter;
-        AuthScreen.Field keysFor;
+        string keysFor;
         LineRenderer beam;
         InputAction press, point, trigger, up, down, left, right, back, leftStick, rightStick;
 
@@ -146,7 +146,7 @@ namespace ZombieTag.UI
             results = null;
             board = null;
             tournaments = null;
-            lobby = null;
+            CloseLobby();
             if (next != Page.Results) MatchChoice.Finished = null;
             flow = null;
             resume = null;
@@ -189,9 +189,15 @@ namespace ZombieTag.UI
         public void ChooseMap()
         {
             page = Page.MapSelect;
-            lobby = null;
+            CloseLobby();
             maps = new MapSelectScreen(this, flow == "tournament");
             Show(null);
+        }
+
+        void CloseLobby()
+        {
+            lobby?.Close();
+            lobby = null;
         }
 
         void PlayTournament(string id)
@@ -351,17 +357,19 @@ namespace ZombieTag.UI
                 home.Build(content, () => StartFlow("classic"), () => Open(Page.Leaderboard), () => Open(Page.Tournaments));
                 first = "Play now";
             }
-            scroller = content.Children().Select(c => c.userData).OfType<Scroller>().FirstOrDefault();
+            scroller = content.Query<VisualElement>().Where(e => e.userData is Scroller).First()?.userData as Scroller;
             panel.Select(panel.Find(keep ?? first) ?? panel.Find(first) ?? panel.Find("Back"));
         }
 
         public void Redraw() => Show(panel.Selected?.name);
 
-        // ---- typing the player's name ----
+        // ---- typing: the player's name, the sign in form, a room code or a friend ----
 
-        bool Typing => profile?.Editing != null || auth != null && auth.Editing != AuthScreen.Field.None;
+        OnlinePanel Online => lobby?.Online;
 
-        string Typed => profile?.Editing ?? auth.Value;
+        bool Typing => profile?.Editing != null || Online?.Editing != null || auth != null && auth.Editing != AuthScreen.Field.None;
+
+        string Typed => profile?.Editing ?? Online?.Value ?? auth.Value;
 
         void TypedOnKeyboard(char c)
         {
@@ -373,18 +381,21 @@ namespace ZombieTag.UI
         void Type(string text)
         {
             if (profile?.Editing != null) profile.Type(text);
+            else if (Online?.Editing != null) Online.Type(text);
             else auth.Type(text);
         }
 
         void FinishTyping()
         {
             if (profile?.Editing != null) profile.SaveName();
+            else if (Online?.Editing != null) Online.Done();
             else auth.Done();
         }
 
         void CancelTyping()
         {
             if (profile?.Editing != null) profile.CancelEditing();
+            else if (Online?.Editing != null) Online.Stop();
             else auth.Stop();
         }
 
@@ -392,15 +403,16 @@ namespace ZombieTag.UI
         void UpdateTyping()
         {
             var field = auth?.Editing ?? AuthScreen.Field.None;
+            var target = Online?.Editing ?? field.ToString();
             if (XRRig.HeadsetActive && TouchScreenKeyboard.isSupported)
             {
-                if (headsetKeys != null && keysFor != field) CloseKeys(); // another field was pointed at
+                if (headsetKeys != null && keysFor != target) CloseKeys(); // another field was pointed at
                 if (headsetKeys == null)
                 {
-                    keysFor = field;
+                    keysFor = target;
                     var kind = field == AuthScreen.Field.Email ? TouchScreenKeyboardType.EmailAddress : TouchScreenKeyboardType.Default;
                     headsetKeys = TouchScreenKeyboard.Open(Typed, kind, false, false, field == AuthScreen.Field.Password, false, "",
-                        profile?.Editing != null ? ProfileScreen.NameLength : 0);
+                        profile?.Editing != null ? ProfileScreen.NameLength : Online?.Editing != null ? Online.MaxLength : 0);
                 }
                 var status = headsetKeys.status;
                 if (status == TouchScreenKeyboard.Status.Visible) Type(headsetKeys.text);
@@ -547,6 +559,7 @@ namespace ZombieTag.UI
             ProfileStore.Loaded -= ProfileArrived;
             CloseKeys();
             editor?.Close();
+            CloseLobby();
             foreach (var a in new[] { press, point, trigger, up, down, left, right, back, leftStick, rightStick }) a?.Dispose();
         }
     }
