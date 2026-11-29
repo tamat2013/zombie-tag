@@ -2,6 +2,7 @@
 // and it saves the menu, the role reveal, views from inside a running match and a top-down overview, then quits.
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -400,6 +401,36 @@ namespace ZombieTag.Run
                     yield return new WaitForSeconds(1.5f);
                     Debug.Log($"[ScreenshotTour] Map {match.Engine.Grid.Map.Id}: {match.Engine.Stations.Count} tasks, {match.Engine.Grid.Obstacles.Count} pieces of furniture");
                     yield return Shot("10-map-" + id);
+                    if (id != "mall") continue;
+
+                    // The mall's own art: a row of shops, a stall of boxes and some of what stands around.
+                    var grid = match.Engine.Grid;
+                    double tile = match.Engine.R.TILE;
+                    var views = new List<(string Name, double X, double Y, float Meters)>();
+                    for (int y = 1; y < grid.Map.Height - 4 && views.Count == 0; y++)
+                        for (int x = 4; x < grid.Map.Width - 4 && views.Count == 0; x++)
+                        {
+                            var shops = true;
+                            for (int i = -2; i <= 2; i++)
+                                shops &= grid.TileAt(x + i, y - 1) == T.WALL && grid.TileAt(x + i, y) == T.FLOOR
+                                    && grid.TileAt(x + i, y + 3) == T.FLOOR;
+                            if (shops) views.Add(("shops", (x + 0.5) * tile, (y + 0.3) * tile, 4.2f));
+                        }
+                    for (int y = 0; y < grid.Map.Height && views.Count < 2; y++)
+                        for (int x = 0; x < grid.Map.Width && views.Count < 2; x++)
+                            if (grid.TileAt(x, y) == T.CRATE) views.Add(("boxes", (x + 0.5) * tile, (y + 0.5) * tile, 3.2f));
+                    var pieces = grid.Obstacles;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var piece = pieces[(i * pieces.Count / 4 + 3) % pieces.Count];
+                        views.Add(("prop" + i, (piece.MinX + piece.MaxX) / 2, (piece.MinY + piece.MaxY) / 2, 2.4f));
+                    }
+                    foreach (var view in views)
+                    {
+                        Stand(view.X, view.Y, view.Meters);
+                        yield return new WaitForSeconds(0.8f);
+                        yield return Shot("10-mall-" + view.Name);
+                    }
                 }
                 MatchChoice.MapId = "hospital";
 

@@ -1,8 +1,10 @@
 # Exports every .blend in Art/Blender to Assets/Art (the only way exported files are produced):
 #   blender --background --python Tools/blender_export.py
+# Name .blend files after "--" to export only their models (textures are always copied): ... -- mall_props.blend
 # Each collection named "export:<name>" becomes Assets/Art/Models/<name>.fbx; textures are copied as they are.
 import os
 import shutil
+import sys
 
 import bpy
 
@@ -28,8 +30,9 @@ def export_collection(col, path):
 def main():
     os.makedirs(MODELS, exist_ok=True)
     os.makedirs(TEXTURES, exist_ok=True)
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     for file in sorted(os.listdir(SOURCES)):
-        if not file.endswith(".blend"):
+        if not file.endswith(".blend") or only and file not in only:
             continue
         bpy.ops.wm.open_mainfile(filepath=os.path.join(SOURCES, file))
         for col in bpy.data.collections:

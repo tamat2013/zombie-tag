@@ -1,5 +1,5 @@
 // Builds the 3D level of a map from its tiles: textured walls, floor and ceiling, crates, task consoles, the
-// hospital decorations and the ceiling lamps. The furniture is solid too (Grid.AddObstacle).
+// decorations of the map's theme and the ceiling lamps. The furniture is solid too (Grid.AddObstacle).
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -23,8 +23,46 @@ namespace ZombieTag.Run
             public float Seed;
         }
 
+        /** What a map is dressed as. */
+        sealed class Theme
+        {
+            public string Wall, Floor, Ceiling, Crate, Console, Litter;
+            public Color Lamp;
+            // How far what covers the walls stands out of them, in meters.
+            public float Relief;
+            public bool Mall;
+            // Model name and how far its middle stands from the wall (half its depth).
+            public (string Model, float Depth)[] Furniture;
+        }
+
+        static readonly Theme Hospital = new Theme
+        {
+            Wall = "Wall", Floor = "Floor", Ceiling = "Ceiling", Crate = "crate", Console = "console", Litter = "debris",
+            Lamp = new Color(0.8f, 0.9f, 1f),
+            Furniture = new[]
+            {
+                ("bed", 0.36f), ("bed", 0.36f), ("gurney", 0.31f), ("cabinet", 0.2f), ("cabinet", 0.2f), ("locker", 0.24f),
+                ("bench", 0.22f), ("iv_stand", 0.3f), ("bin", 0.24f), ("wheelchair", 0.42f),
+            },
+        };
+
+        static readonly Theme DeadMall = new Theme
+        {
+            Wall = "MallWall", Floor = "MallFloor", Ceiling = "MallCeiling", Crate = "mall_stock", Console = "mall_kiosk",
+            Litter = "mall_litter", Lamp = new Color(1f, 0.9f, 0.76f), Relief = 0.17f, Mall = true,
+            Furniture = new[]
+            {
+                ("mall_cart", 0.33f), ("mall_cart", 0.33f), ("mall_mannequin", 0.24f), ("mall_rack", 0.27f),
+                ("mall_rack", 0.27f), ("mall_vending", 0.26f), ("mall_planter", 0.35f), ("mall_bench", 0.28f),
+                ("mall_table", 0.31f), ("bin", 0.24f),
+            },
+        };
+
+        static readonly string[] Shops = { "fashion", "toys", "cafe", "shoes", "books", "games" };
+
         public Transform Root;
         public Transform Ceiling;
+        readonly Theme theme;
         readonly ArtLibrary art;
         readonly Grid grid;
         readonly GameMap map;
@@ -55,6 +93,7 @@ namespace ZombieTag.Run
             this.art = art;
             this.grid = grid;
             this.map = map;
+            theme = map.Id == "mall" ? DeadMall : Hospital;
             // Seeded by the map name so a map looks the same every time.
             int seed = 17;
             foreach (var c in map.Id) seed = unchecked(seed * 31 + c);
@@ -85,11 +124,16 @@ namespace ZombieTag.Run
             int tx = Mathf.FloorToInt(p.x / MetersPerTile), ty = Mathf.FloorToInt(p.z / MetersPerTile);
             var tile = grid.TileAt(tx, ty);
             if (tile == T.WALL) return true;
+            var relief = theme.Relief;
+            if (relief > 0 && (Wall(Tile(p.x - relief), ty) || Wall(Tile(p.x + relief), ty)
+                || Wall(tx, Tile(p.z - relief)) || Wall(tx, Tile(p.z + relief)))) return true;
             if (tile != T.CRATE && tile != T.TASK) return false;
             float half = tile == T.CRATE ? 0.65f : 0.42f, high = tile == T.CRATE ? 1.35f : 1.55f;
             var middle = Center(tx, ty);
             return p.y < high && Mathf.Abs(p.x - middle.x) < half && Mathf.Abs(p.z - middle.z) < half;
         }
+
+        static int Tile(float meters) => Mathf.FloorToInt(meters / MetersPerTile);
 
         /** How far a sound travels from `from` toward `direction` before something stops it, up to `max` meters. */
         public float SoundReach(Vector3 from, Vector3 direction, float max)
@@ -141,9 +185,9 @@ namespace ZombieTag.Run
                 else { ty += sy; ny += dy; }
                 if (!Wall(tx, ty)) continue;
 
-                point = viewer + way * travelled;
-                point.y = 1.35f;
                 normal = acrossX ? new Vector3(-sx, 0, 0) : new Vector3(0, 0, -sy);
+                point = viewer + way * travelled + normal * theme.Relief; // in front of what covers the wall
+                point.y = 1.35f;
                 // Where the wall does not go on to the side, pull the point in from its end.
                 const float margin = 0.62f;
                 if (acrossX)
@@ -180,7 +224,8 @@ namespace ZombieTag.Run
             Objects();
             sludge = new Sludge(art, grid, map, Root, props);
             Decorations();
-            WallDamage();
+            if (theme.Mall) { ShopFronts(); Banners(); }
+            else WallDamage();
             Lamps();
             StaticBatchingUtility.Combine(props.gameObject);
         }
@@ -206,9 +251,9 @@ namespace ZombieTag.Run
                             if (Wall(x + 1, y)) walls.Quad(new Vector3(x1, 0, z1), new Vector3(x1, h, z1), new Vector3(x1, h, z0), new Vector3(x1, 0, z0));
                             if (Wall(x - 1, y)) walls.Quad(new Vector3(x0, 0, z0), new Vector3(x0, h, z0), new Vector3(x0, h, z1), new Vector3(x0, 0, z1));
                         }
-                    MeshObject("Walls", walls, "Wall", Root);
-                    MeshObject("Floor", floor, "Floor", Root);
-                    MeshObject("Ceiling", ceiling, "Ceiling", Ceiling);
+                    MeshObject("Walls", walls, theme.Wall, Root);
+                    MeshObject("Floor", floor, theme.Floor, Root);
+                    MeshObject("Ceiling", ceiling, theme.Ceiling, Ceiling);
                 }
         }
 
@@ -238,14 +283,14 @@ namespace ZombieTag.Run
                 for (int x = 0; x < map.Width; x++)
                 {
                     var code = grid.TileAt(x, y);
-                    if (code == T.CRATE) art.Spawn("crate", props, Center(x, y), 90 * rng.Next(4));
+                    if (code == T.CRATE) art.Spawn(theme.Crate, props, Center(x, y), 90 * rng.Next(4));
                 }
 
             foreach (var station in grid.TaskStations())
             {
                 var yaw = OpenSideYaw(station.Tx, station.Ty);
                 var pos = Center(station.Tx, station.Ty);
-                art.Spawn("console", props, pos, yaw);
+                art.Spawn(theme.Console, props, pos, yaw);
                 var screen = art.Spawn("console_screen", Root, pos, yaw);
                 var r = screen.GetComponentInChildren<Renderer>();
                 if (r != null) screens[station.Index] = r;
@@ -284,13 +329,6 @@ namespace ZombieTag.Run
 
         // ---- Decorations -----------------------------------------------------------------------------
 
-        // Model name and how far its middle stands from the wall (half its depth).
-        static readonly (string Model, float Depth)[] WallProps =
-        {
-            ("bed", 0.36f), ("bed", 0.36f), ("gurney", 0.31f), ("cabinet", 0.2f), ("cabinet", 0.2f), ("locker", 0.24f),
-            ("bench", 0.22f), ("iv_stand", 0.3f), ("bin", 0.24f), ("wheelchair", 0.42f),
-        };
-
         void Decorations()
         {
             var keepClear = new HashSet<(int, int)>();
@@ -321,14 +359,14 @@ namespace ZombieTag.Run
                         var yaw = Quaternion.LookRotation(away).eulerAngles.y;
                         if (!narrow && !keepClear.Contains((x, y)) && rng.NextDouble() < 0.28)
                         {
-                            var (model, depth) = WallProps[rng.Next(WallProps.Length)];
-                            Block(art.Spawn(model, props, onWall + away * depth, yaw));
+                            var (model, depth) = theme.Furniture[rng.Next(theme.Furniture.Length)];
+                            Block(art.Spawn(model, props, onWall + away * (depth + theme.Relief), yaw));
                         }
-                        if ((dy != 0 ? y % 7 == 1 || y % 7 == 5 : x % 7 == 1) || rng.NextDouble() < 0.12)
+                        if (!theme.Mall && ((dy != 0 ? y % 7 == 1 || y % 7 == 5 : x % 7 == 1) || rng.NextDouble() < 0.12))
                             art.Spawn("pipes", props, onWall, yaw);
                     }
 
-                    if (rng.NextDouble() < 0.045) art.Spawn("debris", props, Center(x, y), rng.Next(360));
+                    if (rng.NextDouble() < 0.045) art.Spawn(theme.Litter, props, Center(x, y), rng.Next(360));
                     if (rng.NextDouble() < 0.05)
                     {
                         var jitter = new Vector3((float)rng.NextDouble() - 0.5f, 0, (float)rng.NextDouble() - 0.5f);
@@ -387,6 +425,51 @@ namespace ZombieTag.Run
                 }
         }
 
+        // ---- The mall --------------------------------------------------------------------------------
+
+        /** Every wall is a row of shops: a column, two display windows and a shutter, with the shop's name. */
+        void ShopFronts()
+        {
+            var sides = new[] { (0, -1), (0, 1), (-1, 0), (1, 0) };
+            for (int y = 0; y < map.Height; y++)
+                for (int x = 0; x < map.Width; x++)
+                {
+                    if (Wall(x, y)) continue;
+                    foreach (var (dx, dy) in sides)
+                    {
+                        if (!Wall(x + dx, y + dy)) continue;
+                        var away = new Vector3(-dx, 0, -dy);
+                        var onWall = Center(x, y) - away * (MetersPerTile / 2);
+                        var yaw = Quaternion.LookRotation(away).eulerAngles.y;
+                        // Counted along the wall, so neighbouring tiles make one shop.
+                        int along = dy != 0 ? x : y, line = dy != 0 ? y : x;
+                        var part = along % 4;
+                        // Which window: whole shops differ from their neighbours, and now and then one is boarded up.
+                        var shop = along / 4 + line * 2 + dx + 1;
+                        var window = (shop * 3 + part) % 5 == 0 ? "mall_window_boards"
+                            : (shop + part) % 2 == 0 ? "mall_window" : "mall_window_b";
+                        art.Spawn(part == 0 ? "mall_pillar" : part == 3 ? "mall_shutter" : window, props, onWall, yaw);
+                        if (part == 1 || part == 3 && (along / 4 + line) % 3 == 0)
+                            art.Spawn("mall_sign_" + Shops[(along / 4 * 5 + line * 3 + dx + dy + 2) % Shops.Length],
+                                props, onWall, yaw);
+                    }
+                }
+        }
+
+        /** Sale banners over the open halls, between the lamps. */
+        void Banners()
+        {
+            for (int y = 2; y < map.Height - 2; y++)
+                for (int x = 2; x < map.Width - 2; x++)
+                {
+                    if (x % 6 != 1 || y % 7 != 5 || x % 5 == 3 && y % 5 == 3) continue;
+                    var open = true;
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -1; dx <= 1; dx++) open &= !Wall(x + dx, y + dy);
+                    if (open) art.Spawn("mall_banner", props, Center(x, y, WallHeight), (x + y) % 2 * 90);
+                }
+        }
+
         // ---- Lamps -----------------------------------------------------------------------------------
 
         void Lamps()
@@ -415,7 +498,7 @@ namespace ZombieTag.Run
                         l.transform.SetParent(body.transform, false);
                         l.transform.localPosition = new Vector3(0, -0.4f, 0);
                         l.type = LightType.Point;
-                        l.color = new Color(0.8f, 0.9f, 1f);
+                        l.color = theme.Lamp;
                         l.range = 7.5f;
                         l.intensity = 4.5f;
                         l.shadows = LightShadows.None;

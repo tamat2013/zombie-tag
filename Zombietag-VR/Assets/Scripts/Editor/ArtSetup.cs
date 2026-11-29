@@ -107,8 +107,41 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("Brick", new Color(0.55f, 0.22f, 0.15f), 0.08f, 0, "grime"));
             lib.materials.Add(Lit("TileShard", new Color(0.55f, 0.7f, 0.66f), 0.4f, 0, "grime"));
 
+            Mall(lib);
+
             lib.post = PostProfile();
             EditorUtility.SetDirty(lib);
+        }
+
+        /** The Dead Mall theme (Tools/blender_make_mall.py). */
+        static void Mall(ArtLibrary lib)
+        {
+            lib.materials.Add(Lit("MallWall", Color.white, 0.2f, 0, "mall_wall"));
+            lib.materials.Add(Lit("MallFloor", Color.white, 0.62f, 0, "mall_floor"));
+            lib.materials.Add(Lit("MallCeiling", new Color(0.8f, 0.8f, 0.8f), 0.05f, 0, "mall_ceiling"));
+            lib.materials.Add(Lit("MallStone", new Color(0.62f, 0.56f, 0.46f), 0.25f, 0, "mall_stone"));
+            lib.materials.Add(Lit("MallTrim", new Color(0.22f, 0.18f, 0.15f), 0.4f, 0.1f, "mall_stone"));
+            lib.materials.Add(Lit("ShopGlass", new Color(0.12f, 0.2f, 0.23f), 0.95f, 0.3f, null));
+            lib.materials.Add(Lit("ShopDark", new Color(0.012f, 0.012f, 0.014f), 0.1f, 0, null));
+            lib.materials.Add(Lit("Shutter", new Color(0.55f, 0.57f, 0.58f), 0.45f, 0.65f, "metal"));
+            lib.materials.Add(Lit("Chrome", new Color(0.78f, 0.8f, 0.82f), 0.75f, 0.9f, null));
+            lib.materials.Add(Lit("Mannequin", new Color(0.74f, 0.65f, 0.54f), 0.55f, 0, null));
+            lib.materials.Add(Lit("Cardboard", new Color(0.6f, 0.42f, 0.22f), 0.05f, 0, "mall_stone"));
+            lib.materials.Add(Lit("Tape", new Color(0.62f, 0.5f, 0.28f), 0.6f, 0, null));
+            lib.materials.Add(Lit("ClothRed", new Color(0.55f, 0.06f, 0.08f), 0.08f, 0, "fabric"));
+            lib.materials.Add(Lit("ClothBlue", new Color(0.08f, 0.18f, 0.42f), 0.08f, 0, "fabric"));
+            lib.materials.Add(Lit("ClothCream", new Color(0.75f, 0.69f, 0.55f), 0.08f, 0, "fabric"));
+            lib.materials.Add(Lit("Soil", new Color(0.09f, 0.06f, 0.035f), 0.02f, 0, null));
+            lib.materials.Add(Lit("DryLeaf", new Color(0.36f, 0.25f, 0.07f), 0.1f, 0, null));
+            lib.materials.Add(Lit("SignBoard", new Color(0.03f, 0.025f, 0.035f), 0.35f, 0, null));
+            lib.materials.Add(Lit("Crack", new Color(0.7f, 0.82f, 0.86f), 0.8f, 0, null));
+            lib.materials.Add(Lit("VendBody", new Color(0.4f, 0.03f, 0.045f), 0.55f, 0.2f, "metal"));
+            lib.materials.Add(Glow("VendGlow", new Color(0.3f, 0.45f, 0.55f), new Color(0.35f, 0.6f, 0.75f), null));
+            lib.materials.Add(Glow("NeonPink", new Color(0.8f, 0.1f, 0.4f), new Color(1.7f, 0.15f, 0.8f), null));
+            lib.materials.Add(Glow("NeonBlue", new Color(0.1f, 0.5f, 0.8f), new Color(0.15f, 0.95f, 1.7f), null));
+            lib.materials.Add(Glow("NeonYellow", new Color(0.8f, 0.6f, 0.08f), new Color(1.6f, 1.1f, 0.1f), null));
+            lib.materials.Add(Glow("NeonRed", new Color(0.8f, 0.07f, 0.04f), new Color(1.8f, 0.14f, 0.08f), null));
+            lib.materials.Add(Lit("NeonOff", new Color(0.16f, 0.15f, 0.16f), 0.6f, 0, null));
         }
 
         static void ImportTextures()
