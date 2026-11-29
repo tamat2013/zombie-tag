@@ -109,6 +109,7 @@ namespace ZombieTag.EditorTools
 
             Mall(lib);
             Themes(lib);
+            FieldThemes(lib);
 
             lib.post = PostProfile();
             EditorUtility.SetDirty(lib);
@@ -148,6 +149,28 @@ namespace ZombieTag.EditorTools
             lib.materials.Add(Lit("BookGreen", new Color(0.05f, 0.27f, 0.11f), 0.2f, 0f, null));
             lib.materials.Add(Lit("BookBlue", new Color(0.05f, 0.12f, 0.38f), 0.2f, 0f, null));
             lib.materials.Add(Lit("NightGlass", new Color(0.012f, 0.028f, 0.065f), 0.95f, 0.3f, null));
+        }
+
+        /** The Army Camp, Ghost Town and bunker themes (Tools/blender_make_field_themes.py). */
+        static void FieldThemes(ArtLibrary lib)
+        {
+            lib.materials.Add(Lit("BaseWall", Color.white, 0.1f, 0f, "base_wall"));
+            lib.materials.Add(Lit("BaseFloor", Color.white, 0.35f, 0f, "base_floor"));
+            lib.materials.Add(Lit("CityWall", Color.white, 0.12f, 0f, "city_wall"));
+            lib.materials.Add(Lit("CityFloor", Color.white, 0.45f, 0f, "city_floor"));
+            lib.materials.Add(Lit("BunkerWall", Color.white, 0.2f, 0f, "bunker_wall"));
+            lib.materials.Add(Lit("BunkerFloor", Color.white, 0.4f, 0f, "bunker_floor"));
+            lib.materials.Add(Lit("BunkerCeiling", new Color(0.8f, 0.8f, 0.8f), 0.1f, 0f, "bunker_ceiling"));
+            lib.materials.Add(Lit("Canvas", new Color(0.24f, 0.27f, 0.13f), 0.05f, 0f, "fabric"));
+            lib.materials.Add(Lit("Olive", new Color(0.15f, 0.19f, 0.08f), 0.25f, 0.1f, "grime"));
+            lib.materials.Add(Lit("Sandbag", new Color(0.55f, 0.45f, 0.25f), 0.04f, 0f, "fabric"));
+            lib.materials.Add(Lit("Corrugated", new Color(0.42f, 0.45f, 0.42f), 0.4f, 0.6f, "metal"));
+            lib.materials.Add(Lit("CityBrick", Color.white, 0.1f, 0f, "city_wall"));
+            lib.materials.Add(Lit("CityTrim", new Color(0.55f, 0.51f, 0.43f), 0.15f, 0f, "mall_stone"));
+            lib.materials.Add(Lit("CityPaint", new Color(0.1f, 0.27f, 0.33f), 0.35f, 0.3f, "metal"));
+            lib.materials.Add(Glow("WindowGlow", new Color(0.7f, 0.45f, 0.18f), new Color(0.9f, 0.5f, 0.14f), null));
+            lib.materials.Add(Lit("BunkerSteel", new Color(0.3f, 0.35f, 0.33f), 0.45f, 0.65f, "metal"));
+            lib.materials.Add(Lit("BunkerPaint", new Color(0.34f, 0.4f, 0.25f), 0.35f, 0.2f, "grime"));
         }
 
         /** The Dead Mall theme (Tools/blender_make_mall.py). */

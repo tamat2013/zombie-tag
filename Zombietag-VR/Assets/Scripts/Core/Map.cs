@@ -191,6 +191,18 @@ namespace ZombieTag.Core
 
         public void AddObstacle(Obstacle o) => obstacles.Add(o);
 
+        readonly HashSet<(int, int)> posts = new HashSet<(int, int)>();
+
+        /**
+         * A thin thing in the middle of an open tile. Paths go around the whole tile: a bot walking straight at its
+         * flat side would stand there for good.
+         */
+        public void AddPost(Obstacle o, int tx, int ty)
+        {
+            obstacles.Add(o);
+            posts.Add((tx, ty));
+        }
+
         /**
          * Pushes a circle out of the scenery. Low things are passed over while in the air, and a player who is already
          * over one (landed on it) may walk off it.
@@ -319,7 +331,7 @@ namespace ZombieTag.Core
         bool Passable(int tx, int ty, bool avoidHazards)
         {
             var c = TileAt(tx, ty);
-            if (IsSolid(c)) return false;
+            if (IsSolid(c) || posts.Contains((tx, ty))) return false;
             return !(avoidHazards && (c == T.HAZARD || c == T.SAW));
         }
 

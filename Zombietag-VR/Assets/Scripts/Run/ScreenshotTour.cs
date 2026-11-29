@@ -388,7 +388,7 @@ namespace ZombieTag.Run
                 yield return Shot("9-map-overview", true); // flipped so row 0 is on top, like the regular game's 2D map
 
                 // Other maps than the hospital, as chosen on the map screen: a view in a room of each.
-                foreach (var id in new[] { "lab", "prison", "school", "mall" })
+                foreach (var id in new[] { "base", "city", "bunker" })
                 {
                     MatchChoice.MapId = id;
                     SceneManager.LoadScene("Run");
@@ -396,6 +396,7 @@ namespace ZombieTag.Run
                     match = FindAnyObjectByType<MatchRunner>();
                     origin = FindAnyObjectByType<XROrigin>();
                     match.Frozen = true;
+                    match.Engine.Local.Role = Role.Survivor; // roles are dealt at random: show the true colors
                     var at = match.Engine.Stations[0];
                     Stand(at.X, at.Y, 4f);
                     yield return new WaitForSeconds(1.5f);
@@ -428,6 +429,14 @@ namespace ZombieTag.Run
                         Stand(view.X, view.Y, view.Meters);
                         yield return new WaitForSeconds(0.8f);
                         yield return Shot("10-" + id + "-" + view.Name);
+                    }
+                    if (match.Level.OpenSky)
+                    {
+                        Stand(at.X, at.Y, 4f);
+                        var level = origin.Camera.transform.rotation;
+                        origin.Camera.transform.rotation = Quaternion.Euler(-25, level.eulerAngles.y, 0);
+                        yield return new WaitForSeconds(0.5f);
+                        yield return Shot("10-" + id + "-sky");
                     }
                 }
                 MatchChoice.MapId = "hospital";

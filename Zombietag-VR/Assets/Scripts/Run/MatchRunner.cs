@@ -44,6 +44,7 @@ namespace ZombieTag.Run
         // Zombie eyes are low in contrast: nothing is pitch black and nothing glares.
         static readonly Color SurvivorFog = new Color(0.008f, 0.012f, 0.014f), ZombieFog = new Color(0.09f, 0.12f, 0.085f);
         Volume zombieGrade;
+        Material sky; // outdoor maps only
         float seatLift;
         bool seatMeasured;
         InputAction[] abilityKeys;
@@ -104,6 +105,12 @@ namespace ZombieTag.Run
             var local = Engine.Local;
             var start = Level.World(local.X, local.Y);
             rig = XRRig.Create(start, RenderSettings.fogColor);
+            if (Level.OpenSky)
+            {
+                sky = new Material(Resources.Load<Shader>("Art/NightSky"));
+                RenderSettings.skybox = sky;
+                rig.Head.clearFlags = CameraClearFlags.Skybox;
+            }
             lastHead = rig.Head.transform.position;
             // Look toward the middle of the map, not into the wall behind the spawn.
             var toMiddle = new Vector3(Level.WorldSize.x / 2, 0, Level.WorldSize.y / 2) - start;
@@ -690,6 +697,7 @@ namespace ZombieTag.Run
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, 1.15f / vision, 1 - Mathf.Exp(-Time.deltaTime * 4));
             RenderSettings.ambientLight = zombie ? new Color(0.52f, 0.62f, 0.48f) : new Color(0.15f, 0.165f, 0.195f);
             RenderSettings.fogColor = rig.Head.backgroundColor = zombie ? ZombieFog : SurvivorFog;
+            if (sky != null) sky.SetColor("_Horizon", RenderSettings.fogColor);
             if (zombieGrade != null) zombieGrade.enabled = zombie;
             flashlight.enabled = !zombie;
             flashlight.intensity = panel == null ? 14f : 1.5f; // at arm's length the full beam burns the task panel white

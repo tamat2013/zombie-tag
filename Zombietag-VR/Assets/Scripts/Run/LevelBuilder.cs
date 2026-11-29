@@ -35,6 +35,9 @@ namespace ZombieTag.Run
             public string[] Run;
             // What hangs from the ceiling over open ground.
             public string Hang;
+            // Outdoors there is no ceiling, and the lamps stand on posts or hang on walls: "<Lamps>_post" and
+            // "<Lamps>_walllamp".
+            public string Lamps;
             // Model name and how far its middle stands from the wall (half its depth).
             public (string Model, float Depth)[] Furniture;
         }
@@ -100,6 +103,43 @@ namespace ZombieTag.Run
             },
         };
 
+        static readonly Theme ArmyCamp = new Theme
+        {
+            Wall = "BaseWall", Floor = "BaseFloor", Crate = "base_stock", Console = "base_terminal",
+            Litter = "base_litter", Lamp = new Color(1f, 0.9f, 0.7f), Relief = 0.2f, Lamps = "base",
+            Run = new[] { "base_corrugated", "base_sandbag_wall", null, "base_tent", "base_fence", "base_sandbag_wall", null, "base_tent" },
+            Furniture = new[]
+            {
+                ("base_cot", 0.32f), ("base_ammo", 0.23f), ("base_ammo", 0.23f), ("base_jerrycans", 0.17f),
+                ("base_rack", 0.19f), ("base_bags", 0.34f), ("base_barrel", 0.28f), ("base_barrel", 0.28f),
+            },
+        };
+
+        static readonly Theme GhostTown = new Theme
+        {
+            Wall = "CityWall", Floor = "CityFloor", Crate = "city_stock", Console = "city_terminal",
+            Litter = "city_litter", Lamp = new Color(1f, 0.78f, 0.45f), Relief = 0.16f, Lamps = "city",
+            Run = new[] { "city_plain", "city_window", "city_door", "city_window", "city_plain", "city_shutter", "city_window", "city_door" },
+            Furniture = new[]
+            {
+                ("city_dumpster", 0.37f), ("city_hydrant", 0.25f), ("city_bench", 0.32f), ("city_barrier", 0.26f),
+                ("city_tires", 0.34f), ("city_mailbox", 0.25f), ("bin", 0.24f),
+            },
+        };
+
+        static readonly Theme Bunker = new Theme
+        {
+            Wall = "BunkerWall", Floor = "BunkerFloor", Ceiling = "BunkerCeiling", Crate = "bunker_stock",
+            Console = "bunker_terminal", Litter = "bunker_litter", Lamp = new Color(0.95f, 0.95f, 0.82f), Relief = 0.19f,
+            Hang = "bunker_hang",
+            Run = new[] { "bunker_pipes", null, "bunker_blastdoor", "bunker_cabinet", null, "bunker_fan", "bunker_board", null },
+            Furniture = new[]
+            {
+                ("bunker_bunk", 0.31f), ("bunker_generator", 0.3f), ("bunker_shelf", 0.21f), ("bunker_shelf", 0.21f),
+                ("bunker_barrels", 0.28f), ("bunker_cylinders", 0.19f), ("bin", 0.24f),
+            },
+        };
+
         static Theme ThemeOf(string map)
         {
             switch (map)
@@ -108,6 +148,9 @@ namespace ZombieTag.Run
                 case "lab": return SecretLab;
                 case "prison": return Prison;
                 case "school": return School;
+                case "base": return ArmyCamp;
+                case "city": return GhostTown;
+                case "bunker": return Bunker;
                 default: return Hospital;
             }
         }
@@ -153,6 +196,9 @@ namespace ZombieTag.Run
             foreach (var c in map.Id) seed = unchecked(seed * 31 + c);
             rng = new System.Random(seed);
         }
+
+        /** Whether the map is outdoors: the night sky instead of a ceiling. */
+        public bool OpenSky => theme.Lamps != null;
 
         /** Engine position (px) to world position: map x → world X, map y → world Z. */
         public Vector3 World(double x, double y, float height = 0) =>
@@ -301,7 +347,7 @@ namespace ZombieTag.Run
                             if (Wall(x, y)) continue;
                             float x0 = x * s, x1 = x0 + s, z0 = y * s, z1 = z0 + s;
                             floor.Quad(new Vector3(x0, 0, z0), new Vector3(x0, 0, z1), new Vector3(x1, 0, z1), new Vector3(x1, 0, z0));
-                            ceiling.Quad(new Vector3(x0, h, z1), new Vector3(x0, h, z0), new Vector3(x1, h, z0), new Vector3(x1, h, z1));
+                            if (!OpenSky) ceiling.Quad(new Vector3(x0, h, z1), new Vector3(x0, h, z0), new Vector3(x1, h, z0), new Vector3(x1, h, z1));
                             if (Wall(x, y + 1)) walls.Quad(new Vector3(x0, 0, z1), new Vector3(x0, h, z1), new Vector3(x1, h, z1), new Vector3(x1, 0, z1));
                             if (Wall(x, y - 1)) walls.Quad(new Vector3(x1, 0, z0), new Vector3(x1, h, z0), new Vector3(x0, h, z0), new Vector3(x0, 0, z0));
                             if (Wall(x + 1, y)) walls.Quad(new Vector3(x1, 0, z1), new Vector3(x1, h, z1), new Vector3(x1, h, z0), new Vector3(x1, 0, z0));
@@ -555,13 +601,21 @@ namespace ZombieTag.Run
         {
             var holder = new GameObject("Lamps").transform;
             holder.SetParent(Root, false);
+            if (OpenSky) Moonlight(holder);
             for (int y = 1; y < map.Height - 1; y++)
                 for (int x = 1; x < map.Width - 1; x++)
                 {
                     if (x % 5 != 3 || y % 5 != 3 || Wall(x, y)) continue;
-                    var pos = Center(x, y, WallHeight);
-                    var body = art.Spawn("lamp_body", holder, pos);
-                    var tubes = art.Spawn("lamp_tubes", body.transform, pos);
+                    GameObject body, tubes;
+                    Vector3 shine; // where the light comes from, seen from the body
+                    if (!OpenSky)
+                    {
+                        var pos = Center(x, y, WallHeight);
+                        body = art.Spawn("lamp_body", holder, pos);
+                        tubes = art.Spawn("lamp_tubes", body.transform, pos);
+                        shine = new Vector3(0, -0.4f, 0);
+                    }
+                    else if (!OutdoorLamp(holder, x, y, out body, out tubes, out shine)) continue;
                     var roll = rng.NextDouble();
                     var lamp = new Lamp
                     {
@@ -575,16 +629,67 @@ namespace ZombieTag.Run
                     {
                         var l = new GameObject("Light").AddComponent<Light>();
                         l.transform.SetParent(body.transform, false);
-                        l.transform.localPosition = new Vector3(0, -0.4f, 0);
+                        l.transform.position = body.transform.position + shine;
                         l.type = LightType.Point;
                         l.color = theme.Lamp;
-                        l.range = 7.5f;
-                        l.intensity = 4.5f;
+                        l.range = OpenSky ? 11f : 7.5f; // the posts and wall lamps hang higher over wider ground
+                        l.intensity = OpenSky ? 8f : 4.5f;
                         l.shadows = LightShadows.None;
                         lamp.Light = l;
                     }
                     lamps.Add(lamp);
                 }
+        }
+
+        /** A faint cold light from above, so what the lamps do not reach is not black. */
+        static void Moonlight(Transform holder)
+        {
+            var moon = new GameObject("Moonlight").AddComponent<Light>();
+            moon.transform.SetParent(holder, false);
+            moon.transform.rotation = Quaternion.Euler(55, 205, 0);
+            moon.type = LightType.Directional;
+            moon.color = new Color(0.66f, 0.72f, 0.88f);
+            moon.intensity = 0.5f;
+            moon.shadows = LightShadows.None;
+        }
+
+        /**
+         * A post in the middle of open ground (where it cannot close a way), else a lamp on a wall beside the tile.
+         * Nothing where there is neither.
+         */
+        bool OutdoorLamp(Transform holder, int x, int y, out GameObject body, out GameObject tubes, out Vector3 shine)
+        {
+            body = tubes = null;
+            shine = Vector3.zero;
+            var open = true;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++) open &= grid.TileAt(x + dx, y + dy) == T.FLOOR;
+            if (open)
+            {
+                var foot = Center(x, y);
+                body = art.Spawn(theme.Lamps + "_post", holder, foot);
+                tubes = art.Spawn(theme.Lamps + "_post_tubes", body.transform, foot);
+                shine = body.transform.forward * 0.52f + Vector3.up * 3.3f;
+                double px = grid.R.TILE / MetersPerTile;
+                grid.AddPost(new Obstacle
+                {
+                    MinX = (foot.x - 0.13f) * px, MinY = (foot.z - 0.13f) * px,
+                    MaxX = (foot.x + 0.13f) * px, MaxY = (foot.z + 0.13f) * px,
+                }, x, y);
+                return true;
+            }
+            foreach (var (dx, dy) in new[] { (0, -1), (0, 1), (-1, 0), (1, 0) })
+            {
+                if (!Wall(x + dx, y + dy)) continue;
+                var away = new Vector3(-dx, 0, -dy);
+                var onWall = Center(x, y) - away * (MetersPerTile / 2);
+                var yaw = Quaternion.LookRotation(away).eulerAngles.y;
+                body = art.Spawn(theme.Lamps + "_walllamp", holder, onWall, yaw);
+                tubes = art.Spawn(theme.Lamps + "_walllamp_tubes", body.transform, onWall, yaw);
+                shine = away * 0.4f + Vector3.up * 2.65f;
+                return true;
+            }
+            return false;
         }
 
         /** Zombie eyes see an even light: the lamps glare less (their glow in the air does the rest). */
@@ -606,7 +711,7 @@ namespace ZombieTag.Run
                     if (lamp.Tubes != null) lamp.Tubes.sharedMaterial = art.Mat(on ? "Light" : "LightOff");
                 }
                 lamp.Light.enabled = near && on;
-                lamp.Light.intensity = SoftLight ? 2.2f : 4.5f;
+                lamp.Light.intensity = (SoftLight ? 2.2f : 4.5f) * (OpenSky ? 1.8f : 1f);
             }
         }
 
