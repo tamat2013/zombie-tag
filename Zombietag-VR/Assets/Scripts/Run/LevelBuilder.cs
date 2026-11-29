@@ -508,6 +508,9 @@ namespace ZombieTag.Run
                 }
         }
 
+        /** Zombie eyes see an even light: the lamps glare less (their glow in the air does the rest). */
+        public bool SoftLight { get; set; }
+
         /** Flickering, and only the lamps near the player stay lit (the fog hides the rest anyway). */
         public void Tick(Vector3 viewer, float time)
         {
@@ -524,6 +527,7 @@ namespace ZombieTag.Run
                     if (lamp.Tubes != null) lamp.Tubes.sharedMaterial = art.Mat(on ? "Light" : "LightOff");
                 }
                 lamp.Light.enabled = near && on;
+                lamp.Light.intensity = SoftLight ? 2.2f : 4.5f;
             }
         }
 

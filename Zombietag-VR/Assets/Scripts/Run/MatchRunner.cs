@@ -41,6 +41,9 @@ namespace ZombieTag.Run
         float groundY;
         VrPrefs vr;
         ComfortVignette vignette, filterTint;
+        // Zombie eyes are low in contrast: nothing is pitch black and nothing glares.
+        static readonly Color SurvivorFog = new Color(0.008f, 0.012f, 0.014f), ZombieFog = new Color(0.09f, 0.12f, 0.085f);
+        Volume zombieGrade;
         float seatLift;
         bool seatMeasured;
         InputAction[] abilityKeys;
@@ -95,7 +98,7 @@ namespace ZombieTag.Run
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.008f, 0.012f, 0.014f);
+            RenderSettings.fogColor = SurvivorFog;
             RenderSettings.ambientMode = AmbientMode.Flat;
 
             var local = Engine.Local;
@@ -256,7 +259,7 @@ namespace ZombieTag.Run
             ColorUtility.TryParseHtmlString((string)filter["vignette"], out var edge);
             ColorUtility.TryParseHtmlString((string)filter["color"], out var wash);
             wash.a = (float)filter["opacity"];
-            return new ComfortVignette(rig.Head.transform, 0.94f, edge, wash);
+            return new ComfortVignette(rig.Head.transform, 0.35f, edge, wash);
         }
 
         /** Darkens the edges of the view while the stick moves or smoothly turns the player. */
@@ -673,6 +676,7 @@ namespace ZombieTag.Run
         void Show(EnginePlayer local, double now)
         {
             var head = rig.Head.transform;
+            Level.SoftLight = local.Role == Core.Role.Zombie;
             Level.Tick(head.position, Time.time);
             foreach (var view in views)
             {
@@ -684,7 +688,9 @@ namespace ZombieTag.Run
             // The engine's vision radius becomes fog: what is farther than that fades into the dark.
             var vision = (float)(Engine.VisionRadius(local) / rules.TILE) * LevelBuilder.MetersPerTile;
             RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, 1.15f / vision, 1 - Mathf.Exp(-Time.deltaTime * 4));
-            RenderSettings.ambientLight = zombie ? new Color(0.2f, 0.3f, 0.17f) : new Color(0.15f, 0.165f, 0.195f);
+            RenderSettings.ambientLight = zombie ? new Color(0.52f, 0.62f, 0.48f) : new Color(0.15f, 0.165f, 0.195f);
+            RenderSettings.fogColor = rig.Head.backgroundColor = zombie ? ZombieFog : SurvivorFog;
+            if (zombieGrade != null) zombieGrade.enabled = zombie;
             flashlight.enabled = !zombie;
             flashlight.intensity = panel == null ? 14f : 1.5f; // at arm's length the full beam burns the task panel white
 
@@ -812,6 +818,16 @@ namespace ZombieTag.Run
             var volume = new GameObject("Post Processing").AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = art.post;
+
+            // Over it while the player is a zombie: flat, without the dark corners.
+            zombieGrade = new GameObject("Zombie Grade").AddComponent<Volume>();
+            zombieGrade.isGlobal = true;
+            zombieGrade.priority = 1;
+            var flat = zombieGrade.profile;
+            flat.Add<ColorAdjustments>().contrast.Override(-30f);
+            flat.Add<UnityEngine.Rendering.Universal.Vignette>().intensity.Override(0.05f);
+            flat.Add<Bloom>().intensity.Override(0.25f);
+            zombieGrade.enabled = false;
         }
 
         static Light Flashlight(Transform parent)
