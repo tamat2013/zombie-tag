@@ -87,7 +87,7 @@ namespace ZombieTag.EditorTools
         /** The VR version number always equals `version` in ../app.json. */
         static void Version()
         {
-            var appJson = File.ReadAllText(Path.Combine("..", "app.json"));
+            var appJson = File.ReadAllText(Path.Combine("..", "..", "app.json"));
             var v = Regex.Match(appJson, "\"version\"\\s*:\\s*\"(\\d+)\\.(\\d+)\\.(\\d+)\"");
             PlayerSettings.bundleVersion = $"{v.Groups[1]}.{v.Groups[2]}.{v.Groups[3]}";
             PlayerSettings.Android.bundleVersionCode = int.Parse(v.Groups[1].Value) * 10000 + int.Parse(v.Groups[2].Value) * 100 + int.Parse(v.Groups[3].Value);

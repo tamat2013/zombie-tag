@@ -111,7 +111,7 @@ const matches = [
 ];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const dir = join(root, 'Zombietag-VR/Assets/Tests/Golden');
+const dir = join(root, 'zombie tag horror/Zombietag-VR/Assets/Tests/Golden');
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'matches.json'), JSON.stringify({ start: START, stepMs: STEP_MS, matches }) + '\n');
 

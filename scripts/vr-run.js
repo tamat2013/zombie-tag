@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const PROJECT = path.join(ROOT, 'Zombietag-VR');
+const PROJECT = path.join(ROOT, 'zombie tag horror', 'Zombietag-VR');
 const APP_ID = 'com.zombieoutbreak.game.vr';
 const EDITOR_VERSION = fs.readFileSync(path.join(PROJECT, 'ProjectSettings', 'ProjectVersion.txt'), 'utf8').match(/m_EditorVersion:\s*(\S+)/)[1];
 const REQUEST = path.join(PROJECT, 'Temp', 'zt-request.txt');
@@ -101,7 +101,7 @@ async function quest() {
   const unauthorized = /\tunauthorized/.test(devices);
   const result = await buildQuest();
   console.log(`\nBuild: ${result}`);
-  if (!result.startsWith('ok')) fail('The Quest build failed. Open Zombietag-VR/Logs/build-quest.log or the Unity console.');
+  if (!result.startsWith('ok')) fail('The Quest build failed. Open zombie tag horror/Zombietag-VR/Logs/build-quest.log or the Unity console.');
 
   if (connected.length === 0) {
     console.log(`\nThe APK is ready: ${APK}`);

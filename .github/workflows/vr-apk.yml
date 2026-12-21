@@ -1,0 +1,61 @@
+name: VR APK (Meta Quest)
+
+# Builds the Quest APK on GitHub, so nobody needs Unity Editor on their own computer.
+# Run by hand from the Actions tab; the APK is in the run's "Artifacts".
+# Needs the secrets UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD (https://game.ci/docs/github/activation).
+# Firebase values are the same Actions variables as release.yml; without them the game runs offline.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Free disk space (the Unity image is large)
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run export:vr
+      - name: Firebase keys for the game
+        env:
+          EXPO_PUBLIC_FIREBASE_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_DATABASE_URL: ${{ vars.EXPO_PUBLIC_FIREBASE_DATABASE_URL }}
+        run: env | grep '^EXPO_PUBLIC_FIREBASE' > .env
+      # Unity's build container and spaces in paths do not mix well. Same folder depth, so ../../app.json still works.
+      - name: Move the Unity project to a path without spaces
+        run: |
+          mkdir vr
+          mv "zombie tag horror/Zombietag-VR" vr/
+      - uses: actions/cache@v4
+        with:
+          path: vr/Zombietag-VR/Library
+          key: library-quest-${{ hashFiles('vr/Zombietag-VR/Packages/manifest.json') }}
+          restore-keys: library-quest-
+      - uses: game-ci/unity-builder@v6
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: vr/Zombietag-VR
+          targetPlatform: Android
+          buildMethod: ZombieTag.EditorTools.Builds.BuildQuest
+          containerRegistryImageVersion: '4'
+          versioning: None
+          allowDirtyBuild: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZombieTag-VR-Quest
+          path: vr/Zombietag-VR/Builds/ZombieTag-VR-Quest.apk
+          if-no-files-found: error

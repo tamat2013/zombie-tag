@@ -49,7 +49,7 @@ namespace ZombieTag.EditorTools
         [MenuItem("Zombie Tag/Write Firebase keys from .env")]
         public static void WriteFirebaseConfig()
         {
-            const string env = "../.env", folder = "Assets/StreamingAssets";
+            const string env = "../../.env", folder = "Assets/StreamingAssets";
             if (!File.Exists(env)) return;
             var values = File.ReadAllLines(env)
                 .Select(l => l.Trim())

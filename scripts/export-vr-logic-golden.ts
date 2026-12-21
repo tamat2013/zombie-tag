@@ -21,7 +21,7 @@ import type { AbilityId, MatchResult, Profile } from '../src/types.ts';
 
 process.env.TZ = 'UTC';
 
-const golden = join(dirname(fileURLToPath(import.meta.url)), '..', 'Zombietag-VR', 'Assets', 'Tests', 'Golden');
+const golden = join(dirname(fileURLToPath(import.meta.url)), '..', 'zombie tag horror', 'Zombietag-VR', 'Assets', 'Tests', 'Golden');
 
 const keys = [...new Set(ROWS.map((row) => row[0]))];
 const values = ['3', 'Dana', 'Hospital', '12 🪙'];

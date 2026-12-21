@@ -32,7 +32,7 @@ import { ROWS } from '../src/i18n/strings.ts';
 
 /** Folder (relative to the repository root) the files are written to. */
 
-export const VR_SHARED_DIR = 'Zombietag-VR/Assets/Shared';
+export const VR_SHARED_DIR = 'zombie tag horror/Zombietag-VR/Assets/Shared';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 
